@@ -1,0 +1,421 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UObject=UnityEngine.Object;
+namespace DriftFlight.CarX
+{
+    internal sealed class ArcadeCombat:IDisposable
+    {
+        const ulong PracticeId=ulong.MaxValue;
+        readonly FlightSync sync;
+        readonly AircraftAsset assets;
+        readonly CombatFx fx=new CombatFx();
+        readonly ArcadeInventory ammo=new ArcadeInventory();
+        readonly List<Bomb> bombs=new List<Bomb>();
+        int bombAmmo=24,releaseRemaining;float nextBomb;
+        readonly List<Shot> shots=new List<Shot>();
+        readonly List<Burst> bursts=new List<Burst>();
+        readonly List<FlightSync.TargetInfo> targets=new List<FlightSync.TargetInfo>();
+        FlightSession flight;
+        CarXBinding drone;OriginalGearAsset droneGear;FlightPresentation droneFx;
+        Vector3 droneOrigin;float droneAngle,droneHealth;
+        int resetGeneration;
+        ulong roomKey,selected;
+        float lockProgress,flareUntil,nextMissile,nextGun,nextFlare,noticeUntil;
+        string notice="";
+        bool wasCombat;
+        float warningAt;
+        public bool Flaring=>flight!=null&&!flight.Crashed&&Time.time<flareUntil;
+        public bool Ready=>flight!=null&&flight.Profile.Countermeasures&&!flight.Crashed;
+        readonly Dictionary<ulong,FlightSync.TargetInfo> nativeTargets=new Dictionary<ulong,FlightSync.TargetInfo>();
+        float nextNativeScan;
+        public string Loadout=>flight!=null&&flight.Profile.Bomber?"BOMBS "+bombAmmo+"  FLARES "+ammo.Flares+"  BAY "+(flight.BayOpen?"OPEN":flight.BayCommand?"OPENING":"CLOSED"):"MISSILES "+ammo.Missiles+"  GUN "+ammo.Gun+"  FLARES "+ammo.Flares;
+        public string TargetLabel=>selected!=0&&TryTarget(selected,out var t)?
+            (selected==PracticeId?"PRACTICE "+Mathf.RoundToInt(droneHealth*100)+"%":t.Name)+"  "+(lockProgress>=1?"LOCKED":"LOCK "+Mathf.RoundToInt(lockProgress*100)+"%"):
+            "NO TARGET";
+        public bool Incoming{get{foreach(var s in shots)if(s.Kind==CombatEvent.Missile&&s.Target==sync.LocalId&&s.Owner!=sync.LocalId&&!s.Deflected)return true;return false;}}
+        public string Message=>Time.time<noticeUntil?notice:"";
+        public ArcadeCombat(FlightSync transport,AircraftAsset a){sync=transport;assets=a;sync.OnCombat=Receive;}
+        void Say(string msg){notice=msg;noticeUntil=Time.time+2.5f;}
+        public void Attach(FlightSession f){
+            Detach();flight=f;resetGeneration=f.ResetGeneration;ammo.Rearm();bombAmmo=24;releaseRemaining=0;nextBomb=0;roomKey=sync.SessionKey;wasCombat=sync.CombatReady;
+        }
+        public void Crash(Vector3 pos){try{ClearShots();fx.Crash(pos);}catch(Exception e){Say("Crash effect: "+CarXBinding.Root(e));}}
+        public void Detach(){
+            fx.Lock(false);flight=null;nativeTargets.Clear();nextNativeScan=0;selected=0;lockProgress=flareUntil=0;nextMissile=nextGun=nextFlare=0;RemoveDrone();ClearShots();sync.LocalFlaring=false;
+        }
+        void ClearShots(){
+            foreach(var b in bombs)Kill(b.Visual);bombs.Clear();releaseRemaining=0;
+            foreach(var s in shots)Kill(s.Visual);shots.Clear();foreach(var b in bursts)Kill(b.Visual);bursts.Clear();fx.Clear();
+        }
+        static void Kill(GameObject o){if(o){o.SetActive(false);UObject.Destroy(o);}}
+        bool CanFire(){
+            if(!Ready){Say("Aircraft disabled");return false;}
+            if(!flight.Engine.Ready){Say("Start engine first");return false;}
+            return true;
+        }
+        public void SpawnPractice(){
+            if(flight==null||!flight.Profile.Armed||flight.Online){Say("Practice target is solo only");return;}
+            RemoveDrone();
+            try{
+                var b=flight.FlightBody;
+                var flat=Vector3.ProjectOnPlane(b.transform.forward,Vector3.up).normalized;if(flat.sqrMagnitude<.1f)flat=Vector3.forward;
+                droneOrigin=b.position+flat*145f+Vector3.up*32f;
+                droneAngle=0;droneHealth=1;
+                drone=assets.Create(droneOrigin,Quaternion.LookRotation(flat),true);
+                droneGear=new OriginalGearAsset();droneGear.Build(drone);droneGear.Update(0);
+                droneFx=new FlightPresentation(drone);droneFx.StartRemote();
+                selected=PracticeId;lockProgress=0;Say("Practice target spawned");
+            }catch(Exception e){RemoveDrone();Say("Practice target: "+CarXBinding.Root(e));}
+        }
+        void RemoveDrone(){
+            if(drone==null)return;try{droneFx?.Restore();}catch{}try{droneGear?.Restore();}catch{}
+            drone.DestroyAircraft();drone=null;droneFx=null;droneGear=null;
+            if(selected==PracticeId){selected=0;lockProgress=0;}
+        }
+        bool TryTarget(ulong id,out FlightSync.TargetInfo t){
+            t=new FlightSync.TargetInfo();
+            if(id==PracticeId&&flight!=null&&!flight.Online&&drone?.Body&&droneHealth>0){
+                t.Id=id;t.Body=drone.Body;t.Position=drone.Body.position;t.Eligible=true;return true;
+            }
+            if(id==sync.LocalId&&flight!=null&&Ready&&flight.FlightBody){
+                t.Id=id;t.Body=flight.FlightBody;t.Position=flight.FlightBody.position;t.Velocity=flight.FlightBody.velocity;t.Eligible=true;t.Flaring=Flaring;return true;
+            }
+            if(sync.TryTarget(id,out t))return true;
+            if(nativeTargets.TryGetValue(id,out t)&&t.Body){t.Position=t.Body.worldCenterOfMass;t.Velocity=t.Body.velocity;return true;}
+            return false;
+        }
+        void RefreshTargets(){
+            targets.Clear();
+            if(flight!=null&&!flight.Online){
+                if(TryTarget(PracticeId,out var p))targets.Add(p);
+            }else {
+                sync.AddTargets(targets);
+                if(Time.unscaledTime>=nextNativeScan){
+                    nextNativeScan=Time.unscaledTime+.2f;nativeTargets.Clear();
+                    var type=RoomScope.GameType("RaceCar");
+                    if(type!=null)foreach(var obj in UObject.FindObjectsByType(type,FindObjectsSortMode.None)){
+                        if(!(obj is Component c)||RoomScope.Flag(c,"isLocalPlayer")||!RoomScope.Flag(c,"isNetworkCar"))continue;
+                        var b=RoomScope.Get(c,"getRigidbody") as Rigidbody;
+                        if(!b||sync.HiddenMirror(b)||sync.HasAircraft(RoomScope.NetworkId(c)))continue;
+                        ulong key=0xC000000000000000UL|(uint)c.GetInstanceID();
+                        nativeTargets[key]=new FlightSync.TargetInfo{Id=key,Body=b,Position=b.worldCenterOfMass,Velocity=b.velocity,Eligible=true,Cosmetic=true};
+                    }
+                }
+                foreach(var t in nativeTargets.Values)targets.Add(t);
+            }
+        }
+        public void ToggleTarget(){
+            if(!Ready)return;if(flight.Profile.Bomber){flight.ToggleBay();return;}if(!flight.Profile.Armed)return;
+            fx.Lock(false);lockProgress=0;
+            if(selected!=0){selected=0;Say("Target cleared");return;}
+            RefreshTargets();
+            var b=flight.FlightBody;
+            float best=460f*460f;
+            foreach(var t in targets){
+                var offset=t.Position-b.position;
+                if(!ArcadeRules.Nearer(offset.sqrMagnitude,best,t.Eligible&&!t.Cosmetic&&Vector3.Dot(b.transform.forward,offset.normalized)>.30f))continue;
+                selected=t.Id;best=offset.sqrMagnitude;
+            }
+            if(selected==0)Say("No eligible aircraft ahead in lock range");
+        }
+        public void Tick(float dt)
+        {
+            ulong key=sync.SessionKey;
+            bool enabled=sync.CombatReady;
+            if(roomKey!=key||wasCombat&&!enabled){nextLaunch=0;ClearShots();selected=0;lockProgress=flareUntil=0;}
+            roomKey=key;wasCombat=enabled;
+            if(flight==null){sync.LocalFlaring=false;fx.Lock(false);return;}
+            if(resetGeneration!=flight.ResetGeneration){
+                resetGeneration=flight.ResetGeneration;ammo.Rearm();bombAmmo=24;releaseRemaining=0;nextBomb=0;ClearShots();flareUntil=0;lockProgress=0;nextMissile=nextGun=nextFlare=0;Say("Aircraft reset / rearmed");
+            }
+            if(!Ready){selected=0;lockProgress=0;}
+            if(Ready&&selected!=0&&TryTarget(selected,out var target)&&!flight.Paused){
+                var delta=target.Position-flight.FlightBody.position;
+                // Arcade lock: simply keep a selected visible game aircraft within the forward HUD region.
+                bool eligible=delta.magnitude<460f&&Vector3.Dot(flight.FlightBody.transform.forward,delta.normalized)>.30f;
+                float old=lockProgress;lockProgress=ArcadeRules.LockStep(lockProgress,dt,eligible);
+                if(old<1&&lockProgress>=1)Say("TARGET LOCKED");
+            }else {lockProgress=0;if(!flight.Paused)selected=0;}
+            fx.Lock(Ready&&lockProgress>=1&&!flight.Paused&&dt>0);
+            if(Incoming&&Time.time>=warningAt){warningAt=Time.time+.75f;fx.PlayNamed("warning",flight.FlightBody.position,.45f);}
+            sync.LocalFlaring=Flaring;
+        }
+        Vector3 SpawnPoint(byte kind){
+            var b=flight.FlightBody;
+            if(kind==CombatEvent.Gun){
+                Vector3 muzzle;
+                switch(flight.Profile.Key){
+                    case "f35":muzzle=new Vector3(-1.12f,.33f,3.53f);break;
+                    case "f15":muzzle=new Vector3(1.28f,.06f,3.62f);break;
+                    case "a10":muzzle=new Vector3(-.10f,-.53f,8.18f);break;
+                    case "f16":muzzle=new Vector3(-.79f,-.13f,2.43f);break;
+                    case "f22":muzzle=new Vector3(1.02f,-.04f,3.84f);break;
+                    case "su27":muzzle=new Vector3(1.26f,-.12f,4.32f);break;
+                    case "mig29":muzzle=new Vector3(-1.08f,-.16f,2.67f);break;
+                    case "su25":muzzle=new Vector3(-.21f,-.61f,6.76f);break;
+                    case "su57":muzzle=new Vector3(1.28f,-.08f,3.4f);break;
+                    default:muzzle=new Vector3(0,0,flight.Profile.Dimension*.44f);break;
+                }
+                return b.transform.TransformPoint(muzzle);
+            }
+            if(flight.AircraftId==0)return b.transform.TransformPoint(kind==CombatEvent.Flare?new Vector3(0,-.4f,-6.5f):
+                kind==CombatEvent.Missile?new Vector3(ammo.Missiles%2==0?-1.0f:1.0f,-1.15f,1.3f):new Vector3(0,-.15f,7.8f));
+            float d=flight.Profile.Dimension;
+            return b.transform.TransformPoint(kind==CombatEvent.Flare?new Vector3(0,-d*.045f,-d*.24f):
+                kind==CombatEvent.Missile?new Vector3((ammo.Missiles%2==0?-1:1)*d*.10f,-d*.052f,d*.14f):
+                new Vector3(0,-d*.025f,d*.43f));
+        }
+        bool Emit(byte kind,ulong target){
+            Vector3 origin=SpawnPoint(kind),dir=flight.FlightBody.transform.forward;
+            if(!ammo.Available(kind)){Say("Out of "+(kind==CombatEvent.Missile?"missiles":kind==CombatEvent.Gun?"gun ammunition":"flares"));return false;}
+            // Ordinary cars are local cosmetic targets. No message or damage to native players.
+            if(flight.Online&&sync.CombatReady&&(kind!=CombatEvent.Missile||sync.TryTarget(target,out _))){
+                if(!sync.SendCombat(kind,target,origin,dir)&&kind==CombatEvent.Missile){Say("Missile send failed");return false;}
+            }
+            ammo.Spend(kind);Create(kind,sync.LocalId,target,origin,dir);
+            return true;
+        }
+        public void FireMissile(){
+            if(!CanFire()||Time.time<nextMissile)return;
+            if(flight.Profile.Bomber){
+                if(!flight.BayOpen){Say("Open bomb bay first");return;}
+                if(flight.Grounded){Say("Airborne release only");return;}
+                if(bombAmmo<=0){Say("Out of bombs");return;}
+                releaseRemaining=Math.Min(12,bombAmmo);nextMissile=Time.time+1f;return;
+            }
+            if(!flight.Profile.Armed)return;
+            if(selected==0||lockProgress<1||!TryTarget(selected,out _)){Say("Select a target and wait for LOCKED");return;}
+            if(Emit(CombatEvent.Missile,selected)){nextMissile=Time.time+1.25f;Say("Missile launched");}
+        }
+        public void Gun(){
+            if(flight==null||!flight.Profile.Armed||Time.time<nextGun)return;nextGun=Time.time+.14f;
+            if(CanFire())Emit(CombatEvent.Gun,0);
+        }
+        public void Flare(){
+            if(!Ready||Time.time<nextFlare)return;
+            nextFlare=Time.time+ArcadeRules.FlareInterval;
+            if(Emit(CombatEvent.Flare,0)){flareUntil=Time.time+ArcadeRules.FlareSeconds;Say("Flares deployed");}
+        }
+        void Receive(CombatEvent ev){
+            if(ev==null)return;
+            if(ev.Kind==CombatEvent.Bomb){
+                if(bombs.Count<144)Drop(new Vector3(ev.V[0],ev.V[1],ev.V[2]),new Vector3(ev.V[3],ev.V[4],ev.V[5]),ev.Sender);
+                return;
+            }
+            if(!sync.CombatReady)return;
+            var pos=new Vector3(ev.V[0],ev.V[1],ev.V[2]);var dir=new Vector3(ev.V[3],ev.V[4],ev.V[5]).normalized;
+            Create(ev.Kind,ev.Sender,ev.Target,pos,dir);
+        }
+        void Create(byte kind,ulong owner,ulong target,Vector3 pos,Vector3 dir){
+            if(shots.Count>=180)return;
+            try{
+                if(kind==CombatEvent.Flare){
+                    var right=Vector3.Cross(Vector3.up,dir).normalized;if(right.sqrMagnitude<.1f)right=Vector3.right;
+                    for(int i=0;i<2&&shots.Count<180;i++){
+                        float side=(i%2==0?1f:-1f);
+                        var d=(-dir*.7f+right*side*(.48f+UnityEngine.Random.Range(-.12f,.12f))-Vector3.up*(.4f+UnityEngine.Random.Range(-.12f,.12f))).normalized;
+                        Add(kind,owner,0,pos+right*side*.7f,d,24f,2.25f);
+                    }
+                    fx.Play(kind,pos,.28f);return;
+                }
+                Add(kind,owner,target,pos,dir,kind==CombatEvent.Missile?112f:310f,kind==CombatEvent.Missile?5.4f:.85f);
+                fx.Play(kind,pos,kind==CombatEvent.Missile?.65f:.35f);
+            }catch(Exception e){Say("Effect unavailable: "+CarXBinding.Root(e));}
+        }
+        void Add(byte kind,ulong owner,ulong target,Vector3 pos,Vector3 d,float speed,float life){
+            GameObject visual;
+            try{visual=fx.Projectile(kind,pos,d);}
+            catch(Exception e){visual=new GameObject("DriftFlight_SilentProjectile");visual.transform.position=pos;Say("Projectile visual unavailable: "+CarXBinding.Root(e));}
+            shots.Add(new Shot{Kind=kind,Owner=owner,Target=target,Pos=pos,Dir=d,Speed=speed,Life=life,Visual=visual});
+        }
+        static float SegmentFraction(Vector3 a,Vector3 b,Vector3 p){
+            var v=b-a;float n=v.sqrMagnitude;return n<.0001f?0:Mathf.Clamp01(Vector3.Dot(p-a,v)/n);
+        }
+        bool Intercept(Shot s,Vector3 next,out ulong who,out Vector3 point){
+            who=0;point=next;ulong hitWho=0;Vector3 hitPoint=next;
+            float nearest=1.001f;Vector3 move=next-s.Pos;float dist=move.magnitude;
+            if(dist<=.001f)return false;
+            // World colliders absorb all projectiles. Player hit detection uses their
+            // actual collider geometry rather than a large target-center sphere.
+            foreach(var hit in Physics.RaycastAll(s.Pos,move/dist,dist,~0,QueryTriggerInteraction.Ignore)){
+                if(!hit.collider||hit.rigidbody)continue;float fraction=hit.distance/dist;
+                if(fraction<nearest){nearest=fraction;hitWho=0;hitPoint=hit.point;}
+            }
+            if(s.Kind==CombatEvent.Missile||s.Kind==CombatEvent.Gun){
+                if(!s.Deflected||s.Kind==CombatEvent.Gun){
+                    foreach(var t in targets)CheckTarget(t);
+                    if(TryTarget(sync.LocalId,out var local))CheckTarget(local);
+                }
+            }
+            who=hitWho;point=hitPoint;return nearest<=1f;
+            void CheckTarget(FlightSync.TargetInfo t){
+                if(!t.Eligible||t.Id==s.Owner||t.Cosmetic&&s.Owner!=sync.LocalId||s.Kind==CombatEvent.Missile&&t.Flaring)return;
+                if(!t.Body)return;
+                var bounds=t.Body.worldCenterOfMass;
+                if(Vector3.Distance(s.Pos,bounds)>dist+15f)return;
+                Ray ray=new Ray(s.Pos,move/dist);
+                foreach(var c in t.Body.GetComponentsInChildren<Collider>(true)){
+                    if(!c||!c.enabled||c.isTrigger||!c.gameObject.activeInHierarchy)continue;
+                    // Collider.Raycast includes actual surface intersections; ClosestPoint
+                    // handles the next step beginning inside an existing collision shape.
+                    if(c is BoxCollider box){
+                        // Our kinematic practice and peer proxies may have native contact
+                        // disabled; test their actual oriented box geometry independently.
+                        var a=box.transform.InverseTransformPoint(s.Pos)-box.center;
+                        var d=box.transform.InverseTransformPoint(next)-box.center-a;
+                        var ext=box.size*.5f;float enter=0,exit=1;
+                        if(FlightTuning.ClipAxis(a.x,d.x,ext.x,ref enter,ref exit)&&FlightTuning.ClipAxis(a.y,d.y,ext.y,ref enter,ref exit)&&FlightTuning.ClipAxis(a.z,d.z,ext.z,ref enter,ref exit)&&enter<nearest){
+                            nearest=enter;hitWho=t.Id;hitPoint=Vector3.Lerp(s.Pos,next,enter);
+                        }
+                    }else if(c.Raycast(ray,out RaycastHit h,dist)){
+                        float f=h.distance/dist;if(f<nearest){nearest=f;hitWho=t.Id;hitPoint=h.point;}
+                    }else if((c.ClosestPoint(s.Pos)-s.Pos).sqrMagnitude<.0001f&&nearest>0){nearest=0;hitWho=t.Id;hitPoint=s.Pos;}
+                }
+            }
+        }
+        void Hit(Shot s,ulong who,Vector3 point){
+            try{if(bursts.Count<32)bursts.Add(new Burst{Visual=fx.Burst(point,s.Kind==CombatEvent.Missile),Large=s.Kind==CombatEvent.Missile,Life=s.Kind==CombatEvent.Missile?.45f:.18f});}catch{}
+            if(who==0)return;
+            float damage=s.Kind==CombatEvent.Missile?ArcadeRules.MissileDamage:ArcadeRules.GunDamage;
+            if(nativeTargets.ContainsKey(who)){Say("CAR IMPACT — local effects only");return;}
+            if(who==sync.LocalId&&ArcadeRules.AcceptLocalDamage(Ready&&sync.CombatReady,sync.TryTarget(s.Owner,out _),s.Owner==sync.LocalId)){
+                flight.ApplyCombatDamage(damage,s.Dir,s.Kind==CombatEvent.Missile);Say(s.Kind==CombatEvent.Missile?"MISSILE HIT":"GUN HIT");
+            }
+            if(who==PracticeId&&flight!=null&&!flight.Online){
+                droneHealth=ArcadeRules.Integrity(droneHealth,damage);
+                if(droneHealth<=0){RemoveDrone();Say("Practice target destroyed");}
+                else Say("Practice target "+Mathf.RoundToInt(droneHealth*100)+"% integrity");
+            }
+            // Remote damage is never commanded by the shooter; the recipient independently evaluates the game overlap.
+        }
+        float nextLaunch;
+        void Drop(Vector3 pos,Vector3 velocity,ulong owner){
+            var forward=velocity.sqrMagnitude>.001f?velocity.normalized:Vector3.down;
+            bombs.Add(new Bomb{Pos=pos,Velocity=velocity,Life=30f,Owner=owner,
+                Armed=owner!=sync.LocalId&&sync.CombatReady&&sync.TryTarget(owner,out _),
+                Visual=fx.BombProjectile(pos,forward)});
+        }
+        void Blast(Bomb bomb,RaycastHit hit){
+            try{fx.BombBlast(hit.point,hit.normal);}catch(Exception ex){Say("Blast visuals: "+CarXBinding.Root(ex));}
+            if(!bomb.Armed||!sync.CombatReady||!sync.TryTarget(bomb.Owner,out var bomber)||!bomber.Body||
+               sync.Scope==null||!sync.Scope.Valid||RoomScope.Paused)return;
+            Rigidbody body;
+            if(flight!=null){
+                if(!flight.Online||flight.Crashed||flight.BeingCarried||!flight.Valid)return;
+                body=flight.FlightBody;
+            }else{
+                var control=RoomScope.StaticGet("PlayerCarControl","instance");
+                var car=RoomScope.Get(control,"car") as Component;
+                if(!car||!RoomScope.Flag(car,"isLocalPlayer")||RoomScope.Flag(control,"blockControl"))return;
+                body=RoomScope.Get(car,"getRigidbody") as Rigidbody;
+            }
+            if(!body||body.isKinematic)return;
+            Vector3 delta=body.worldCenterOfMass-hit.point;
+            float power=ArcadeRules.Blast(delta.magnitude,true);
+            if(power<=0)return;
+            Vector3 origin=hit.point+hit.normal*.25f;
+            Vector3 path=body.worldCenterOfMass-origin;
+            foreach(var h in Physics.RaycastAll(origin,path.normalized,path.magnitude,~0,QueryTriggerInteraction.Ignore))
+                if(h.collider&&!h.rigidbody)return;
+            var away=Vector3.ProjectOnPlane(delta,Vector3.up).normalized;
+            if(flight!=null){flight.ApplyCombatDamage(power,away+Vector3.up,false);return;}
+            if(Time.time<nextLaunch)return;
+            nextLaunch=Time.time+.85f;
+            float lift=Mathf.Max(0,13f*power-Mathf.Max(0,body.velocity.y));
+            body.AddForce(away*(11f*power)+Vector3.up*lift,ForceMode.VelocityChange);
+        }
+        public void FixedStep(float dt,bool gunHeld)
+        {
+            if(flight!=null&&flight.Paused)return;
+            if(flight!=null&&resetGeneration!=flight.ResetGeneration)Tick(0);
+            if(gunHeld&&flight!=null)Gun();
+            if(drone?.Body){
+                droneAngle+=dt*.35f;
+                var next=droneOrigin+new Vector3(Mathf.Sin(droneAngle)*24f,Mathf.Sin(droneAngle*.65f)*5f,(Mathf.Cos(droneAngle)-1f)*24f);
+                var d=next-drone.Body.position;if(d.sqrMagnitude>.0001f)drone.Body.MoveRotation(Quaternion.LookRotation(d.normalized));
+                drone.Body.MovePosition(next);droneFx?.UpdateRemote(.65f,110f,false,0,.24f,0,false);
+            }
+            if(flight!=null&&flight.Profile.Bomber&&Ready&&releaseRemaining>0){
+                if(!flight.BayOpen||flight.Grounded){releaseRemaining=0;}
+                else if(Time.time>=nextBomb){
+                    nextBomb=Time.time+.20f;releaseRemaining--;bombAmmo--;
+                    var body=flight.FlightBody;var pos=body.transform.TransformPoint(new Vector3(0,-flight.Profile.Dimension*.07f,0));
+                    var vel=body.velocity-body.transform.up*2.5f;
+                    Drop(pos,vel,sync.LocalId);
+                    if(flight.Online)sync.SendCombat(CombatEvent.Bomb,0,pos,vel);
+                }
+            }
+            for(int i=bombs.Count-1;i>=0;i--){
+                var b=bombs[i];b.Life-=dt;b.Velocity+=Physics.gravity*dt;var next=b.Pos+b.Velocity*dt;
+                var delta=next-b.Pos;float len=delta.magnitude;RaycastHit? nearest=null;
+                if(len>.001f)foreach(var h in Physics.RaycastAll(b.Pos,delta/len,len,~0,QueryTriggerInteraction.Ignore)){
+                    // Resolve against the local map. No network hit or force commands.
+                    if(!h.collider||h.rigidbody)continue;if(!nearest.HasValue||h.distance<nearest.Value.distance)nearest=h;
+                }
+                if(nearest.HasValue){try{Blast(b,nearest.Value);}catch{}Kill(b.Visual);bombs.RemoveAt(i);continue;}
+                if(b.Life<=0||!b.Visual){Kill(b.Visual);bombs.RemoveAt(i);continue;}
+                b.Pos=next;b.Visual.transform.SetPositionAndRotation(next,Quaternion.LookRotation(b.Velocity.normalized));
+            }
+            RefreshTargets();
+            for(int i=shots.Count-1;i>=0;i--){
+                var s=shots[i];s.Life-=dt;
+                bool liveOwner=s.Owner==sync.LocalId?(flight!=null&&Ready):sync.TryTarget(s.Owner,out _);
+                if(s.Life<=0||!s.Visual||!liveOwner){Kill(s.Visual);shots.RemoveAt(i);continue;}
+                if(s.Kind==CombatEvent.Missile&&!s.Deflected){
+                    bool targetAvailable=TryTarget(s.Target,out var target);
+                    if(!ArcadeRules.Deflect(targetAvailable,target.Flaring)){
+                        var direction=(target.Position-s.Pos).normalized;
+                        if(direction.sqrMagnitude>.1f)s.Dir=Vector3.Lerp(s.Dir,direction,Mathf.Clamp01(dt*4f)).normalized;
+                    }else{s.Deflected=true;s.Target=0;s.Life=Mathf.Min(s.Life,1.2f);s.Dir=(s.Dir+Vector3.up*.30f).normalized;}
+                }
+                if(s.Kind==CombatEvent.Flare)s.Dir=(s.Dir-Vector3.up*(dt*.45f)).normalized;
+                var next=s.Pos+s.Dir*s.Speed*dt;
+                if(s.Kind!=CombatEvent.Flare&&Intercept(s,next,out ulong who,out Vector3 point)){
+                    Hit(s,who,point);Kill(s.Visual);shots.RemoveAt(i);continue;
+                }
+                s.Pos=next;s.Visual.transform.SetPositionAndRotation(next,Quaternion.LookRotation(s.Dir));
+            }
+            for(int i=bursts.Count-1;i>=0;i--){
+                var b=bursts[i];b.Life-=dt;
+                if(b.Life<=0||!b.Visual){Kill(b.Visual);bursts.RemoveAt(i);continue;}
+                b.Visual.transform.localScale+=Vector3.one*(b.Large?12f:3f)*dt;
+            }
+        }
+        public void DrawTarget(){
+            if(flight==null||!Ready||!flight.Profile.Armed)return;
+            var camera=Camera.main;if(!camera)return;
+            var aim=camera.WorldToScreenPoint(flight.FlightBody.position+flight.FlightBody.transform.forward*130f);
+            if(aim.z>0&&aim.x>=0&&aim.x<=Screen.width&&aim.y>=0&&aim.y<=Screen.height){
+                var oldColor=GUI.color;GUI.color=new Color(.35f,1,.55f,.9f);
+                GUI.Label(new Rect(aim.x-5,Screen.height-aim.y-12,24,24),"+");GUI.color=oldColor;
+            }
+            if(selected==0||!TryTarget(selected,out var target))return;
+            var screen=camera.WorldToScreenPoint(target.Position);
+            if(screen.z<=0||screen.x<0||screen.x>Screen.width||screen.y<0||screen.y>Screen.height)return;
+            Color old=GUI.color;GUI.color=lockProgress>=1?new Color(.3f,1f,.38f):new Color(1,.85f,.27f);
+            float halfW=22,halfH=22;
+            if(target.Body){
+                foreach(var col in target.Body.GetComponentsInChildren<Collider>()){
+                    if(!col.enabled)continue;
+                    var bounds=col.bounds;
+                    for(int i=0;i<8;i++){
+                        var p=camera.WorldToScreenPoint(bounds.center+Vector3.Scale(bounds.extents,new Vector3((i&1)==0?-1:1,(i&2)==0?-1:1,(i&4)==0?-1:1)));
+                        if(p.z<=0)continue;halfW=Mathf.Max(halfW,Mathf.Abs(p.x-screen.x)+5);halfH=Mathf.Max(halfH,Mathf.Abs(p.y-screen.y)+5);
+                    }
+                }
+            }
+            halfW=Mathf.Min(halfW,Screen.width*.24f);halfH=Mathf.Min(halfH,Screen.height*.24f);
+            float x=screen.x-halfW,y=Screen.height-screen.y-halfH,w=halfW*2,h=halfH*2,thickness=lockProgress>=1?3f:2f;
+            var tex=Texture2D.whiteTexture;
+            GUI.DrawTexture(new Rect(x,y,w,thickness),tex);GUI.DrawTexture(new Rect(x,y+h-thickness,w,thickness),tex);
+            GUI.DrawTexture(new Rect(x,y,thickness,h),tex);GUI.DrawTexture(new Rect(x+w-thickness,y,thickness,h),tex);
+            GUI.Label(new Rect(screen.x-50,Screen.height-screen.y+halfH,150,25),lockProgress>=1?"LOCKED":Mathf.RoundToInt(lockProgress*100)+"%");
+            GUI.color=old;
+        }
+        public void Dispose(){sync.OnCombat=null;Detach();fx.Dispose();}
+        sealed class Bomb{public ulong Owner;public bool Armed;public Vector3 Pos,Velocity;public float Life;public GameObject Visual;}
+        sealed class Shot{public byte Kind;public ulong Owner,Target;public Vector3 Pos,Dir;public float Speed,Life;public GameObject Visual;public bool Deflected;}
+        sealed class Burst{public GameObject Visual;public float Life;public bool Large;}
+    }
+}

@@ -1,0 +1,1 @@
+Supermarine Spitfire Mk Vb: Vivian Meazza and FlightGear contributors. Source: https://github.com/FGMEMBERS/Spitfire/tree/f69627982da91bb77fe38de8c2688d358980f98d . License: GPLv2 or later (FlightGear wiki). Converted visual mesh/texture only.

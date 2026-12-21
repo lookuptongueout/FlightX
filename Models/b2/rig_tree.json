@@ -1,0 +1,20 @@
+[
+  "Models/b2-spirit.xml",
+  "Models/la_light.xml",
+  "Models/light1-export.xml",
+  "Models/pos_green.xml",
+  "Models/pos_red.xml",
+  "Submodels/agm-154.xml",
+  "Submodels/smoke_puff.xml",
+  "Models/Instruments-3d/apmode-hotspots.xml",
+  "Models/Instruments-3d/apmode.xml",
+  "Models/Instruments-3d/clock.xml",
+  "Models/Instruments-3d/cons_apeng.xml",
+  "Models/Instruments-3d/glas_2-hotspots.xml",
+  "Models/Instruments-3d/glas_2.xml",
+  "Models/Instruments-3d/glas_3-hotspots.xml",
+  "Models/Instruments-3d/glas_3.xml",
+  "Models/Instruments-3d/nd.xml",
+  "Models/Instruments-3d/pfdb2.xml",
+  "Models/Instruments-3d/tcb2.xml"
+]

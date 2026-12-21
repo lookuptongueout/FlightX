@@ -1,0 +1,9 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net8.0</TargetFramework><OutputType>Exe</OutputType><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Source/PadInput.cs" />
+    <Compile Include="../Source/PadBindings.cs" />
+    <Compile Include="../Source/FlightKeys.cs" />
+    <Compile Include="../Source/FlightTuning.cs" />
+  </ItemGroup>
+</Project>

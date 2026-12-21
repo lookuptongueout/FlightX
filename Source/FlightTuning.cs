@@ -1,0 +1,68 @@
+using System;
+namespace DriftFlight
+{
+    public static class FlightTuning
+    {
+        public const float SensitivityMin=.15f,SensitivityMax=4f,LookMin=.25f,LookMax=6f;
+        public static float Sensitivity(float value)=>Math.Max(SensitivityMin,Math.Min(SensitivityMax,value));
+        public static float RateGain(float s)=>1f+.24f*Math.Max(0,Sensitivity(s)-1);
+        public static float ResponseGain(float s)=>1f+.36f*Math.Max(0,Sensitivity(s)-1);
+        public static float RollRate(float speed,float s)=>85f*(1f+(RateGain(s)-1f)*(1f-.6f*Math.Max(0,Math.Min(1,(speed-100)/200))));
+        public static float Axis(float v,float deadzone,float sensitivity)
+        {
+            deadzone=Math.Max(0,Math.Min(.85f,deadzone));
+            float a=Math.Abs(v);
+            if(a<=deadzone)return 0;
+            return Math.Sign(v)*Math.Min(1,(a-deadzone)/(1-deadzone)*sensitivity);
+        }
+        // Fictional arcade impact response. Only a sufficiently hard normal impact
+        // or belly landing damages the aircraft; sliding contact is less punishing.
+        public static float ImpactDamage(float normalSpeed,bool belly)
+        {
+            return Math.Max(0, Math.Min(1,(normalSpeed-(belly?1.2f:7f))/(belly?11f:17f)));
+        }
+        public static float AirAuthority(float speedKph)
+        {
+            // Preserve arcade steering near the top of a loop without changing lift.
+            float t=Math.Max(0,Math.Min(1,(speedKph-25f)/70f));
+            return .44f+.56f*t;
+        }
+        // Limit commanded turning rate at high speed to the acceleration available
+        // to the flight path. Keep full low-speed arcade recovery authority.
+        public static float PitchRate(float speedKph,float sensitivity=1f) => Math.Min(45f*RateGain(sensitivity), 57.29578f*37f/Math.Max(1f,speedKph/3.6f));
+        public static float YawRate(float speedKph,float sensitivity=1f) => Math.Min(23f*RateGain(sensitivity), 57.29578f*23f/Math.Max(1f,speedKph/3.6f));
+        public static float FlowAngle(float transverse,float forward) => (float)(Math.Atan2(transverse,forward)*180/Math.PI);
+        public static float DepartureLimiter(float angle,float command,float speedKph) {
+            if(angle*command<=0)return 1f;
+            float speed=Math.Max(0,Math.Min(1,(speedKph-75)/75));
+            float limit=Math.Max(0,Math.Min(1,(Math.Abs(angle)-12)/22));
+            return 1-speed*limit;
+        }
+        public static float Governor(float speedKph,bool burner)
+        {
+            float t=Math.Max(0,Math.Min(1,(speedKph-(burner?330f:235f))/(burner?35f:15f)));
+            return 1-t*t*(3-2*t);
+        }
+        public static bool ClipAxis(float origin,float delta,float extent,ref float enter,ref float exit)
+        {
+            if(Math.Abs(delta)<.000001f)return Math.Abs(origin)<=extent;
+            float a=(-extent-origin)/delta,b=(extent-origin)/delta;
+            if(a>b){float swap=a;a=b;b=swap;}
+            enter=Math.Max(enter,a);exit=Math.Min(exit,b);
+            return enter<=exit;
+        }
+        public static bool RoomCollisionMode(int mode)=>mode==1||mode==2;
+        public static float CrashFade(float time)
+        {
+            if(time<.65f)return 0;
+            if(time<1.5f)return (time-.65f)/.85f;
+            if(time<1.85f)return 1;
+            return Math.Max(0,1-(time-1.85f)/.8f);
+        }
+        public static float LowSpeedLift(float forwardKph)
+        {
+            float t=Math.Max(0,Math.Min(1,(forwardKph-28f)/32f));
+            return .32f+.68f*t*t*(3-2*t);
+        }
+    }
+}

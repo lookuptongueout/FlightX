@@ -1,0 +1,115 @@
+using System;
+using System.Collections;
+using System.Reflection;
+using KSL.API;
+using UnityEngine;
+namespace DriftFlight.CarX
+{
+    internal sealed partial class PadInput
+    {
+        public bool Enabled=false, InvertPitch, InvertRoll, InvertLookY, InvertCombinedThrottle;
+        public float Deadzone=.16f, Sensitivity=1;
+        // Raw Rewired IDs are device dependent. All are editable in the mod panel.
+        readonly string[] axisNames={"Roll (right X)","Pitch (right Y)","Yaw (left X)","Left stick vertical (spare)","Throttle up","Throttle down"};
+        readonly int[] axes={2,3,0,1,5,4};
+        readonly string[] buttonNames={"Brake","Parking","Gear","Afterburner toggle","Freelook (hold)","Unassigned","Camera","Reset","Engine","Target / accept","Missile / bomb / beam","Gun (hold)","Flares","Flight mode","Unused","Summon/remove air course"};
+        readonly int[] buttons={0,1,2,3,5,-1,12,13,10,14,9,4,11,6,-1,-1};
+        readonly bool[] held=new bool[16],pressed=new bool[16];
+        readonly float[] values=new float[6];
+        object device;
+        MethodInfo getAxis,getButton;
+        int axisCount,buttonCount;
+        float[] neutral=Array.Empty<float>();
+        public string Status="No controller";
+        public bool Activity{get;private set;}
+        public string Button(int i)=>Display(buttons[i],false);
+        public string AxisName(int i)=>Display(axes[i],true);
+        float nextScan;
+        public bool Freelook=>held[4];
+        public float Roll=>Freelook?0:DriftFlight.FlightTuning.Axis(values[0]*(InvertRoll?-1:1),Deadzone,Sensitivity);
+        // Standard axis +Y means up (nose down). Calibration/inversion accommodates hardware.
+        public float Pitch=>Freelook?0:DriftFlight.FlightTuning.Axis(values[1]*(InvertPitch?1:-1),Deadzone,Sensitivity);
+        public float LookX=>DriftFlight.FlightTuning.Axis(values[0],Deadzone,1);
+        public float LookY=>DriftFlight.FlightTuning.Axis(values[1]*(InvertLookY?-1:1),Deadzone,1);
+        public float Throttle=>axes[4]>=0&&axes[4]==axes[5]?DriftFlight.FlightTuning.Axis(values[4]*(InvertCombinedThrottle?-1:1),.08f,1f):Mathf.Clamp01((Mathf.Abs(values[4])-.08f)/.92f)-Mathf.Clamp01((Mathf.Abs(values[5])-.08f)/.92f);
+        public float Yaw=>Freelook?0:DriftFlight.FlightTuning.Axis(values[2],Deadzone,Sensitivity);
+        public bool Brake=>held[0];public bool Burner=>held[3];public bool Gun=>held[11];public bool FlareHeld=>held[12];
+        public bool Take(int i){bool p=pressed[i];pressed[i]=false;return p;}
+        public void Load()
+        {
+            try{
+                Enabled=Kino.Prefs.Get("v08_pad_enabled",true);
+                InvertPitch=Kino.Prefs.Get("v08_pad_pitch",false);InvertRoll=Kino.Prefs.Get("v08_pad_roll",false);InvertLookY=Kino.Prefs.Get("v08_pad_look",false);InvertCombinedThrottle=Kino.Prefs.Get("v08_pad_combined",false);
+                Deadzone=Mathf.Clamp(Kino.Prefs.Get("v08_pad_deadzone",.16f),.04f,.40f);Sensitivity=DriftFlight.FlightTuning.Sensitivity(Kino.Prefs.Get("v08_pad_sensitivity",1f));
+                for(int i=0;i<axes.Length;i++)axes[i]=Kino.Prefs.Get("v08_axis_"+i,axes[i]);
+                for(int i=0;i<buttons.Length;i++)buttons[i]=Kino.Prefs.Get("v08_button_"+i,buttons[i]);
+                if(!Kino.Prefs.Get("v12_lock_migrated",false)){if(buttons[9]==8)buttons[9]=14;Kino.Prefs.Set("v12_lock_migrated",true);Kino.Prefs.Set("v08_button_9",buttons[9]);}
+                buttons[14]=-1;
+            }catch{}
+        }
+        void Save(){try{
+            Kino.Prefs.Set("v08_pad_enabled",Enabled);Kino.Prefs.Set("v08_pad_pitch",InvertPitch);Kino.Prefs.Set("v08_pad_roll",InvertRoll);Kino.Prefs.Set("v08_pad_look",InvertLookY);Kino.Prefs.Set("v08_pad_combined",InvertCombinedThrottle);
+            Kino.Prefs.Set("v08_pad_deadzone",Deadzone);Kino.Prefs.Set("v08_pad_sensitivity",Sensitivity);
+            for(int i=0;i<axes.Length;i++)StoreSlot(true,i,axes[i]);
+            for(int i=0;i<buttons.Length;i++)StoreSlot(false,i,buttons[i]);
+        }catch{}}
+        static object Get(object o,string name)=>o?.GetType().GetProperty(name)?.GetValue(o,null)??o?.GetType().GetField(name)?.GetValue(o);
+        void Connect()
+        {
+            var input=Type.GetType("Rewired.ReInput, Rewired_Core",false);
+            if(input==null)return;
+            object controllers=input.GetProperty("controllers",BindingFlags.Public|BindingFlags.Static)?.GetValue(null,null);
+            if(controllers==null)return;
+            var joysticks=Get(controllers,"Joysticks") as IEnumerable;
+            object first=null;
+            if(joysticks!=null)foreach(object j in joysticks){if(first==null)first=j;if(IsSony(j)){first=j;break;}}
+            if(ReferenceEquals(device,first))return;
+            Cancel();device=first;
+            if(device==null){Status="No controller";return;}
+            Type t=device.GetType();
+            getAxis=t.GetMethod("GetAxis",new[]{typeof(int)});getButton=t.GetMethod("GetButton",new[]{typeof(int)});
+            axisCount=Convert.ToInt32(Get(device,"axisCount")??0);
+            buttonCount=Convert.ToInt32(Get(device,"buttonCount")??0);
+            if(getAxis==null||getButton==null||axisCount<=0)throw new InvalidOperationException("Rewired raw input API unavailable.");
+            Status=(Get(device,"name")??"Controller").ToString()+" ("+axisCount+" axes, "+buttonCount+" buttons)";
+            Profile();
+            Recenter();
+        }
+        float ReadAxis(int i)=>i>=0&&i<axisCount?(float)getAxis.Invoke(device,new object[]{i}):0;
+        bool ReadButton(int i)=>i>=0&&i<buttonCount&&(bool)getButton.Invoke(device,new object[]{i});
+        void Recenter(){if(device==null)return;neutral=new float[axisCount];for(int i=0;i<axisCount;i++)neutral[i]=ReadAxis(i);}
+        public void Poll(bool active)
+        {
+            Activity=false;
+            try{
+                if(Time.unscaledTime>=nextScan){nextScan=Time.unscaledTime+1f;Connect();}
+                if(!Kino.UI.IsVisible)Cancel();
+                if(!Enabled||device==null){Cancel();Array.Clear(values,0,values.Length);Array.Clear(held,0,held.Length);Array.Clear(pressed,0,pressed.Length);return;}
+                Record();
+                for(int i=0;i<axes.Length;i++)
+                {
+                    int a=axes[i];float raw=ReadAxis(a);
+                    values[i]=active&&a>=0&&a<neutral.Length?Mathf.Clamp(raw-neutral[a],-1,1):0;
+                }
+                for(int i=0;i<buttons.Length;i++){
+                    bool b=ReadButton(buttons[i]);pressed[i]=active&&b&&!held[i];held[i]=b;}
+                if(!active)Array.Clear(pressed,0,pressed.Length);
+                if(active){foreach(bool b in pressed)Activity|=b;Activity|=Mathf.Abs(Pitch)>.15f||Mathf.Abs(Roll)>.15f||Mathf.Abs(Yaw)>.15f||Mathf.Abs(Throttle)>.15f||Freelook||Brake||Gun||FlareHeld;}
+            }catch(Exception e){device=null;Array.Clear(values,0,values.Length);Array.Clear(held,0,held.Length);Array.Clear(pressed,0,pressed.Length);Status="Controller unavailable: "+CarXBinding.Root(e);}
+        }
+        public void Draw(FlightKeys keys)
+        {
+            bool changed=Kino.UI.Toggle("Enable controller",ref Enabled);
+            changed|=Kino.UI.Toggle("Invert controller pitch",ref InvertPitch);
+            changed|=Kino.UI.Toggle("Invert controller roll",ref InvertRoll);
+            changed|=Kino.UI.Toggle("Invert camera Y",ref InvertLookY);
+            changed|=Kino.UI.Toggle("Invert shared trigger axis",ref InvertCombinedThrottle);
+            changed|=Kino.UI.Slider(ref Deadzone,.04f,.4f,"Stick deadzone "+Deadzone.ToString("0.00"));
+            changed|=Kino.UI.Slider(ref Sensitivity,DriftFlight.FlightTuning.SensitivityMin,DriftFlight.FlightTuning.SensitivityMax,"Stick sensitivity "+Sensitivity.ToString("0.00"));
+            Kino.UI.Label(Status);
+            if(device!=null&&Kino.UI.Button("Calibrate neutral (release all controls)")){try{Recenter();}catch{}}
+            if(device!=null&&Enabled)DrawBindings(keys);
+            if(changed)Save();
+        }
+    }
+}

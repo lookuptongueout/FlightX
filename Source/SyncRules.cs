@@ -1,0 +1,15 @@
+﻿using System;
+namespace DriftFlight {
+    public static class SyncRules {
+        public static bool Pose(bool id,float gap,float angle)=>gap>=0&&angle>=0&&gap<=(id?12:2.2f)&&angle<=(id?85:24);
+        public static float FieldOfView(float baseline,float kph,float range){
+            float u=Math.Min(1,Math.Max(0,(kph-45)/265f));
+            return Math.Min(115,baseline+range*u*u*(3-2*u));
+        }
+        public static float PassStrength(float kph,float closest,float approach){
+            if(kph<155||closest>=95||closest<0||approach<16)return 0;
+            return Math.Min(1,(kph-130)/150f)*(1-closest/95f);
+        }
+        public static float FollowCorrection(float error)=>Math.Max(-38,Math.Min(38,error*9));
+    }
+}

@@ -1,0 +1,77 @@
+using System;
+using System.IO;
+namespace DriftFlight
+{
+    // Fictional game event. No network-authoritative hit or damage commands.
+    public sealed class CombatEvent
+    {
+        public const int Size=60;
+        public const byte Missile=1,Gun=2,Flare=3,Bomb=4;
+        public ulong Channel,Sender,Target;
+        public uint Sequence;
+        public byte Kind;
+        public readonly float[] V=new float[6];
+        public byte[] Encode(){
+            using(var s=new MemoryStream(Size))using(var w=new BinaryWriter(s)){
+                w.Write(0x37434644);w.Write((byte)1);w.Write(Kind);w.Write((ushort)0);
+                w.Write(Channel);w.Write(Sender);w.Write(Target);w.Write(Sequence);
+                foreach(float f in V)w.Write(f);return s.ToArray();
+            }
+        }
+        public static bool TryDecode(byte[] data,out CombatEvent ev){
+            ev=null;if(data==null||data.Length!=Size)return false;
+            try{
+                using(var r=new BinaryReader(new MemoryStream(data))){
+                    if(r.ReadInt32()!=0x37434644||r.ReadByte()!=1)return false;
+                    var p=new CombatEvent{Kind=r.ReadByte()};if(p.Kind<1||p.Kind>4||r.ReadUInt16()!=0)return false;
+                    p.Channel=r.ReadUInt64();p.Sender=r.ReadUInt64();p.Target=r.ReadUInt64();p.Sequence=r.ReadUInt32();
+                    if(p.Channel==0||p.Sender==0||p.Sender==p.Target||(p.Kind==Missile?p.Target==0:p.Target!=0))return false;
+                    for(int i=0;i<6;i++){float f=r.ReadSingle();if(float.IsNaN(f)||float.IsInfinity(f))return false;p.V[i]=f;}
+                    for(int i=0;i<3;i++)if(Math.Abs(p.V[i])>1_000_000)return false;
+                    float mag=p.V[3]*p.V[3]+p.V[4]*p.V[4]+p.V[5]*p.V[5];if(p.Kind==Bomb?mag>175f*175f:mag<.85f||mag>1.15f)return false;
+                    ev=p;return true;
+                }
+            }catch{return false;}
+        }
+    }
+    // Different event kinds can arrive out of send order on the same channel.
+    public sealed class CombatHistory {
+        readonly uint[] seq=new uint[5];
+        readonly bool[] seen=new bool[5];
+        public bool Fresh(byte kind,uint number)=>kind>=1&&kind<=4&&(!seen[kind]||FlightPacket.Newer(number,seq[kind]));
+        public void Commit(byte kind,uint number){seen[kind]=true;seq[kind]=number;}
+    }
+    public sealed class ArcadeInventory
+    {
+        public const int MissilesMax=6,GunMax=180,FlaresMax=48;
+        public int Missiles{get;private set;}=MissilesMax;
+        public int Gun{get;private set;}=GunMax;
+        public int Flares{get;private set;}=FlaresMax;
+        public void Rearm(){Missiles=MissilesMax;Gun=GunMax;Flares=FlaresMax;}
+        public bool Spend(byte kind){
+            switch(kind){case CombatEvent.Missile:if(Missiles<=0)return false;Missiles--;return true;
+                case CombatEvent.Gun:if(Gun<=0)return false;Gun--;return true;
+                case CombatEvent.Flare:if(Flares<=0)return false;Flares--;return true;default:return false;}
+        }
+        public bool Available(byte kind)=>kind==CombatEvent.Missile?Missiles>0:kind==CombatEvent.Gun?Gun>0:kind==CombatEvent.Flare&&Flares>0;
+    }
+    public static class ArcadeRules
+    {
+        public const float LockSeconds=.85f,FlareSeconds=2.3f,FlareInterval=.13f,MissileDamage=1f/3f,GunDamage=.055f;
+        public static float Blast(float distance,bool bothOptedIn){
+            if(!bothOptedIn||!(distance>=0&&distance<56f))return 0;
+            return Math.Min(1,(56f-distance)/44f);
+        }
+        public static bool Nearer(float distanceSquared,float best,bool eligible)=>eligible&&distanceSquared>=0&&distanceSquared<best;
+        public static float LockStep(float old,float dt,bool eligible){
+            if(!eligible)return 0;
+            return Math.Max(0,Math.Min(1,old+Math.Max(0,dt)/LockSeconds));
+        }
+        public static bool Deflect(bool targetAvailable,bool gameFlareActive)=>!targetAvailable||gameFlareActive;
+        public static bool AcceptLocalDamage(bool localConsents,bool sourceConsents,bool sourceIsSelf)=>localConsents&&sourceConsents&&!sourceIsSelf;
+        public static float Integrity(float old,float damage){
+            if(float.IsNaN(damage)||float.IsInfinity(damage)||damage<0)return old;
+            return Math.Max(0,Math.Min(1,old-damage));
+        }
+    }
+}

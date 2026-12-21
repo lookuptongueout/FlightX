@@ -1,0 +1,30 @@
+# Build products and local tool state
+[Bb]in/
+[Oo]bj/
+.build/
+.vs/
+__pycache__/
+*.pyc
+*.pdb
+*.dll
+*.exe
+*.ksm
+FlightX.v*.assets
+Source/PackedAssets/
+Evidence/
+*.log
+*.zip
+
+# Signing profiles and secrets
+*.kmc
+*.key
+*.pem
+*.pfx
+*.p12
+*.kdbx
+.env
+.env.*
+!.env.example
+credentials/
+secrets/
+auth.json

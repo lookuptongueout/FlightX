@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <AssemblyName>FlightX.CarX</AssemblyName>
+    <RootNamespace>DriftFlight.CarX</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
+    <DefineConstants Condition="'$(FlightXNewIdentity)'=='true'">$(DefineConstants);FLIGHTX_NEW_IDENTITY</DefineConstants>
+    <DebugType>none</DebugType>
+    <Deterministic>true</Deterministic>
+    <Version>1.8.1</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Assets/Logo.png" LogicalName="DriftFlight.Logo.png" />
+    <Reference Include="netstandard"><HintPath>$(GameManaged)/netstandard.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="KSL.API"><HintPath>$(KslApi)</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.CoreModule"><HintPath>$(GameManaged)/UnityEngine.CoreModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.InputLegacyModule"><HintPath>$(GameManaged)/UnityEngine.InputLegacyModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.PhysicsModule"><HintPath>$(GameManaged)/UnityEngine.PhysicsModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.IMGUIModule"><HintPath>$(GameManaged)/UnityEngine.IMGUIModule.dll</HintPath><Private>false</Private></Reference>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies.net472" Version="1.0.3" PrivateAssets="all"/>
+  </ItemGroup>
+  <Target Name="CheckRefs" BeforeTargets="ResolveReferences">
+    <Error Condition="!Exists('$(KslApi)')" Text="Set KslApi to the official SDK KSL.API.dll."/>
+    <Error Condition="!Exists('$(GameManaged)/UnityEngine.CoreModule.dll')" Text="Set GameManaged to the game's Data/Managed directory."/>
+  </Target>
+</Project>

@@ -1,0 +1,8 @@
+{
+  "repo": "FGMEMBERS/Spitfire",
+  "branch": "master",
+  "tree": "f69627982da91bb77fe38de8c2688d358980f98d",
+  "path": "refit/Models/spitfireVb.ac",
+  "license": "GPL-2.0-or-later",
+  "license_note": "Vivian Meazza; FlightGear wiki https://wiki.flightgear.org/Supermarine_Spitfire explicitly identifies Mk Vb as GPLv2+. COPYING from GPLv2 text."
+}

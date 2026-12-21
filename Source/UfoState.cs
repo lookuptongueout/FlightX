@@ -1,0 +1,59 @@
+using System;
+using System.IO;
+namespace DriftFlight {
+    // Independent room-scoped cosmetic tractor status. Not a remote force command.
+    // A receiver chooses to accept and simulates only its own local rigidbody.
+    public sealed class UfoState {
+        public const int Size=60;
+        public const byte Allows=1,Beam=2,Captured=4,NativeCar=8;
+        public ulong Channel,Sender,Target,Captor;
+        public uint Sequence;
+        public byte Flags;
+        public int NativeId=-1;
+        public float X,Y,Z;
+        public byte[] Encode(){
+            using(var s=new MemoryStream(Size))using(var w=new BinaryWriter(s)){
+                w.Write(0x314F4655);w.Write((byte)1);w.Write(Flags);w.Write((ushort)0);
+                w.Write(Channel);w.Write(Sender);w.Write(Sequence);w.Write(Target);w.Write(Captor);w.Write(NativeId);
+                w.Write(X);w.Write(Y);w.Write(Z);return s.ToArray();
+            }
+        }
+        public static bool TryDecode(byte[] data,out UfoState state){
+            state=null;if(data==null||data.Length!=Size)return false;
+            try{using(var r=new BinaryReader(new MemoryStream(data))){
+                if(r.ReadInt32()!=0x314F4655||r.ReadByte()!=1)return false;
+                var p=new UfoState{Flags=r.ReadByte()};if((p.Flags&~15)!=0||r.ReadUInt16()!=0)return false;
+                p.Channel=r.ReadUInt64();p.Sender=r.ReadUInt64();p.Sequence=r.ReadUInt32();p.Target=r.ReadUInt64();p.Captor=r.ReadUInt64();p.NativeId=r.ReadInt32();
+                p.X=r.ReadSingle();p.Y=r.ReadSingle();p.Z=r.ReadSingle();
+                if(p.Channel==0||p.Sender==0||p.Target==p.Sender||p.Captor==p.Sender)return false;
+                if((p.Flags&Beam)==0&&p.Target!=0)return false;
+                if((p.Flags&Captured)!=0?((p.Flags&Allows)==0||p.Captor==0):p.Captor!=0)return false;
+                if((p.Flags&NativeCar)!=0?((p.Flags&Allows)==0||p.NativeId<0):p.NativeId!=-1)return false;
+                if((p.Flags&NativeCar)!=0&&(p.Flags&Beam)!=0)return false;
+                foreach(float f in new[]{p.X,p.Y,p.Z})if(float.IsNaN(f)||float.IsInfinity(f)||Math.Abs(f)>1_000_000)return false;
+                state=p;return true;
+            }}catch{return false;}
+        }
+    }
+    public static class TractorRules {
+        public const float Range=42f,MinHeight=4f,HoldHeight=7.5f,MaxCaptureSeconds=120f;
+        // Acquisition remains narrow. Travel tolerates network lag only after consent.
+        public static bool InTransit(float distance)=>distance>=0 && distance<=68f;
+        public static float Vertical(float input,bool warp,float height){
+            if(!warp)return Math.Max(-1f,Math.Min(1f,input))*26f;
+            return Math.Min(160f,(float)Math.Sqrt(Math.Max(0f,2*36*(1600-height))));
+        }
+        public static float Follow(float error,float relativeSpeed){
+            return Math.Max(-92f,Math.Min(92f,12f*error+7f*relativeSpeed));
+        }
+        public static bool InBeam(float height,float horizontal){
+            return height>=MinHeight&&height<=Range&&horizontal>=0&&horizontal<=2.4f+height*.22f;
+        }
+        public static bool CanCapture(bool optedIn,bool accepted,bool active,bool sourceIsUfo,float height,float horizontal){
+            return optedIn&&accepted&&active&&sourceIsUfo&&InBeam(height,horizontal);
+        }
+        public static float LiftAccel(float error,float relativeSpeed){
+            return Math.Max(-20,Math.Min(30,2.1f*error-2.4f*relativeSpeed+9.81f));
+        }
+    }
+}

@@ -1,0 +1,2 @@
+# Preserve original model, asset and source bytes across checkouts.
+* -text

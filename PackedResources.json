@@ -1,0 +1,354 @@
+[
+  {
+    "resource": "DriftFlight.Fleet.a10.flx",
+    "kind": "fleet",
+    "original": "Assets\\Fleet\\a10.flx",
+    "raw_sha256": "458d51af123491387d0a05a6b1a515ab35eaa2878f8d6fcae742f7beccda60fa",
+    "original_bytes": 1317695,
+    "packed_bytes": 1239870
+  },
+  {
+    "resource": "DriftFlight.Fleet.an12.flx",
+    "kind": "fleet",
+    "original": "Assets\\Fleet\\an12.flx",
+    "raw_sha256": "519b13828474f056e251b601840a5706eea72650875fb74aff9eb1a8f304c034",
+    "original_bytes": 1688446,
+    "packed_bytes": 1458620
+  },
+  {
+    "resource": "DriftFlight.Fleet.b1.flx",
+    "kind": "fleet",
+    "original": "Assets\\Fleet\\b1.flx",
+    "raw_sha256": "891c387c9ea66721706cf6c2565f2743f772653259ca327a7a1d94d635366e87",
+    "original_bytes": 5463765,
+    "packed_bytes": 3743474
+  },
+  {
+    "resource": "DriftFlight.Fleet.b2.flx",
+    "kind": "fleet",
+    "original": "Assets\\Fleet\\b2.flx",
+    "raw_sha256": "5d5bb00026e3bcd217e3d9c7dced824a47bf2e3f6ee61d887069266fe2cb9b6b",
+    "original_bytes": 222159,
+    "packed_bytes": 211502
+  },
+  {
+    "resource": "DriftFlight.Fleet.c130j.flx",
+    "kind": "fleet",
+    "original": "Assets\\Fleet\\c130j.flx",
+    "raw_sha256": "db41a49888fa9ba83afce6f07668072e7babb8d53c2913a70fd0f37e59b99748",
+    "original_bytes": 852493,
+    "packed_bytes": 737800
+  },
+  {
+    "resource": "DriftFlight.Fleet.c172.flx",
+    "kind": "fleet",
+    "original": "Assets\\Fleet\\c172.flx",
+    "raw_sha256": "83ce79a5f91da63d7c1b0e4c2cf4a0dda3bef7a413ced6d61460e1f0197fee63",
+    "original_bytes": 941666,
+    "packed_bytes": 876383
+  },
+  {
+    "resource": "DriftFlight.Fleet.c208.flx",
+    "kind": "fleet",
+    "original": "Assets\\Fleet\\c208.flx",
+    "raw_sha256": "4677085a5257f5b1a0c4e8d09008f06aaf5049fa2134e0fd9f89a7d4559dd8b1",
+    "original_bytes": 764354,
+    "packed_bytes": 649705
+  },
+  {
+    "resource": "DriftFlight.Fleet.f15.flx",
+    "kind": "fleet",
+    "original": "Assets\\Fleet\\f15.flx",
+    "raw_sha256": "046e2b93a4439cdc65ed29f79611ee67788ebe0726668b3af9b52397b8ea8a95",
+    "original_bytes": 2379379,
+    "packed_bytes": 2221196
+  },
+  {
+    "resource": "DriftFlight.Fleet.f16.flx",
+    "kind": "fleet",
+    "original": "Assets\\Fleet\\f16.flx",
+    "raw_sha256": "215ccb4b382669d7f8a824e579c50d610db32521ad367582de1b1536ae9d8639",
+    "original_bytes": 466097,
+    "packed_bytes": 461782
+  },
+  {
+    "resource": "DriftFlight.Fleet.f22.flx",
+    "kind": "fleet",
+    "original": "Assets\\Fleet\\f22.flx",
+    "raw_sha256": "15e2804d688207656cfd37853e5665be907e035bfec48bc8a525f1dbc35c6b9c",
+    "original_bytes": 1318620,
+    "packed_bytes": 1123549
+  },
+  {
+    "resource": "DriftFlight.Fleet.il76.flx",
+    "kind": "fleet",
+    "original": "Assets\\Fleet\\il76.flx",
+    "raw_sha256": "4ce08834163f60f90dccf8e7767a8ba623d37139799a1995c2a7e3abb120219f",
+    "original_bytes": 1367497,
+    "packed_bytes": 1010173
+  },
+  {
+    "resource": "DriftFlight.Fleet.il78.flx",
+    "kind": "fleet",
+    "original": "Assets\\Fleet\\il78.flx",
+    "raw_sha256": "b66422d92cce3cb8543dd6b4bab23516b5946443960debfff984e97a5368657a",
+    "original_bytes": 1372183,
+    "packed_bytes": 1016211
+  },
+  {
+    "resource": "DriftFlight.Fleet.kc135.flx",
+    "kind": "fleet",
+    "original": "Assets\\Fleet\\kc135.flx",
+    "raw_sha256": "cf1cdb5814b5eaf57a27c1d1cd1a6c216c0e6bc52cc1b8441ea64597d2c44b0b",
+    "original_bytes": 182878,
+    "packed_bytes": 167958
+  },
+  {
+    "resource": "DriftFlight.Fleet.mig29.flx",
+    "kind": "fleet",
+    "original": "Assets\\Fleet\\mig29.flx",
+    "raw_sha256": "b0de6d34374c624059bd3bae3f0b6e4f099d7ca60d516aef402d3c956adc9664",
+    "original_bytes": 257635,
+    "packed_bytes": 240126
+  },
+  {
+    "resource": "DriftFlight.Fleet.spitfire.flx",
+    "kind": "fleet",
+    "original": "Assets\\Fleet\\spitfire.flx",
+    "raw_sha256": "e9fea95fd5c43fb38971d608ee2bdad3e95d7f0215c10049eb9b630ace74ffaa",
+    "original_bytes": 1128770,
+    "packed_bytes": 1072190
+  },
+  {
+    "resource": "DriftFlight.Fleet.su25.flx",
+    "kind": "fleet",
+    "original": "Assets\\Fleet\\su25.flx",
+    "raw_sha256": "6c1b8ed169926dd8d09245a030cfc71c20ad03835d991ac0fc413ed03b50f867",
+    "original_bytes": 2031253,
+    "packed_bytes": 1665721
+  },
+  {
+    "resource": "DriftFlight.Fleet.su27.flx",
+    "kind": "fleet",
+    "original": "Assets\\Fleet\\su27.flx",
+    "raw_sha256": "c531a76ff4880e821fa3265e050b5070372f417cf5d869a235eadc2625d19e3c",
+    "original_bytes": 1108519,
+    "packed_bytes": 1077413
+  },
+  {
+    "resource": "DriftFlight.Fleet.su57.flx",
+    "kind": "fleet",
+    "original": "Assets\\Fleet\\su57.flx",
+    "raw_sha256": "97325ee7f3a578b0d5b9fe4c17090eb4fbea83792a32c1ae9d78d72a2e3fe10c",
+    "original_bytes": 1318790,
+    "packed_bytes": 1098079
+  },
+  {
+    "resource": "DriftFlight.Fleet.tu160.flx",
+    "kind": "fleet",
+    "original": "Assets\\Fleet\\tu160.flx",
+    "raw_sha256": "1798bbd435ed07c910de2a36aa6fb50d731e66bcb2e09a5a327d5315d5add01d",
+    "original_bytes": 1210550,
+    "packed_bytes": 1023287
+  },
+  {
+    "resource": "DriftFlight.Fleet.tu22.flx",
+    "kind": "fleet",
+    "original": "Assets\\Fleet\\tu22.flx",
+    "raw_sha256": "c7d717296e242dc1c82f138bd00c1cddb9f9b9acd7af8edf026efda7fff45ed8",
+    "original_bytes": 741805,
+    "packed_bytes": 600020
+  },
+  {
+    "resource": "DriftFlight.Fleet.tu95.flx",
+    "kind": "fleet",
+    "original": "Assets\\Fleet\\tu95.flx",
+    "raw_sha256": "8ffd08144ab4ec0feb0045c28c3982d0ae510ae151c492066b2f703c381c240d",
+    "original_bytes": 1093778,
+    "packed_bytes": 913187
+  },
+  {
+    "resource": "DriftFlight.Fleet.ufo.flx",
+    "kind": "fleet",
+    "original": "Assets\\Fleet\\ufo.flx",
+    "raw_sha256": "28e3357453bf55af4c3d600e969ede4c4902275f7deddbd5437e1cb0915e5e95",
+    "original_bytes": 207104,
+    "packed_bytes": 207104
+  },
+  {
+    "resource": "DriftFlight.Pilot.bin.gz",
+    "kind": "gzip",
+    "original": "Assets\\Pilot.bin",
+    "raw_sha256": "547e7da3d9cddeaa8a4adb2b9a274c9b37903973b213c5f7f9731b4c1b78c17a",
+    "original_bytes": 1347562,
+    "packed_bytes": 733455
+  },
+  {
+    "resource": "DriftFlight.Aircraft.bin.gz",
+    "kind": "gzip",
+    "original": "Assets\\Aircraft.bin",
+    "raw_sha256": "9bb167346570d490ef7bfc00ede946cab86e72a49d43fde12ae1f24b72f1e098",
+    "original_bytes": 2142845,
+    "packed_bytes": 564160
+  },
+  {
+    "resource": "DriftFlight.Rig.bin.gz",
+    "kind": "gzip",
+    "original": "Assets\\Rig.bin",
+    "raw_sha256": "aba50a1fa270ff7fd76e9967288137fc940f7239122da78a8773b5367a4f0961",
+    "original_bytes": 2085052,
+    "packed_bytes": 536877
+  },
+  {
+    "resource": "DriftFlight.CockpitRig.bin.gz",
+    "kind": "gzip",
+    "original": "Assets\\CockpitRig.bin",
+    "raw_sha256": "412c62717bf423edb91e67362dae6191b3e5aeab168ff4fa5a8028ee1ee02446",
+    "original_bytes": 324692,
+    "packed_bytes": 72410
+  },
+  {
+    "resource": "DriftFlight.HingedGear.bin.gz",
+    "kind": "gzip",
+    "original": "HingedGear.bin",
+    "raw_sha256": "dbd91b70a1415d6845613182d3b380bac5abaa892b13a53ac3ab2ea32126b8c7",
+    "original_bytes": 1268588,
+    "packed_bytes": 265332
+  },
+  {
+    "resource": "DriftFlight.Audio.burner.wav.gz",
+    "kind": "gzip",
+    "original": "Assets\\Audio\\burner.wav",
+    "raw_sha256": "beb78760b3b5905782b583f1c6261482138cb410d532ecb3f4a71f711c5fb19d",
+    "original_bytes": 307244,
+    "packed_bytes": 301383
+  },
+  {
+    "resource": "DriftFlight.Audio.crash.wav.gz",
+    "kind": "gzip",
+    "original": "Assets\\Audio\\crash.wav",
+    "raw_sha256": "61c1f92af699caaf15d7fb3de72dc2b9d64707016d886a33f71d150442a23f59",
+    "original_bytes": 192044,
+    "packed_bytes": 80435
+  },
+  {
+    "resource": "DriftFlight.Audio.flare.wav.gz",
+    "kind": "gzip",
+    "original": "Assets\\Audio\\flare.wav",
+    "raw_sha256": "c9c4ef2cdf40a432ed2ade7bff1235adad920737609c9391cfbe2b9d4a8f0c3b",
+    "original_bytes": 26924,
+    "packed_bytes": 23903
+  },
+  {
+    "resource": "DriftFlight.Audio.gun.wav.gz",
+    "kind": "gzip",
+    "original": "Assets\\Audio\\gun.wav",
+    "raw_sha256": "d1daa13fd51256e608c0f50df3dcf48c49aff4f9ba4a14691d32d0190d4234f9",
+    "original_bytes": 12844,
+    "packed_bytes": 10921
+  },
+  {
+    "resource": "DriftFlight.Audio.idle.wav.gz",
+    "kind": "gzip",
+    "original": "Assets\\Audio\\idle.wav",
+    "raw_sha256": "b80e90e440a0188ca6d4582e01792a6bd31f96a90871f7596271df021de58e30",
+    "original_bytes": 307244,
+    "packed_bytes": 296160
+  },
+  {
+    "resource": "DriftFlight.Audio.impact.wav.gz",
+    "kind": "gzip",
+    "original": "Assets\\Audio\\impact.wav",
+    "raw_sha256": "3b62f08a6ecdba7c955dc35c040849573fe36585855198196691b32661b9132d",
+    "original_bytes": 92844,
+    "packed_bytes": 69254
+  },
+  {
+    "resource": "DriftFlight.Audio.lock.wav.gz",
+    "kind": "gzip",
+    "original": "Assets\\Audio\\lock.wav",
+    "raw_sha256": "bb72aaabf96d8ef335b33fe78ee86ebdc3d5d5c8178b96e0e1f97da2c2d16e16",
+    "original_bytes": 64044,
+    "packed_bytes": 31474
+  },
+  {
+    "resource": "DriftFlight.Audio.missile.wav.gz",
+    "kind": "gzip",
+    "original": "Assets\\Audio\\missile.wav",
+    "raw_sha256": "f38af618bd11d7fcaf1a0010301d4018c0f17c6ae66703a58b94e8e0b5624b89",
+    "original_bytes": 105644,
+    "packed_bytes": 97229
+  },
+  {
+    "resource": "DriftFlight.Audio.prop.wav.gz",
+    "kind": "gzip",
+    "original": "Assets\\Audio\\prop.wav",
+    "raw_sha256": "dd859dd533103ad2bc724b7c5bf545d9d2a636a9124fda9466eb62ea69b10905",
+    "original_bytes": 67080,
+    "packed_bytes": 66511
+  },
+  {
+    "resource": "DriftFlight.Audio.roar.wav.gz",
+    "kind": "gzip",
+    "original": "Assets\\Audio\\roar.wav",
+    "raw_sha256": "987bf170ef61a3fb3c5a374d992352c739e3629215895577e56fc9d984ecfc8e",
+    "original_bytes": 307244,
+    "packed_bytes": 300234
+  },
+  {
+    "resource": "DriftFlight.Audio.start.wav.gz",
+    "kind": "gzip",
+    "original": "Assets\\Audio\\start.wav",
+    "raw_sha256": "e06960961b0aaf28216c9c927fda8577ad4fa1e658d8862f7447aedaa322400b",
+    "original_bytes": 320044,
+    "packed_bytes": 298733
+  },
+  {
+    "resource": "DriftFlight.Audio.stop.wav.gz",
+    "kind": "gzip",
+    "original": "Assets\\Audio\\stop.wav",
+    "raw_sha256": "c3e03c3095c63e42650639b1a39b6ab2719e2079a7c329f76ef4a9c28056c751",
+    "original_bytes": 256044,
+    "packed_bytes": 228393
+  },
+  {
+    "resource": "DriftFlight.Audio.warning.wav.gz",
+    "kind": "gzip",
+    "original": "Assets\\Audio\\warning.wav",
+    "raw_sha256": "71799d64ffcc54c87c736a9a395ef6373cd722c0794047f51afcb0b180632de3",
+    "original_bytes": 14764,
+    "packed_bytes": 14579
+  },
+  {
+    "resource": "DriftFlight.Audio.wind.wav.gz",
+    "kind": "gzip",
+    "original": "Assets\\Audio\\wind.wav",
+    "raw_sha256": "b8b1d301d00388d645e90eac0ae12d31c56584339ae023543517658752b2144f",
+    "original_bytes": 320044,
+    "packed_bytes": 305678
+  },
+  {
+    "resource": "DriftFlight.Logo.png",
+    "kind": "raw",
+    "original": "Assets\\Logo.png",
+    "raw_sha256": "25a92462a74b43e0b4e50e5194cb97d1b8ea868ee9df6bc3b31906aacc9014be",
+    "original_bytes": 30081,
+    "packed_bytes": 30081
+  },
+  {
+    "resource": "DriftFlight.Albedo.jpg",
+    "kind": "raw",
+    "original": "Assets\\Albedo.jpg",
+    "raw_sha256": "ee4bca7939a685ea6f71375596bc4230f995ef67ceb854ac838ba49472b4a335",
+    "original_bytes": 703564,
+    "packed_bytes": 703564
+  },
+  {
+    "resource": "DriftFlight.Mask.png",
+    "kind": "raw",
+    "original": "Assets\\Mask.png",
+    "raw_sha256": "9052d516d01b5a8c16db4fd102c3cd311f71d98266f2b02876016ca03ba6e4f8",
+    "original_bytes": 1224783,
+    "packed_bytes": 1224783
+  }
+]

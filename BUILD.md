@@ -1,0 +1,38 @@
+# Building FlightX 1.8.1
+
+This repository contains the source snapshot. The working tree combines the 1.7.1 developer source, the 1.7.2 patch and the 1.7.3 Source_Patch files, followed by 1.8.1 edits. The earlier downloads are left intact. The supplied converted assets are sufficient to build. Model conversion may require the original upstream files and Python dependencies.
+
+## Compile and test
+
+Use Build-Offline.ps1 from the extracted project directory with the Unity editor Data directory, KSL API DLL and CarX Managed directory indicated in the script. It uses Unity's bundled .NET SDK 8 and Mono reference assemblies for .NET Framework 4.7.2. The script builds locally and runs both suites without invoking Maykr. It writes EngineResults.log and InputResults.log. External SDK, game binaries and signing profiles are excluded.
+
+For a standard .NET SDK 8 environment with NuGet access, use PowerShell from the source root with KslApi and GameManaged variables pointing to those files.
+
+```powershell
+dotnet build Source/DriftFlight.CarX.csproj -c Release "-p:KslApi=$KslApi" "-p:GameManaged=$GameManaged"
+$dll=(Resolve-Path Source/bin/Release/net472/FlightX.CarX.dll).Path
+dotnet run -c Release --project Tests/EngineTest.csproj -- --packed $dll
+dotnet run -c Release --project InputTests/InputTests.csproj
+```
+
+The engine tests resolve the manifest, geometry and sidecar relative to the DLL in the build tree. The packaged asset pack has 43 entries. Only Logo.png is embedded. To regenerate after editing assets, run Tools/pack_resources.py then Tools/make_asset_pack.py and rebuild the DLL with the regenerated AssetPackIdentity.cs. Rerun both suites.
+
+## Package
+
+Use a fresh staging directory. Copy the Release DLL there as FlightX.CarX.v1.8.1.dll. Run the official local maykr.exe with the DLL path, -c pointing to the existing FlightX_maykr.kmc, -o pointing to the destination folder and -np. Maykr handles validation. Pair the resulting KSM with FlightX.v1.8.1.assets. Keep private KMC files separate. The exact submitted DLL remains in the maintainer's local build evidence.
+
+## Source map
+
+- DriftFlightMod wires together lifecycle, input, cameras and the in-game menu. FlightKeys and PadInput/PadBindings handle recorded controls.
+- FlightSession controls physics. UfoAbduction and UfoState implement local consent and follow behavior.
+- FlightSync matches network peers. CombatEvent, ArcadeCombat and CombatFx separate transport, simulation and visual effects.
+- FleetAsset loads FLX geometry. CrewStation holds model-specific offsets. FlightPresentation, FleetCockpit, PanelFace, MilitaryPilot, NativePilot, SoftFx, VaporFx and UfoBeamFx own presentation.
+- Tests runs offline gameplay and packed-resource checks. InputTests uses test doubles for Rewired-style devices, Unity input and Kino preferences. Neither suite starts CarX.
+
+## Rebuilding the data file
+
+Download the matching KSM and asset pack from [GitHub Releases](https://github.com/lookuptongueout/FlightX/releases/tag/v1.8.1). Extract FlightX.v1.8.1.assets into the project root before running the offline tests. To regenerate it from the supplied sources, use Python 3 with NumPy. Run Tools/pilot_mesh.py, Tools/pack_resources.py and Tools/make_asset_pack.py from the project root in that order. Compile the DLL again after regeneration because the pack identity is compiled into it. Compression may differ between Python versions.
+
+Previews contains approved offline samples. Tools/Preview renders the raw BMPs using the same textures and pilot data. For this optional preview, create a sibling visual181 directory, build the project with .NET 8 and run the resulting DLL from the extracted project root. Captions are applied separately.
+
+

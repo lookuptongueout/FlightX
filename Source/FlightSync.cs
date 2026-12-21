@@ -1,0 +1,418 @@
+using System;
+using System.Collections.Generic;
+using KSL.API;
+using UnityEngine;
+namespace DriftFlight.CarX
+{
+    internal sealed class FlightSync : IDisposable
+    {
+        readonly AircraftAsset assets;
+        readonly ulong id=(BitConverter.ToUInt64(Guid.NewGuid().ToByteArray(),0)&0x3FFFFFFFFFFFFFFFUL)|1;
+        int packet,combatPacket,tractorPacket;
+        bool tractorAllocated,tractorRegistered;
+        uint tractorSequence;float nextTractorSend;
+        readonly Queue<byte[]> tractorInbox=new Queue<byte[]>();
+        readonly Dictionary<ulong,TractorPeer> tractorPeers=new Dictionary<ulong,TractorPeer>();
+        public bool TractorReady=>Active&&tractorRegistered;
+        public sealed class TractorPeer{
+            public UfoState State;public float Last;
+        }
+        
+        bool combatRegistered,combatAllocated;
+        uint combatSequence;
+        byte[] repeatMissile,repeatBomb;
+        float bombRetry;
+        float repeatAt,repeatUntil;
+        readonly Queue<byte[]> combatInbox=new Queue<byte[]>();
+        public bool CombatEnabled;
+        public bool LocalFlaring,LocalVapor;
+        public Action<CombatEvent> OnCombat;
+        public ulong LocalId=>id;
+        public ulong SessionKey=>Active?channel:0;
+        public bool CombatReady=>Active&&CombatEnabled&&combatRegistered;
+        bool registered,disposed;
+        volatile bool accepting;
+        readonly object inboxLock=new object();
+        readonly Queue<byte[]> inbox=new Queue<byte[]>();
+        readonly Dictionary<ulong,Peer> peers=new Dictionary<ulong,Peer>();
+        float nextCheck,nextSend,nextIgnore;
+        uint sequence;
+        int sent,received;
+        string transport="No packets yet";
+        ulong channel;
+        public RoomScope Scope{get;private set;}
+        public bool Enabled=true;
+        public string Code="";
+        public string Status{get;private set;}="Aircraft sync off";
+        public int PeerCount=>peers.Count;
+        public int AircraftCount {get{int n=0;foreach(var p in peers.Values)if(p.Link!=null)n++;return n;}}
+        public bool Active=>!disposed&&Enabled&&registered&&Scope!=null&&Scope.SameContext&&channel!=0&&Provider;
+        bool Provider{get{try{return Kino.Sync.IsAvailable;}catch{return false;}}}
+        public FlightSync(AircraftAsset a){assets=a;try{CombatEnabled=Kino.Prefs.Get("v10_peer_combat",false);}catch{}}
+        public void Draw(){
+            bool old=Enabled;string oldCode=Code;Kino.UI.Toggle("Enable aircraft sync (optional)",ref Enabled);
+            Kino.UI.Input(ref Code,32,"Optional shared flight group code");
+            if(old!=Enabled||oldCode!=Code){Clear();nextCheck=0;}
+            Kino.UI.Label(Status+" | peers "+PeerCount+" | aircraft "+AircraftCount);
+            Kino.UI.Label("Packets accepted by provider: "+sent+" | valid packets received: "+received+" | "+transport);
+            if(Kino.UI.Toggle("Opt into FlightX combat (aircraft and ground cars)",ref CombatEnabled))try{Kino.Prefs.Set("v10_peer_combat",CombatEnabled);}catch{}
+            Kino.UI.Label(CombatReady?"Combat ready — opted-in aircraft and cars":CombatEnabled?"Combat unavailable until peer sync is ready":"Peer damage off; local practice effects available");
+            Kino.UI.Label("Same room and optional code; requires KSL sync provider. Impulses/damage are mod-peer only.");
+        }
+        void Register(){
+            if(!Provider)return;
+            if(!registered){
+                if(Kino.Sync.TryRegisterPacket("flightx.aircraft.v15",out packet)&&Kino.Sync.SetCallback(packet,Receive)){registered=true;Status="KSL sync registered";}
+                else Status="KSL packet registration failed";
+            }
+            if(registered&&!tractorRegistered){
+                if(!tractorAllocated)tractorAllocated=Kino.Sync.TryRegisterPacket("flightx.ufo.tractor.v1",out tractorPacket);
+                if(tractorAllocated)tractorRegistered=Kino.Sync.SetCallback(tractorPacket,ReceiveTractor);
+            }
+            if(registered&&!combatRegistered){
+                if(!combatAllocated)combatAllocated=Kino.Sync.TryRegisterPacket("driftflight.combat.v10",out combatPacket);
+                if(combatAllocated)combatRegistered=Kino.Sync.SetCallback(combatPacket,ReceiveCombat);
+            }
+        }
+        void Receive(IPacket p){
+            // Callbacks may arrive off the Unity main thread. Copy only bounded payloads.
+            if(!accepting||p==null||p.Id!=packet)return;
+            try{byte[] data=p.Data;if(data==null||data.Length!=FlightPacket.Size)return;
+                lock(inboxLock){if(inbox.Count<128)inbox.Enqueue((byte[])data.Clone());}
+            }catch{}
+        }
+        void ReceiveCombat(IPacket p){
+            if(!accepting||p==null||p.Id!=combatPacket)return;
+            try{byte[] data=p.Data;if(data==null||data.Length!=CombatEvent.Size)return;
+                lock(inboxLock){if(combatInbox.Count<96)combatInbox.Enqueue((byte[])data.Clone());}
+            }catch{}
+        }
+        void ReceiveTractor(IPacket p){
+            if(!accepting||p==null||p.Id!=tractorPacket)return;
+            try{var data=p.Data;if(data==null||data.Length!=UfoState.Size)return;
+                lock(inboxLock){if(tractorInbox.Count<96)tractorInbox.Enqueue((byte[])data.Clone());}
+            }catch{}
+        }
+        void DrainTractor(){
+            for(int i=0;i<48;i++){
+                byte[] data;lock(inboxLock){if(tractorInbox.Count==0)break;data=tractorInbox.Dequeue();}
+                if(!TractorReady||!UfoState.TryDecode(data,out var e)||e.Channel!=channel||e.Sender==id||!peers.ContainsKey(e.Sender))continue;
+                if(!tractorPeers.TryGetValue(e.Sender,out var t)){
+                    if(tractorPeers.Count>=32)continue;t=new TractorPeer();tractorPeers.Add(e.Sender,t);
+                }
+                if(t.State!=null&&!FlightPacket.Newer(e.Sequence,t.State.Sequence))continue;
+                t.State=e;t.Last=Time.unscaledTime;
+            }
+            var expired=new List<ulong>();
+            foreach(var p in tractorPeers)if(Time.unscaledTime-p.Value.Last>1.2f||!peers.ContainsKey(p.Key))expired.Add(p.Key);
+            foreach(var key in expired)tractorPeers.Remove(key);
+        }
+        ulong localCaptor,localPassenger;
+        Vector3 localCargo;
+        public void SendTractor(UfoState state){
+            localCaptor=state.Captor;localPassenger=state.Target;localCargo=new Vector3(state.X,state.Y,state.Z);
+            if(!TractorReady||Time.unscaledTime<nextTractorSend)return;nextTractorSend=Time.unscaledTime+((state.Flags&(UfoState.Captured|UfoState.Beam|UfoState.NativeCar))!=0?.065f:.22f);
+            try{state.Channel=channel;state.Sender=id;state.Sequence=++tractorSequence;var bytes=state.Encode();
+                if(UfoState.TryDecode(bytes,out _))Kino.Sync.SendToAll(Kino.Sync.CreatePacket(tractorPacket,bytes));
+            }catch{}
+        }
+        // A car advertises its own world position. The owner still verifies the UFO,
+        // line of sight, consent and local body before applying any movement.
+        public bool TryTractor(ulong who,out UfoState state,out Vector3 position,out bool isUfo){
+            state=null;position=Vector3.zero;isUfo=false;
+            if(!TractorReady||!tractorPeers.TryGetValue(who,out var e)||Time.unscaledTime-e.Last>.85f||!peers.TryGetValue(who,out var p))return false;
+            state=e.State;if(state==null)return false;
+            if((state.Flags&UfoState.NativeCar)!=0){
+                position=new Vector3(state.X,state.Y,state.Z);return true;
+            }
+            if(!p.TractorAircraft(out var body,out isUfo))return false;
+            position=body.position;return true;
+        }
+        public void TractorIds(List<ulong> result){result.Clear();if(TractorReady)foreach(var k in tractorPeers.Keys)result.Add(k);}
+        public Vector3 PeerVelocity(ulong who)=>peers.TryGetValue(who,out var p)?p.Velocity:Vector3.zero;
+        public bool HasAircraft(int nativeId){
+            if(nativeId<0)return false;
+            foreach(var p in peers.Values)if(p.Mirrors(nativeId))return true;
+            return false;
+        }
+        public bool HiddenMirror(Rigidbody body){
+            foreach(var p in peers.Values)if(p.Hides(body))return true;
+            return false;
+        }
+        public void FlyPast(Camera cam){foreach(var p in peers.Values)p.FlyPast(cam);}
+        public void RefreshHiddenCars(){foreach(var p in peers.Values)p.HideAgain();}
+        public bool TryPeerUfo(ulong who,out Rigidbody body){
+            body=null;return peers.TryGetValue(who,out var p)&&p.TractorAircraft(out body,out bool isUfo)&&isUfo;
+        }
+        public bool SendCombat(byte kind,ulong target,Vector3 origin,Vector3 direction){
+            if(!Active||!combatRegistered||kind!=CombatEvent.Bomb&&!CombatReady)return false;
+            try{
+                var p=new CombatEvent{Kind=kind,Channel=channel,Sender=id,Target=target,Sequence=++combatSequence};
+                p.V[0]=origin.x;p.V[1]=origin.y;p.V[2]=origin.z;
+                var d=kind==CombatEvent.Bomb?direction:direction.normalized;p.V[3]=d.x;p.V[4]=d.y;p.V[5]=d.z;
+                var data=p.Encode();if(!CombatEvent.TryDecode(data,out _))return false;
+                bool sentOk=Kino.Sync.SendToAll(Kino.Sync.CreatePacket(combatPacket,data));
+                if(sentOk&&kind==CombatEvent.Bomb){repeatBomb=data;bombRetry=Time.unscaledTime+.083f;}
+                if(sentOk&&kind==CombatEvent.Missile){
+                    repeatMissile=data;repeatAt=Time.unscaledTime+.095f;repeatUntil=Time.unscaledTime+.26f;
+                }
+                return sentOk;
+            }catch(Exception e){transport="Combat send: "+CarXBinding.Root(e);return false;}
+        }
+        public struct TargetInfo {
+            public ulong Id;
+            public Vector3 Position,Velocity;
+            public Rigidbody Body;
+            public bool Flaring,Eligible,Cosmetic;
+            public string Name=>Cosmetic?"CAR (COSMETIC)":"PILOT "+(Id&0xffff).ToString("X4");
+        }
+        public bool TryTarget(ulong who,out TargetInfo result){
+            result=new TargetInfo();if(!CombatReady||!peers.TryGetValue(who,out Peer p)||!p.CanFight)return false;
+            result=p.Info(who);return true;
+        }
+        public void AddTargets(List<TargetInfo> results){
+            if(!CombatReady)return;
+            foreach(var p in peers)if(p.Value.CanFight)results.Add(p.Value.Info(p.Key));
+        }
+        void DrainCombat(){
+            for(int i=0;i<48;i++){
+                byte[] data;lock(inboxLock){if(combatInbox.Count==0)break;data=combatInbox.Dequeue();}
+                if(!Active||!CombatEvent.TryDecode(data,out var e)||e.Kind!=CombatEvent.Bomb&&!CombatReady||e.Channel!=channel||e.Sender==id||
+                    !peers.TryGetValue(e.Sender,out var peer)||!peer.AcceptCombat(e))continue;
+                // Only valid participating aircraft can be targeted; a remote client cannot send a damage packet.
+                if(e.Kind==CombatEvent.Missile && e.Target!=id && !TryTarget(e.Target,out _))continue;
+                try{OnCombat?.Invoke(e);}catch(Exception ex){transport="Combat event: "+CarXBinding.Root(ex);}
+            }
+        }
+        void Clear(){
+            repeatBomb=null;repeatMissile=null;accepting=false;foreach(var p in peers.Values)p.Dispose();peers.Clear();
+            lock(inboxLock){inbox.Clear();combatInbox.Clear();tractorInbox.Clear();}tractorPeers.Clear();nextTractorSend=0;
+            Scope=null;channel=0;sent=received=0;transport="No packets yet";
+        }
+        void PollRoom(){
+            if(!Enabled){Clear();Status="Aircraft sync off";return;}
+            
+            RoomScope current=RoomScope.Discover();
+            if(!current.Valid||!current.Online){
+                if(Scope!=null&&Scope.SameContext&&Provider){Status="Aircraft sync retained during room UI";return;}
+                Clear();Status=current.Reason.Length>0?current.Reason:"Join online Freeride";return;
+            }
+            if(string.IsNullOrEmpty(current.RoomIdentity)){Clear();Status="Room identity unavailable — local flight only";return;}
+            if(!Provider){Clear();Status="KSL synchronization provider unavailable";return;}
+            Register();if(!registered){Clear();return;}
+            ulong key=FlightPacket.ChannelFor(current.RoomIdentity,Code);
+            if(Scope==null||Scope.RoomIdentity!=current.RoomIdentity||key!=channel){Clear();Scope=current;channel=key;}
+            accepting=true;Status="Aircraft sync ready";
+        }
+        public void Tick(FlightSession flight)
+        {
+            if(disposed)return;
+            if(Time.unscaledTime>=nextCheck){nextCheck=Time.unscaledTime+.65f;try{PollRoom();}catch(Exception e){Clear();Status="Sync check: "+CarXBinding.Root(e);}}
+            if(!Active){if(Scope!=null)Clear();return;}
+            for(int i=0;i<48;i++){
+                byte[] data;
+                lock(inboxLock){if(inbox.Count==0)break;data=inbox.Dequeue();}
+                FlightPacket p;
+                if(!FlightPacket.TryDecode(data,out p)||p.Channel!=channel||p.Sender==id)continue;
+                received++;
+                if(!peers.TryGetValue(p.Sender,out Peer peer)){
+                    if(peers.Count>=24)continue;
+                    peer=new Peer(assets);peers.Add(p.Sender,peer);
+                }
+                try{peer.Accept(p);}catch(Exception ex){peer.Dispose();Status="Remote aircraft: "+CarXBinding.Root(ex);}
+            }
+            DrainCombat();DrainTractor();
+            if(repeatBomb!=null&&Time.unscaledTime>=bombRetry){
+                if(flight!=null&&!flight.Crashed&&Time.unscaledTime-bombRetry<.16f)
+                    try{Kino.Sync.SendToAll(Kino.Sync.CreatePacket(combatPacket,repeatBomb));}catch{}
+                repeatBomb=null;
+            }
+            if(repeatMissile!=null){
+                if(!CombatReady||flight==null||flight.Crashed||Time.unscaledTime>repeatUntil)repeatMissile=null;
+                else if(Time.unscaledTime>=repeatAt){
+                    repeatAt=Time.unscaledTime+.095f;
+                    try{Kino.Sync.SendToAll(Kino.Sync.CreatePacket(combatPacket,repeatMissile));}catch{}
+                }
+            }
+            var expired=new List<ulong>();
+            foreach(var pair in peers)if(Time.unscaledTime-pair.Value.Last>3.5f)expired.Add(pair.Key);
+            foreach(ulong key in expired){peers[key].Dispose();peers.Remove(key);}
+            if(Time.unscaledTime>=nextSend){
+                nextSend=Time.unscaledTime+(flight!=null&&flight.Online?(flight.Profile.Ufo||flight.BeingCarried?1f/24f:1f/12f):.5f);
+                Send(flight!=null&&flight.Online?flight:null);
+            }
+            bool flying=flight!=null&&flight.Online&&!flight.Crashed&&Scope.CollisionsAllowed;
+            bool refresh=Time.unscaledTime>=nextIgnore;
+            if(refresh){nextIgnore=Time.unscaledTime+.7f;if(flying)flight.IgnoreNativeCars();}
+            foreach(var pair in peers){
+                bool linked=localCaptor==pair.Key||localPassenger==pair.Key&&tractorPeers.TryGetValue(pair.Key,out var occupant)&&occupant.State.Captor==id;
+                pair.Value.Tick(flying&&!linked,refresh);
+                bool beam=tractorPeers.TryGetValue(pair.Key,out var t)&&Time.unscaledTime-t.Last<.85f&&(t.State.Flags&UfoState.Beam)!=0;
+                bool carrying=beam&&t.State.Target!=0&&
+                    (t.State.Target==id?localCaptor==pair.Key:
+                    tractorPeers.TryGetValue(t.State.Target,out var passenger)&&passenger.State.Captor==pair.Key);
+                Vector3? aim=null;
+                if(carrying){
+                    if(t.State.Target==id)aim=flight!=null&&flight.FlightBody?flight.FlightBody.worldCenterOfMass:localCargo;
+                    else if(TryTractor(t.State.Target,out _,out var pos,out _))aim=pos;
+                }
+                pair.Value.SetBeam(beam,carrying,aim);
+            }
+        }
+        void Send(FlightSession f){
+            if(!Active)return;
+            try{
+                var p=new FlightPacket{Channel=channel,Sender=id,Sequence=++sequence};
+                if(f!=null&&f.FlightBody){
+                    var b=f.FlightBody;var pos=b.position;var q=b.rotation;var vel=b.velocity;
+                    p.AircraftId=(ushort)f.AircraftId;
+                    p.Flags=(byte)(FlightPacket.Flying|(f.Burner?FlightPacket.Burner:0)|(f.Crashed?FlightPacket.Crashed:0)|(CombatReady&&f.Profile.Countermeasures&&!f.Crashed?FlightPacket.Combat:0)|(CombatReady&&f.Profile.Countermeasures&&LocalFlaring&&!f.Crashed?FlightPacket.Flaring:0)|(LocalVapor?FlightPacket.Vapor:0));
+                    if(f.NativeMirrorActive){p.Flags|=FlightPacket.NativeMirror;p.NativeId=f.NativeId<0?int.MaxValue:f.NativeId;}
+                    p.V[0]=pos.x;p.V[1]=pos.y;p.V[2]=pos.z;p.V[3]=q.x;p.V[4]=q.y;p.V[5]=q.z;p.V[6]=q.w;
+                    p.V[7]=vel.x;p.V[8]=vel.y;p.V[9]=vel.z;p.V[10]=f.Engine.Rpm;p.V[11]=f.GearProgress;
+                    p.V[12]=f.PitchCommand;p.V[13]=f.RollCommand;p.V[14]=f.YawCommand;p.V[15]=f.Health;p.V[16]=f.Speed;p.V[17]=f.Engine.Throttle;p.V[18]=(int)f.Engine.Mode;p.V[19]=f.Airbrake?1:0;
+                }
+                if(Kino.Sync.SendToAll(Kino.Sync.CreatePacket(packet,p.Encode()))){sent++;transport="Send accepted";}else transport="Send failed";
+            }catch(Exception e){transport="Sync send: "+CarXBinding.Root(e);}
+        }
+        public void LeaveFlight(){repeatBomb=null;repeatMissile=null;LocalFlaring=false;LocalVapor=false;if(Active)Send(null);nextSend=0;foreach(var p in peers.Values)p.DisableCollisions();}
+        public void FixedStep(float dt){if(!Active)return;foreach(var p in peers.Values)p.Move(dt);}
+        public void Dispose(){if(disposed)return;LeaveFlight();disposed=true;Clear();}
+        sealed class Peer : IDisposable
+        {
+            readonly AircraftAsset assets;
+            public CarXBinding Link;
+            OriginalGearAsset gear;
+            FlightPresentation fx;
+            FlightPacket packet;
+            uint seq;bool seen,colliding;
+            readonly CombatHistory history=new CombatHistory();
+            CombatFx crashFx;bool wasCrashed;
+            float lastBomb=-100,lastGun=-100,lastMissile=-100,lastFlare=-100,flareUntil;
+            readonly Dictionary<Renderer,bool> nativeHidden=new Dictionary<Renderer,bool>();
+            Rigidbody nativeMatch;int matchCount;float nextMatch;
+            public void FlyPast(Camera cam){if(packet!=null&&Time.unscaledTime-Last<.6f)fx?.FlyPast(cam,packet.V[16]);}
+            public Vector3 Velocity=>velocity;
+            public bool Hides(Rigidbody body)=>nativeMatch==body&&nativeHidden.Count>0;
+            public bool Mirrors(int nativeId)=>Link!=null&&Link.Body&&packet!=null&&
+                (packet.Flags&FlightPacket.NativeMirror)!=0&&packet.NativeId==nativeId&&Time.unscaledTime-Last<.7f;
+            public void HideAgain(){
+                foreach(var item in nativeHidden)if(item.Key)item.Key.forceRenderingOff=true;
+            }
+            void RestoreNativeVisual(){
+                foreach(var item in nativeHidden)if(item.Key)item.Key.forceRenderingOff=item.Value;
+                if(Link!=null)Link.PilotSource=null;
+                nativeHidden.Clear();nativeMatch=null;matchCount=0;
+            }
+            void MatchNativeVisual(){
+                if(packet==null||(packet.Flags&FlightPacket.NativeMirror)==0||Time.unscaledTime-Last>.7f){RestoreNativeVisual();return;}
+                if(Time.unscaledTime<nextMatch){HideAgain();return;}
+                nextMatch=Time.unscaledTime+.15f;
+                var type=RoomScope.GameType("RaceCar");if(type==null)return;
+                Rigidbody match=null;Component matchedCar=null;
+                float best=float.MaxValue,second=float.MaxValue;bool exact=false;
+                foreach(var o in UnityEngine.Object.FindObjectsByType(type,FindObjectsSortMode.None)){
+                    if(!(o is Component car)||RoomScope.Flag(car,"isLocalPlayer"))continue;
+                    var player=RoomScope.Get(car,"networkPlayer");
+                    if(player==null&&!RoomScope.Flag(car,"isNetworkCar"))continue;
+                    if(RoomScope.Flag(player,"IsLocal")||RoomScope.Flag(car,"isGhost"))continue;
+                    int carId=RoomScope.NetworkId(car);
+                    bool same=packet.NativeId!=int.MaxValue&&packet.NativeId==carId;
+                    var b=RoomScope.Get(car,"getRigidbody") as Rigidbody;
+                    if(!b)continue;
+                    // The KSL packet is not identity-authenticated. Require the
+                    // native car's independently replicated pose to agree with it.
+                    // Only local renderers are hidden, never game state/colliders.
+                    var offset=b.position-target;
+                    // Compare to the swept track to allow different interpolation delays.
+                    float lag=Mathf.Clamp(Vector3.Dot(offset,velocity)/Mathf.Max(1f,velocity.sqrMagnitude),-.32f,.22f);
+                    float residual=(offset-lag*velocity).magnitude;
+                    float angle=Quaternion.Angle(b.rotation,rotation);
+                    // An identifier may not exist on the locally owned RaceCar. Require a
+                    // unique, tightly aligned mirror for several scans in that case.
+                    if(!SyncRules.Pose(same,residual,angle))continue;
+                    float score=residual+.012f*angle+(same?0:20);
+                    if(score>=best){second=Mathf.Min(second,score);continue;}
+                    second=best;best=score;match=b;matchedCar=car;exact=same;
+                }
+                if(!match||second-best<.85f){RestoreNativeVisual();return;}
+                if(match!=nativeMatch){RestoreNativeVisual();nativeMatch=match;}
+                if(++matchCount<(exact?2:3))return;
+                Link.PilotSource=matchedCar;
+                var model=RoomScope.Get(matchedCar,"carModel");
+                var visual=model as Component??(model as GameObject)?.transform;
+                foreach(var root in new Component[]{matchedCar,match,visual})if(root)foreach(var r in root.GetComponentsInChildren<Renderer>(true)){
+                    if(!r||r.transform.IsChildOf(Link.Body.transform))continue;
+                    if(!nativeHidden.ContainsKey(r))nativeHidden.Add(r,r.forceRenderingOff);
+                    r.forceRenderingOff=true;
+                }
+            }
+            public float Last{get;private set;}
+            Vector3 target,velocity;
+            Quaternion rotation;
+            public Peer(AircraftAsset a){assets=a;}
+            public bool TractorAircraft(out Rigidbody body,out bool ufo){
+                body=null;ufo=false;if(Link==null||!Link.Body||packet==null||Time.unscaledTime-Last>.9f||(packet.Flags&FlightPacket.Crashed)!=0)return false;
+                body=Link.Body;ufo=Link.Profile.Ufo;return true;
+            }
+            public void SetBeam(bool active,bool carrying,Vector3? passenger){if(Link!=null&&Link.Body&&Link.Profile.Ufo)UfoBeamFx.Set(Link.Body,active,TractorRules.Range,carrying,passenger);}
+            public bool CanFight=>Link?.Body&&packet!=null&&Time.unscaledTime-Last<.9f&&(packet.Flags&FlightPacket.Combat)!=0&&(packet.Flags&FlightPacket.Crashed)==0;
+            public TargetInfo Info(ulong who)=>new TargetInfo{Id=who,Body=Link.Body,Position=Link.Body.position,Velocity=velocity,Eligible=CanFight,Flaring=(packet.Flags&FlightPacket.Flaring)!=0||Time.unscaledTime<flareUntil};
+            public bool AcceptCombat(CombatEvent e){
+                if(!history.Fresh(e.Kind,e.Sequence)||Link==null||!Link.Body)return false;
+                if(e.Kind==CombatEvent.Bomb){
+                    if(!Link.Profile.Bomber||Time.unscaledTime-Last>.85f||(packet.Flags&FlightPacket.Crashed)!=0)return false;
+                    if((new Vector3(e.V[3],e.V[4],e.V[5])-velocity).sqrMagnitude>35*35)return false;
+                }else if(!CanFight||(!Link.Profile.Armed&&e.Kind!=CombatEvent.Flare))return false;
+                float now=Time.unscaledTime;
+                if(Vector3.Distance(new Vector3(e.V[0],e.V[1],e.V[2]),Link.Body.position)>45f)return false;
+                if(e.Kind==CombatEvent.Bomb){if(now-lastBomb<.085f)return false;lastBomb=now;}
+                else if(e.Kind==CombatEvent.Gun){if(now-lastGun<.055f)return false;lastGun=now;}
+                else if(e.Kind==CombatEvent.Missile){if(now-lastMissile<.75f)return false;lastMissile=now;}
+                else if(e.Kind==CombatEvent.Flare){if(now-lastFlare<.09f)return false;lastFlare=now;flareUntil=now+ArcadeRules.FlareSeconds;}
+                history.Commit(e.Kind,e.Sequence);return true;
+            }
+            public void Accept(FlightPacket p){
+                if(seen&&!FlightPacket.Newer(p.Sequence,seq))return;
+                Last=Time.unscaledTime;seen=true;seq=p.Sequence;packet=p;
+                if((p.Flags&FlightPacket.Flying)==0){RemoveModel();return;}
+                target=new Vector3(p.V[0],p.V[1],p.V[2]);rotation=new Quaternion(p.V[3],p.V[4],p.V[5],p.V[6]).normalized;
+                velocity=new Vector3(p.V[7],p.V[8],p.V[9]);
+                if(Link!=null&&Link.AircraftId!=p.AircraftId)RemoveModel();
+                if(Link==null){
+                    Link=assets.Create(target,rotation,true,p.AircraftId);
+                    gear=new OriginalGearAsset();gear.Build(Link);gear.Update(p.V[11]);
+                    fx=new FlightPresentation(Link);fx.StartRemote();
+                }
+            }
+            public void DisableCollisions(){if(Link?.Body){Link.Body.detectCollisions=false;colliding=false;}}
+            public void Tick(bool localFlying,bool refresh){
+                if(Link==null||!Link.Body||packet==null){RestoreNativeVisual();return;}
+                MatchNativeVisual();
+                bool crashed=(packet.Flags&FlightPacket.Crashed)!=0;
+                if(crashed!=wasCrashed){
+                    wasCrashed=crashed;fx.ShowAircraft(!crashed);
+                    if(crashed)try{if(crashFx==null)crashFx=new CombatFx();crashFx.Crash(Link.Body.position);}catch{}
+                }
+                bool desired=localFlying&&!crashed&&Time.unscaledTime-Last<.7f;
+                if(desired!=colliding){Link.Body.detectCollisions=desired;colliding=desired;refresh=true;}
+                if(colliding&&refresh)Link.IgnoreNativeCars();
+                try{gear.Update(packet.V[11]);fx.UpdateRemote(packet.V[10],packet.V[16],(packet.Flags&FlightPacket.Burner)!=0,packet.V[12],packet.V[13],packet.V[14],(packet.Flags&FlightPacket.Vapor)!=0,packet.V[11],packet.V[17],(int)packet.V[18],packet.V[19]>0.5f);}catch{}
+            }
+            public void Move(float dt){
+                if(Link==null||!Link.Body||packet==null)return;
+                var b=Link.Body;
+                Vector3 expected=target+velocity*Mathf.Clamp(Time.unscaledTime-Last,0,.15f);
+                float t=1-Mathf.Exp(-14f*dt);
+                if(Vector3.Distance(b.position,expected)>32f){
+                    // Reset/teleport snaps without a high-energy swept collider.
+                    DisableCollisions();fx?.ResetVapor();b.position=target;b.rotation=rotation;
+                }else{
+                    b.MovePosition(Vector3.Lerp(b.position,expected,t));b.MoveRotation(Quaternion.Slerp(b.rotation,rotation,t));
+                }
+            }
+            void RemoveModel(){RestoreNativeVisual();crashFx?.Dispose();crashFx=null;wasCrashed=false;if(Link==null)return;try{fx?.Restore();}catch{}try{gear?.Restore();}catch{}Link.DestroyAircraft();Link=null;gear=null;fx=null;colliding=false;}
+            public void Dispose(){RemoveModel();}
+        }
+    }
+}
