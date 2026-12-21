@@ -10,4 +10,4 @@
 - B-1B and B-2 bomb synchronization and impact impulses for opted-in ground drivers.
 - Improved UFO capture motion, controller mappings and remote car visibility.
 
-This is a public test release. Maykr generated a PrivateMod KSM, and existing Kino access requirements apply. Offline tests passed. Live multiplayer, hardware and rendering checks remain in progress.
+This is a public test release. Offline tests passed. Live multiplayer, hardware and rendering checks remain in progress.

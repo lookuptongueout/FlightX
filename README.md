@@ -1,6 +1,6 @@
 # FlightX
 
-FlightX is a community aircraft mod for CarX Drift Racing Online, built for Kino/KSL. Fly fighters, bombers, transports, light aircraft and a UFO in Freeride.
+FlightX is a flight mod for CarX Drift Racing Online, built for Kino/KSL. It brings a diverse fleet of military and civilian aircraft to Freeride.
 
 **Current release — 1.8.1 (public test release)**
 
@@ -8,7 +8,7 @@ FlightX is a community aircraft mod for CarX Drift Racing Online, built for Kino
 
 ![FlightX logo](Previews/FlightX_Logo.png)
 
-This project is independent of the developers of CarX Drift Racing Online. The compiled KSM was produced as a PrivateMod and remains subject to Kino access requirements.
+This project is independent of the developers of CarX Drift Racing Online. FlightX is publicly available through Kino.
 
 ## Install and roll back
 
@@ -17,7 +17,7 @@ Close CarX. Move the old FlightX folder outside `kino/mods` and keep it as a bac
 - `FlightX.CarX.v1.8.1.ksm` (409,004 bytes)
 - `FlightX.v1.8.1.assets` (29,042,333 bytes)
 
-Keep the files together. The asset file includes the new pilot. The old pack will fail verification. Maykr built this as a **PrivateMod**. Existing Kino access requirements apply. Start CarX, verify that Kino reports version 1.8.1, select the aircraft, park upright in Freeride and press Ctrl+F9. To roll back, close CarX and replace the whole folder with the backup.
+Keep the files together. The asset file includes the new pilot. The old pack will fail verification. Start CarX, verify that Kino reports version 1.8.1, select the aircraft, park upright in Freeride and press Ctrl+F9. To roll back, close CarX and replace the whole folder with the backup.
 
 ## Multiplayer
 
