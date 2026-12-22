@@ -283,9 +283,9 @@
     "resource": "DriftFlight.Audio.flare.wav.gz",
     "kind": "gzip",
     "original": "Assets\\Audio\\flare.wav",
-    "raw_sha256": "c9c4ef2cdf40a432ed2ade7bff1235adad920737609c9391cfbe2b9d4a8f0c3b",
-    "original_bytes": 26924,
-    "packed_bytes": 23903
+    "raw_sha256": "cfc88eb0cf27111eadf65c46f26af480cca63d3608dfc41aefb364dea82bc1b6",
+    "original_bytes": 56492,
+    "packed_bytes": 53647
   },
   {
     "resource": "DriftFlight.Audio.gun.wav.gz",
@@ -371,9 +371,9 @@
     "resource": "DriftFlight.Audio.warning.wav.gz",
     "kind": "gzip",
     "original": "Assets\\Audio\\warning.wav",
-    "raw_sha256": "71799d64ffcc54c87c736a9a395ef6373cd722c0794047f51afcb0b180632de3",
-    "original_bytes": 14764,
-    "packed_bytes": 14579
+    "raw_sha256": "abd4cb83a71a4b8e4e94c5c92c89caf7cd9471290424696aa4e0a312639857f9",
+    "original_bytes": 43262,
+    "packed_bytes": 22952
   },
   {
     "resource": "DriftFlight.Audio.wind.wav.gz",
@@ -406,6 +406,14 @@
     "raw_sha256": "6a84df68cda4d16b8d3acfa277c630935aea03311001f76f1b524404a4912286",
     "original_bytes": 152357,
     "packed_bytes": 152357
+  },
+  {
+    "resource": "DriftFlight.Deck.an12-interior.bin.gz",
+    "kind": "deck",
+    "original": "Assets\\Decks\\an12-interior.bin",
+    "raw_sha256": "36b9c2fff8d79d83bcacb21acb11935c448a1fb1831cd2b7ff7fd3326056cd5c",
+    "original_bytes": 7812314,
+    "packed_bytes": 7812314
   },
   {
     "resource": "DriftFlight.Deck.an12.bin.gz",
@@ -454,6 +462,14 @@
     "raw_sha256": "3de7a5071766f3554d249daffe49297fa6759a33e21982367fdceae93082a7ff",
     "original_bytes": 219469,
     "packed_bytes": 219469
+  },
+  {
+    "resource": "DriftFlight.Deck.f15-interior.bin.gz",
+    "kind": "deck",
+    "original": "Assets\\Decks\\f15-interior.bin",
+    "raw_sha256": "bf5fcac44ed4b9acd034d31bfaa4fca0291b229bd3531fda5f5c010e075593f8",
+    "original_bytes": 2228859,
+    "packed_bytes": 2228859
   },
   {
     "resource": "DriftFlight.Deck.f15.bin.gz",

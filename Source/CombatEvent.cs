@@ -36,6 +36,8 @@ namespace DriftFlight
     }
     // Different event kinds can arrive out of send order on the same channel.
     internal static class DamageRules {
+        internal static float WingCut(float side,float x,float z,float extent)=>
+            side*x-extent*.52f+.142f*(float)Math.Sin(27*z);
         // Engine, port, starboard, tail, body. Coordinates normalized by half-extents.
         internal static int Zone(float x,float z,bool rotor,bool ufo){
             if(ufo)return 4;
@@ -67,6 +69,8 @@ namespace DriftFlight
     }
     public static class ArcadeRules
     {
+        public const float ChaseSpeed=195f,ChaseLife=6.4f,Fuse=1.35f;
+        public static float Lead(float distance,float speed)=>Math.Min(1.65f,distance/Math.Max(1,speed));
         public const float LockSeconds=.85f,FlareSeconds=2.3f,FlareInterval=.13f,MissileDamage=1f/3f,GunDamage=.055f;
         public static float Blast(float distance,bool bothOptedIn){
             if(!bothOptedIn||!(distance>=0&&distance<56f))return 0;

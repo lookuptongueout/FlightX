@@ -1,4 +1,4 @@
-# FlightX 1.8.2 — Aircraft source and license notices
+# FlightX 1.8.4 — Aircraft source and license notices
 
 This build embeds converted visual meshes and textures (not upstream flight models, avionics, scripts, weapons systems, or game levels). Original model source and retained upstream notices are under `Models/`; the converter is under `Tools/`. Converted FLX7 geometry is under `Source/Assets/Fleet/`. Original F-35 supplied by the project maintainer with confirmed permission to redistribute it publicly with FlightX; UFO geometry created for FlightX. The C-130J is an approximate visual conversion of the original C130 mesh with six-bladed propellers; the Il-78 is an approximate conversion of the Il-76 with cosmetic tanker pods. Large aircraft have reduced gameplay dimensions. Retain this source bundle and the original copyright and license notices when redistributing the converted assets. GPL license obligations apply to the GPL-derived assets; no claim is made that third-party models are proprietary FlightX originals.
 
@@ -42,3 +42,10 @@ FlightX 1.8.2 uses the pilot geometry and original Pilot_1.rgb, Pilot_2.rgb and 
 The c208 and spitfire source snapshots contain CC0 notices at the snapshot root and the original GPL notices under their refit directories. Both sets of notices are retained. The permissions for each upstream component follow its applicable source notice.
 
 The five helicopter models and 26 instrument layouts are original FlightX meshes authored with Tools/airframes182.py in Blender. The flame and smoke fields are original procedural volumes from Tools/plume182.py. No Arma or server mod assets are included.
+
+## FlightGear interiors added in 1.8.4
+
+- [F-15C](https://github.com/FGMEMBERS/F-15/tree/ec74a747b5aac8b0f80d194b604d51c915168afd/Models/Cockpit) by Richard Harrison and contributors including Enrique Laso and Gene Buckle. [The FlightGear aircraft listing](https://wiki.flightgear.org/McDonnell_Douglas_F-15_Eagle) identifies GPL v2 or later. Retain Models/Interiors/f15/COPYING and README.txt.
+- [An-12BK](https://github.com/HerbyW/AN-12BK/tree/7979019dd43627be559b265c0fbe04865b7558cf/Models/Interior/Panel) by Herbert Wagner and contributors. GPL v2 per Models/Interiors/an12/Read-Me.txt and COPYING.
+
+The corresponding source geometry, XML placement data, texture files and notices are included under Models/Interiors. FlightX converted the cockpit coordinates, selected forward geometry, grouped movable controls, separated forward framing and converted textures for the game. The converted interior data retains the applicable upstream GPL terms. See Tools/interiors184.py. No Arma Workshop content is included.

@@ -37,6 +37,12 @@ Kino.UI.IsVisible=false;keys.Tick(true);Check(fired==1,"Rebound key invokes assi
 Kino.Input.bound[KeyCode.G]();Check(fired==1,"Original binding is inactive after reassignment");
 var reloaded=new FlightKeys();reloaded.Bind(KeyCode.G,()=>{},"Gear",ActionType.Pressed);
 Check(reloaded.Name(KeyCode.G)=="T","Keyboard binding survives reload");
+Kino.Input.current[(int)KeyCode.I].Keys=new[]{KeyCode.LeftShift,KeyCode.I};
+Check(keys.Name(KeyCode.I)=="Shift+I","Live Kino combination is shown on guide");
+Kino.Input.current[(int)KeyCode.G].Keys=new[]{KeyCode.LeftShift,KeyCode.G};
+Check(keys.Name(KeyCode.G)=="T","Guide displays active FlightX override");
+Kino.Input.current[(int)KeyCode.I].Keys=Array.Empty<KeyCode>();
+Check(keys.Name(KeyCode.I)=="Unbound","Cleared Kino binding reflected immediately");
 class Device{
  public string name;
  public float[] axis=new float[6];public bool[] button=new bool[18];
@@ -68,7 +74,10 @@ namespace KSL.API {
    public static T Get<T>(string key,T fallback)=>data.TryGetValue(key,out var v)?(T)v:fallback;
    public static void Set<T>(string key,T value)=>data[key]=value;
   }
-  public static class Input{public static Dictionary<KeyCode,Action> bound=new();public static void Bind(KeyCode key,Action a,string label,ActionType t)=>bound[key]=a;}
+  public static class Input{public static Dictionary<KeyCode,Action> bound=new();public class BindInfo{public KeyCode[] Keys;}
+  public static readonly Dictionary<int,BindInfo> current=new();
+  public static BindInfo GetBind(int id)=>current[id];
+  public static int Bind(KeyCode key,Action a,string label,ActionType t){bound[key]=a;current[(int)key]=new(){Keys=new[]{key}};return (int)key;}}
   public static class UI{
    public static bool IsVisible;public static string Next;
    public static bool Button(string label){if(Next!=null&&label.StartsWith(Next)){Next=null;return true;}return false;}

@@ -79,11 +79,17 @@ namespace DriftFlight.CarX {
                 root.transform.SetPositionAndRotation(position,rotation);
                 var rb=root.AddComponent<Rigidbody>();rb.mass=Mathf.Clamp(profile.Dimension*90f,800,3500);rb.useGravity=!remote;rb.isKinematic=true;rb.interpolation=RigidbodyInterpolation.Interpolate;rb.detectCollisions=false;
                 var link=new CarXBinding{Body=rb,Standalone=true,AircraftId=id,VisualBounds=data.Bounds,FleetGeometry=data,FleetVisual=new FleetInstance{Rotor=profile.Rotor}};
+                var visualRoot=root.transform;
+                if(profile.Ufo){
+                    visualRoot=new GameObject("Saucer shell").transform;
+                    visualRoot.SetParent(root.transform,false);
+                    link.FleetVisual.Shell=visualRoot;
+                }
                 var surfaces=new List<HingedSurface>();
                 foreach(var p in data.Parts){
-                    var go=new GameObject("DriftFlight_"+p.Name);go.transform.SetParent(root.transform,false);go.transform.localPosition=p.Pivot;
+                    var go=new GameObject("DriftFlight_"+p.Name);go.transform.SetParent(visualRoot,false);go.transform.localPosition=p.Pivot;
                     if(p.Track!=null){
-                        var carrier=new GameObject("DriftFlight motion "+p.Name);carrier.transform.SetParent(root.transform,false);
+                        var carrier=new GameObject("DriftFlight motion "+p.Name);carrier.transform.SetParent(visualRoot,false);
                         go.transform.SetParent(carrier.transform,false);go.transform.localPosition=p.Pivot;
                         var motion=new FleetMotion{Transform=carrier.transform,Track=p.Track};link.FleetVisual.Motions.Add(motion);
                         motion.Apply(p.Track.Channel==1?1:0);
@@ -140,6 +146,7 @@ namespace DriftFlight.CarX {
         }
     }
     internal sealed class FleetInstance {
+        public Transform Shell;
         public readonly List<FleetMotion> Motions=new List<FleetMotion>();
         float sweep,bay;
         public bool BayCommand;

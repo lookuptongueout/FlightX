@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UObject=UnityEngine.Object;
 namespace DriftFlight.CarX {
-    internal sealed class FleetCockpit:IDisposable {
+    internal sealed partial class FleetCockpit:IDisposable {
         readonly CarXBinding link;
         readonly bool yoke;readonly Dictionary<string,float> home=new Dictionary<string,float>();
         readonly Dictionary<string,Transform> channels=new Dictionary<string,Transform>();
@@ -47,6 +47,10 @@ namespace DriftFlight.CarX {
         }
 
         public static void Grips(string key,float pitch,float roll,float throttle,out Vector3 left,out Vector3 right){
+            if(key=="f15"){
+                left=new Vector3(-.35f,-.638f,.31f+throttle*.115f);
+                right=new Vector3(roll*.071f,-.55f,.401f-pitch*.065f);return;
+            }
             if(PanelFace.HasYoke(key)){
                 var center=new Vector3(0,-.29f,.35f-pitch*.055f);
                 var arm=Quaternion.Euler(0,0,-roll*48)*Vector3.right*.154f;
@@ -64,6 +68,13 @@ namespace DriftFlight.CarX {
             root=Group("FlightX flight deck",link.Body.transform);
             root.localScale=Vector3.one*seat.Scale;root.localPosition=new Vector3(seat.X,seat.Y,seat.Z);
             panel=Group("Cockpit",root);
+            bool fitted=link.Profile.Key=="f15"||link.Profile.Key=="an12";
+            if(fitted)LoadInterior();
+            if(link.Profile.Key!="f15")LoadInstruments(fitted);
+            stick=channels["stick"];lever=channels["lever"];posts=channels["post"];
+            panel.gameObject.SetActive(false);
+        }
+        void LoadInstruments(bool onlyYoke){
             var palette=new Dictionary<int,Material>();
             using(var stream=PackedAsset.Open(typeof(FleetCockpit).Assembly,"DriftFlight.Deck."+link.Profile.Key+".bin"))
             using(var r=new System.IO.BinaryReader(stream)){
@@ -72,6 +83,11 @@ namespace DriftFlight.CarX {
                 for(int i=0;i<count;i++){
                     var name=new string(r.ReadChars(r.ReadByte()));
                     var pivot=new Vector3(r.ReadSingle(),r.ReadSingle(),r.ReadSingle());
+                    if(onlyYoke&&name!="stick"){
+                        r.ReadBytes(3);int skip=r.ReadInt32();
+                        if(skip<3||skip>60000)throw new System.IO.InvalidDataException("Cockpit part");
+                        stream.Seek(12L*skip,System.IO.SeekOrigin.Current);continue;
+                    }
                     if(!channels.TryGetValue(name,out var joint)){
                         channels[name]=joint=Group(name,panel);joint.localPosition=pivot;home[name]=pivot.y;
                     }
@@ -93,8 +109,6 @@ namespace DriftFlight.CarX {
                     piece.gameObject.AddComponent<MeshRenderer>().sharedMaterial=mat;
                 }
             }
-            stick=channels["stick"];lever=channels["lever"];posts=channels["post"];
-            panel.gameObject.SetActive(false);
         }
         static Vector3 Read(System.IO.BinaryReader r)=>new Vector3(Mathf.HalfToFloat(r.ReadUInt16()),Mathf.HalfToFloat(r.ReadUInt16()),Mathf.HalfToFloat(r.ReadUInt16()));
         public void Update(float yaw,float pitch,float roll,float throttle,float speed,float rpm,bool clear){
@@ -103,7 +117,7 @@ namespace DriftFlight.CarX {
             Grips(link.Profile.Key,pitch,roll,throttle,out var l,out var r);
             stick.localPosition=yoke?(l+r)*.5f:r;
             stick.localRotation=Quaternion.Euler(0,0,yoke?-roll*48:-roll*14);
-            lever.localPosition=yoke?new Vector3(.33f,-.336f,.225f+throttle*.13f):l;
+            lever.localPosition=link.Profile.Key=="an12"?new Vector3(.32f,-.75f,.524f+throttle*.098f):yoke?new Vector3(.33f,-.336f,.225f+throttle*.13f):l;
             var angles=link.Body.transform.eulerAngles;
             foreach(var p in channels){
                 if(p.Key.StartsWith("pedal")){
@@ -136,6 +150,7 @@ namespace DriftFlight.CarX {
             windows.Clear();if(root){root.gameObject.SetActive(false);UObject.Destroy(root.gameObject);}
             foreach(var mesh in meshes)if(mesh)UObject.Destroy(mesh);meshes.Clear();
             foreach(var m in mats)if(m)UObject.Destroy(m);mats.Clear();
+            foreach(var t in images)if(t)UObject.Destroy(t);images.Clear();
         }
     }
 }

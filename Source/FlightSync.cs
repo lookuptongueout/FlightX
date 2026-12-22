@@ -110,7 +110,7 @@ namespace DriftFlight.CarX
         Vector3 localCargo;
         public void SendTractor(UfoState state){
             localCaptor=state.Captor;localPassenger=state.Target;localCargo=new Vector3(state.X,state.Y,state.Z);
-            if(!TractorReady||Time.unscaledTime<nextTractorSend)return;nextTractorSend=Time.unscaledTime+((state.Flags&(UfoState.Captured|UfoState.Beam|UfoState.NativeCar))!=0?.065f:.22f);
+            if(!TractorReady||Time.unscaledTime<nextTractorSend)return;nextTractorSend=Time.unscaledTime+((state.Flags&(UfoState.Captured|UfoState.Beam|UfoState.NativeCar))!=0?.042f:.22f);
             try{state.Channel=channel;state.Sender=id;state.Sequence=++tractorSequence;var bytes=state.Encode();
                 if(UfoState.TryDecode(bytes,out _))Kino.Sync.SendToAll(Kino.Sync.CreatePacket(tractorPacket,bytes));
             }catch{}
@@ -128,6 +128,7 @@ namespace DriftFlight.CarX
             position=body.position;return true;
         }
         public void TractorIds(List<ulong> result){result.Clear();if(TractorReady)foreach(var k in tractorPeers.Keys)result.Add(k);}
+        public Vector3 PeerAnchor(ulong who,Vector3 fallback)=>peers.TryGetValue(who,out var p)?p.Expected:fallback;
         public Vector3 PeerVelocity(ulong who)=>peers.TryGetValue(who,out var p)?p.Velocity:Vector3.zero;
         public bool HasAircraft(int nativeId){
             if(nativeId<0)return false;
@@ -135,6 +136,7 @@ namespace DriftFlight.CarX
             return false;
         }
         public bool HiddenMirror(Rigidbody body){
+            if(!body)return false;
             foreach(var p in peers.Values)if(p.Hides(body))return true;
             return false;
         }
@@ -237,12 +239,12 @@ namespace DriftFlight.CarX
             foreach(var pair in peers)if(Time.unscaledTime-pair.Value.Last>3.5f)expired.Add(pair.Key);
             foreach(ulong key in expired){peers[key].Dispose();peers.Remove(key);}
             if(Time.unscaledTime>=nextSend){
-                nextSend=Time.unscaledTime+(flight!=null&&flight.Online?(flight.Profile.Ufo||flight.BeingCarried?1f/24f:1f/12f):.5f);
+                nextSend=Time.unscaledTime+(flight!=null&&flight.Online?(flight.Profile.Ufo||flight.BeingCarried||flight.Speed>180?1f/24f:1f/12f):.5f);
                 Send(flight!=null&&flight.Online?flight:null);
             }
             bool flying=flight!=null&&flight.Online&&!flight.Crashed&&Scope.CollisionsAllowed;
             bool refresh=Time.unscaledTime>=nextIgnore;
-            if(refresh){nextIgnore=Time.unscaledTime+.7f;if(flying)flight.IgnoreNativeCars();}
+            if(refresh){nextIgnore=Time.unscaledTime+.7f;if(flying)flight.IgnoreNativeCars(HiddenMirror);}
             foreach(var pair in peers){
                 bool linked=localCaptor==pair.Key||localPassenger==pair.Key&&tractorPeers.TryGetValue(pair.Key,out var occupant)&&occupant.State.Captor==id;
                 pair.Value.Tick(flying&&!linked,refresh);
@@ -275,7 +277,20 @@ namespace DriftFlight.CarX
             }catch(Exception e){transport="Sync send: "+CarXBinding.Root(e);}
         }
         public void LeaveFlight(){repeatBomb=null;repeatMissile=null;LocalFlaring=false;LocalVapor=false;if(Active)Send(null);nextSend=0;foreach(var p in peers.Values)p.DisableCollisions();}
-        public void FixedStep(float dt){if(!Active)return;foreach(var p in peers.Values)p.Move(dt);}
+        readonly PeerContacts contacts=new PeerContacts();
+        public void FixedStep(float dt,FlightSession flight){
+            if(!Active)return;
+            bool check=Scope.CollisionsAllowed&&!RoomScope.Paused&&localCaptor==0;
+            var local=check?contacts.Local(flight):null;
+            foreach(var pair in peers){
+                var p=pair.Value;
+                bool passenger=localPassenger==pair.Key&&tractorPeers.TryGetValue(pair.Key,out var rider)&&rider.State.Captor==id;
+                if(local&&!passenger&&p.Solid)contacts.Sweep(local,flight,p.Link.Body,p.Velocity,dt);
+                if(local&&!passenger&&p.FinalContact(out var approach,out var start,out var duration))
+                    contacts.Sweep(local,flight,p.Link.Body,approach,duration,start);
+                p.Move(dt);
+            }
+        }
         public void Dispose(){if(disposed)return;LeaveFlight();disposed=true;Clear();}
         sealed class Peer : IDisposable
         {
@@ -289,8 +304,9 @@ namespace DriftFlight.CarX
             CombatFx crashFx;bool wasCrashed;
             float lastBomb=-100,lastGun=-100,lastMissile=-100,lastFlare=-100,flareUntil;
             readonly Dictionary<Renderer,bool> nativeHidden=new Dictionary<Renderer,bool>();
-            Rigidbody nativeMatch;int matchCount;float nextMatch;
+            Rigidbody nativeMatch;int matchCount;float nextMatch,matchUntil;
             public void FlyPast(Camera cam){if(packet!=null&&Time.unscaledTime-Last<.6f)fx?.FlyPast(cam,packet.V[16]);}
+            public Vector3 Expected=>target+velocity*Mathf.Clamp(Time.unscaledTime-Last,0,.15f);
             public Vector3 Velocity=>velocity;
             public bool Hides(Rigidbody body)=>nativeMatch==body&&nativeHidden.Count>0;
             public bool Mirrors(int nativeId)=>Link!=null&&Link.Body&&packet!=null&&
@@ -301,12 +317,12 @@ namespace DriftFlight.CarX
             void RestoreNativeVisual(){
                 foreach(var item in nativeHidden)if(item.Key)item.Key.forceRenderingOff=item.Value;
                 if(Link!=null)Link.PilotSource=null;
-                nativeHidden.Clear();nativeMatch=null;matchCount=0;
+                nativeHidden.Clear();nativeMatch=null;matchCount=0;matchUntil=0;
             }
             void MatchNativeVisual(){
                 if(packet==null||(packet.Flags&FlightPacket.NativeMirror)==0||Time.unscaledTime-Last>.7f){RestoreNativeVisual();return;}
                 if(Time.unscaledTime<nextMatch){HideAgain();return;}
-                nextMatch=Time.unscaledTime+.15f;
+                nextMatch=Time.unscaledTime+(nativeHidden.Count==0?.055f:.12f);
                 var type=RoomScope.GameType("RaceCar");if(type==null)return;
                 Rigidbody match=null;Component matchedCar=null;
                 float best=float.MaxValue,second=float.MaxValue;bool exact=false;
@@ -322,9 +338,9 @@ namespace DriftFlight.CarX
                     // The KSL packet is not identity-authenticated. Require the
                     // native car's independently replicated pose to agree with it.
                     // Only local renderers are hidden, never game state/colliders.
-                    var offset=b.position-target;
+                    var offset=b.position-Expected;
                     // Compare to the swept track to allow different interpolation delays.
-                    float lag=Mathf.Clamp(Vector3.Dot(offset,velocity)/Mathf.Max(1f,velocity.sqrMagnitude),-.32f,.22f);
+                    float lag=Mathf.Clamp(Vector3.Dot(offset,velocity)/Mathf.Max(1f,velocity.sqrMagnitude),-.46f,.42f);
                     float residual=(offset-lag*velocity).magnitude;
                     float angle=Quaternion.Angle(b.rotation,rotation);
                     // An identifier may not exist on the locally owned RaceCar. Require a
@@ -334,9 +350,14 @@ namespace DriftFlight.CarX
                     if(score>=best){second=Mathf.Min(second,score);continue;}
                     second=best;best=score;match=b;matchedCar=car;exact=same;
                 }
-                if(!match||second-best<.85f){RestoreNativeVisual();return;}
+                if(!match||second-best<.85f){
+                    if(nativeMatch&&Time.unscaledTime<matchUntil&&Vector3.Distance(nativeMatch.position,Expected)<16+velocity.magnitude*.56f)HideAgain();
+                    else RestoreNativeVisual();
+                    return;
+                }
                 if(match!=nativeMatch){RestoreNativeVisual();nativeMatch=match;}
-                if(++matchCount<(exact?2:3))return;
+                if(++matchCount<(exact?1:3))return;
+                matchUntil=Time.unscaledTime+(exact?.65f:.32f);
                 Link.PilotSource=matchedCar;
                 var model=RoomScope.Get(matchedCar,"carModel");
                 var visual=model as Component??(model as GameObject)?.transform;
@@ -355,6 +376,13 @@ namespace DriftFlight.CarX
                 body=Link.Body;ufo=Link.Profile.Ufo;return true;
             }
             public void SetBeam(bool active,bool carrying,Vector3? passenger){if(Link!=null&&Link.Body&&Link.Profile.Ufo)UfoBeamFx.Set(Link.Body,active,TractorRules.Range,carrying,passenger);}
+            Vector3 lastApproach,finalStart;
+            float lastInterval,finalTime;
+            public bool FinalContact(out Vector3 approach,out Vector3 start,out float duration){
+                approach=lastApproach;start=finalStart;duration=lastInterval;lastInterval=0;
+                return duration>0&&Link?.Body&&Time.unscaledTime-finalTime<.16f;
+            }
+            public bool Solid=>Link?.Body&&packet!=null&&Time.unscaledTime-Last<.4f&&(packet.Flags&FlightPacket.Crashed)==0;
             public bool CanFight=>Link?.Body&&packet!=null&&Time.unscaledTime-Last<.9f&&(packet.Flags&FlightPacket.Combat)!=0&&(packet.Flags&FlightPacket.Crashed)==0;
             public TargetInfo Info(ulong who)=>new TargetInfo{Id=who,Body=Link.Body,Position=Link.Body.position,Velocity=velocity,Eligible=CanFight,Flaring=(packet.Flags&FlightPacket.Flaring)!=0||Time.unscaledTime<flareUntil};
             public bool AcceptCombat(CombatEvent e){
@@ -364,7 +392,10 @@ namespace DriftFlight.CarX
                     if((new Vector3(e.V[3],e.V[4],e.V[5])-velocity).sqrMagnitude>35*35)return false;
                 }else if(!CanFight||(!Link.Profile.Armed&&e.Kind!=CombatEvent.Flare))return false;
                 float now=Time.unscaledTime;
-                if(Vector3.Distance(new Vector3(e.V[0],e.V[1],e.V[2]),Link.Body.position)>45f)return false;
+                var origin=new Vector3(e.V[0],e.V[1],e.V[2]);
+                var offset=origin-target;
+                float delay=Mathf.Clamp(Vector3.Dot(offset,velocity)/Mathf.Max(1,velocity.sqrMagnitude),-.30f,.25f);
+                if((offset-velocity*delay).magnitude>45f)return false;
                 if(e.Kind==CombatEvent.Bomb){if(now-lastBomb<.085f)return false;lastBomb=now;}
                 else if(e.Kind==CombatEvent.Gun){if(now-lastGun<.055f)return false;lastGun=now;}
                 else if(e.Kind==CombatEvent.Missile){if(now-lastMissile<.75f)return false;lastMissile=now;}
@@ -373,6 +404,15 @@ namespace DriftFlight.CarX
             }
             public void Accept(FlightPacket p){
                 if(seen&&!FlightPacket.Newer(p.Sequence,seq))return;
+                // A crash can stop the sender before the interpolated body catches up.
+                // Check its last short, continuous approach once against local geometry.
+                if(Solid&&p.AircraftId==packet.AircraftId&&(p.Flags&(FlightPacket.Crashed|FlightPacket.Flying))==(FlightPacket.Crashed|FlightPacket.Flying)){
+                    var delta=new Vector3(p.V[0],p.V[1],p.V[2])-target;
+                    float duration=Vector3.Dot(delta,velocity)/Mathf.Max(1,velocity.sqrMagnitude);
+                    if(duration>0&&duration<=.16f&&(delta-duration*velocity).magnitude<1.5f){
+                        lastApproach=velocity;finalStart=target;lastInterval=duration;finalTime=Time.unscaledTime;
+                    }
+                }else if((p.Flags&FlightPacket.Crashed)==0)lastInterval=0;
                 Last=Time.unscaledTime;seen=true;seq=p.Sequence;packet=p;
                 if((p.Flags&FlightPacket.Flying)==0){RemoveModel();return;}
                 target=new Vector3(p.V[0],p.V[1],p.V[2]);rotation=new Quaternion(p.V[3],p.V[4],p.V[5],p.V[6]).normalized;
@@ -401,7 +441,7 @@ namespace DriftFlight.CarX
             public void Move(float dt){
                 if(Link==null||!Link.Body||packet==null)return;
                 var b=Link.Body;
-                Vector3 expected=target+velocity*Mathf.Clamp(Time.unscaledTime-Last,0,.15f);
+                Vector3 expected=Expected;
                 float t=1-Mathf.Exp(-(packet.Warp?36f:14f)*dt);
                 if(Vector3.Distance(b.position,expected)>Mathf.Max(32f,velocity.magnitude*.22f)){
                     // Reset/teleport snaps without a high-energy swept collider.
@@ -410,7 +450,7 @@ namespace DriftFlight.CarX
                     b.MovePosition(Vector3.Lerp(b.position,expected,t));b.MoveRotation(Quaternion.Slerp(b.rotation,rotation,t));
                 }
             }
-            void RemoveModel(){RestoreNativeVisual();crashFx?.Dispose();crashFx=null;wasCrashed=false;if(Link==null)return;try{fx?.Restore();}catch{}try{gear?.Restore();}catch{}Link.DestroyAircraft();Link=null;gear=null;fx=null;colliding=false;}
+            void RemoveModel(){lastInterval=0;RestoreNativeVisual();crashFx?.Dispose();crashFx=null;wasCrashed=false;if(Link==null)return;try{fx?.Restore();}catch{}try{gear?.Restore();}catch{}Link.DestroyAircraft();Link=null;gear=null;fx=null;colliding=false;}
             public void Dispose(){RemoveModel();}
         }
     }

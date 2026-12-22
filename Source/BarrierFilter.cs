@@ -1,0 +1,42 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace DriftFlight.CarX {
+    // Only explicitly identified, unrendered static boundary colliders qualify.
+    // Do not assume a separate collision mesh, inactive LOD or terrain is invisible.
+    internal sealed class BarrierFilter {
+        readonly Collider[] nearby=new Collider[128];
+        readonly List<Collider> ignored=new List<Collider>();
+        Collider[] hull;
+        float radius;
+        public static bool Marked(Collider c){
+            if(!c||c.isTrigger||c.attachedRigidbody||c.GetType().Name=="TerrainCollider")return false;
+            if(!FlightTuning.BarrierName(c.name)&&!FlightTuning.BarrierName(LayerMask.LayerToName(c.gameObject.layer)))return false;
+            return !c.GetComponentInChildren<Renderer>(true)&&!c.GetComponentInParent<Renderer>()&&
+                   !c.GetComponentInChildren<LODGroup>(true)&&!c.GetComponentInParent<LODGroup>();
+        }
+        public void Check(Rigidbody b){
+            if(hull==null){
+                hull=b.GetComponentsInChildren<Collider>(true);
+                foreach(var c in hull)if(c&&c.attachedRigidbody==b)
+                    radius=Mathf.Max(radius,Vector3.Distance(c.bounds.center,b.position)+c.bounds.extents.magnitude);
+            }
+            var step=b.velocity*Time.fixedDeltaTime;
+            int n=Physics.OverlapSphereNonAlloc(b.position+step*.5f,radius+step.magnitude*.5f+2,nearby,~0,QueryTriggerInteraction.Ignore);
+            for(int i=0;i<n;i++){
+                var c=nearby[i];nearby[i]=null;
+                if(!Marked(c))continue;
+                for(int j=0;j<hull.Length;j++){
+                    var own=hull[j];
+                    if(!own||!own.enabled||own.attachedRigidbody!=b||Physics.GetIgnoreCollision(own,c))continue;
+                    Physics.IgnoreCollision(own,c,true);ignored.Add(own);ignored.Add(c);
+                }
+            }
+        }
+        public void Dispose(){
+            for(int i=0;i<ignored.Count;i+=2)
+                if(ignored[i]&&ignored[i+1])Physics.IgnoreCollision(ignored[i],ignored[i+1],false);
+            ignored.Clear();
+        }
+    }
+}

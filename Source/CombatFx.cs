@@ -52,6 +52,15 @@ namespace DriftFlight.CarX {
             if(kind==CombatEvent.Missile){
                 var shape=MeshObject("Casing",casing,body,pos,Vector3.one);shape.transform.SetParent(o.transform,false);shape.transform.localPosition=Vector3.zero;
             }
+            if(kind==CombatEvent.Flare){
+                // Actual tapered incandescent mesh. Its glow and short-lived trail
+                // share the same world position, independent of the camera.
+                var ember=MeshObject("Flare ember",amber,streak,pos,new Vector3(1.35f,1.35f,1.65f));
+                ember.transform.SetParent(o.transform,false);ember.transform.localPosition=Vector3.zero;
+                var trailFx=o.AddComponent<FlareWake>();
+                trailFx.Side=Vector3.Dot(direction,Vector3.right)>=0?1:-1;
+                return o;
+            }
             var core=MeshObject("Hot core",kind==CombatEvent.Gun?amber:hot,kind==CombatEvent.Gun?streak:orb,pos,Vector3.one*(kind==CombatEvent.Missile?.29f:kind==CombatEvent.Gun?1f:.18f));
             core.transform.SetParent(o.transform,false);core.transform.localPosition=kind==CombatEvent.Missile?Vector3.back*.5f:Vector3.zero;
             var sprite=core.AddComponent<EffectSprite>();sprite.AutoDestroy=false;sprite.Billboard=kind!=CombatEvent.Gun;sprite.Tint=kind==CombatEvent.Gun?new Color(1,.93f,.72f,1):Color.white;
@@ -132,7 +141,7 @@ namespace DriftFlight.CarX {
         public void PlayNamed(string name,Vector3 pos,float volume){
             if(audioFailed||!FmodJetAudio.Enabled)return;
             try{var cam=Camera.main;float distance=cam?Vector3.Distance(cam.transform.position,pos):0;
-                audio.Play(name,volume/(1+distance*distance/5500f),name=="gun"?UnityEngine.Random.Range(.94f,1.07f):1);
+                audio.Play(name,name=="warning"?volume:volume/(1+distance*distance/5500f),name=="gun"?UnityEngine.Random.Range(.94f,1.07f):1);
             }catch(Exception e){audioFailed=true;Debug.LogWarning("[DriftFlight] FMOD weapon audio: "+CarXBinding.Root(e));}
         }
         public void Clear(){Lock(false);foreach(var o in active)if(o){o.SetActive(false);UObject.Destroy(o);}active.Clear();}

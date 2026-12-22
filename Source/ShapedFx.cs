@@ -71,6 +71,45 @@ namespace DriftFlight.CarX {
     }
 }
 namespace DriftFlight.CarX {
+    internal sealed class FlareWake:MonoBehaviour {
+        public int Side;
+        const int Count=40;
+        readonly Vector3[] points=new Vector3[Count];
+        readonly float[] times=new float[Count];
+        int head,used;float next;
+        void OnEnable(){SoftFx.Draws.Add(Paint);}
+        void OnDisable(){SoftFx.Draws.Remove(Paint);}
+        void LateUpdate(){
+            if(Time.time<next)return;
+            next=Time.time+.032f;
+            points[head]=transform.position;times[head]=Time.time;
+            head=(head+1)%Count;used=Mathf.Min(Count,used+1);
+        }
+        void Paint(){
+            var p=transform.position;
+            if(!SoftFx.Visible(p,2))return;
+            var back=-transform.forward;
+            float flicker=.89f+.11f*Mathf.Sin(71*Time.time+Side);
+            SoftFx.Puff(p,1.75f,new Color(1,.37f,.06f,.26f*flicker));
+            for(int i=0;i<7;i++)
+                SoftFx.Puff(p+back*(i*.15f),(.45f-.035f*i)*flicker,new Color(1,.86f-.09f*i,.48f-.07f*i,.96f-.11f*i),2);
+            var prev=p;
+            for(int index=1;index<=used;index++){
+                int i=(head-index+Count)%Count;
+                float t=Time.time-times[i];
+                if(t<.014f||t>1.24f)continue;
+                var q=points[i]+Vector3.up*(t*.92f)+Vector3.right*(Side*t*.28f*Mathf.Sin(times[i]*18));
+                int segments=Mathf.Clamp(Mathf.CeilToInt((prev-q).magnitude/.17f),1,8);
+                for(int j=1;j<=segments;j++)
+                    SoftFx.Puff(Vector3.Lerp(prev,q,j/(float)segments),.63f+t*1.48f,new Color(.72f,.70f,.65f,.31f*(1-t/1.24f)),1,(j&1)==0);
+                prev=q;
+                if(t<.32f){
+                    var spark=points[i]+transform.right*(t*2.4f*Mathf.Sin(times[i]*123))-Vector3.up*(t*t*6);
+                    SoftFx.Puff(spark,.125f,new Color(1,.53f,.13f,.95f*(1-t/.32f)));
+                }
+            }
+        }
+    }
     internal sealed class ShapedProjectileTrail:MonoBehaviour {
         public Mesh Mesh;public Material Material;public bool Flare;
         Vector3 last;float next;

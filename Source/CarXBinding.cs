@@ -34,6 +34,7 @@ namespace DriftFlight.CarX
         public RoomScope Scope;
         public bool Paused=>RoomScope.Paused||ContextPaused;
         public string Failure{get;private set;}
+        public Func<Rigidbody,bool> Mirrored;
         readonly List<Collider> nativeContacts=new List<Collider>();
         Collider[] ownContacts;Vector3 previousContactPosition;bool contactPositionKnown;
         public bool NativeContact(out Vector3 normal,out float speed){
@@ -45,7 +46,7 @@ namespace DriftFlight.CarX
             float deepest=0;
             Collider chosen=null;
             foreach(var other in nativeContacts){
-                if(!other||!other.enabled||!other.gameObject.activeInHierarchy||other.isTrigger)continue;
+                if(!other||Mirrored?.Invoke(other.attachedRigidbody)==true||!other.enabled||!other.gameObject.activeInHierarchy||other.isTrigger)continue;
                 if((other.bounds.center-Body.position).sqrMagnitude>Mathf.Pow(VisualBounds.extents.magnitude+12f,2))continue;
                 foreach(var own in ownContacts){
                     if(!own||!own.enabled||!own.bounds.Intersects(other.bounds))continue;
@@ -61,7 +62,7 @@ namespace DriftFlight.CarX
                 if(delta.sqrMagnitude>.04f&&delta.sqrMagnitude<64f){
                     float dist=delta.magnitude;
                     foreach(var h in Physics.SphereCastAll(previous,Mathf.Clamp(VisualBounds.size.x*.09f,.45f,1.5f),delta/dist,dist,~0,QueryTriggerInteraction.Ignore)){
-                        if(!h.collider||!nativeContacts.Contains(h.collider)||h.distance>dist)continue;
+                        if(!h.collider||!nativeContacts.Contains(h.collider)||Mirrored?.Invoke(h.rigidbody)==true||h.distance>dist)continue;
                         float approach=-Vector3.Dot(Body.velocity,h.normal);
                         if(approach>0){chosen=h.collider;normal=h.normal;deepest=Mathf.Max(.026f,dist-h.distance);break;}
                     }

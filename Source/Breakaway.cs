@@ -80,7 +80,7 @@ namespace DriftFlight.CarX {
                 var distances=new float[positions.Length];bool touched=false;
                 for(int i=0;i<positions.Length;i++){
                     var p=matrix.MultiplyPoint3x4(positions[i])-bounds.center;
-                    float d=flag==8?-p.z-bounds.extents.z*(link.Profile.Rotor?.52f:.73f):side*p.x-bounds.extents.x*.52f+.142f*Mathf.Sin(27*p.z);
+                    float d=flag==8?-p.z-bounds.extents.z*(link.Profile.Rotor?.52f:.73f):DamageRules.WingCut(side,p.x,p.z,bounds.extents.x);
                     distances[i]=d;if(d>0)touched=true;
                 }
                 if(!touched)continue;

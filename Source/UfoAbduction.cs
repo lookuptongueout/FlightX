@@ -37,16 +37,16 @@ namespace DriftFlight.CarX {
             int n=RoomScope.NetworkId(car);if(n<0)n=int.MaxValue;
             b=RoomScope.Get(car,"getRigidbody") as Rigidbody;nativeId=n;return b&&!b.isKinematic;
         }
-        static bool InBeam(Vector3 source,Vector3 target,bool traveling=false){
+        static bool InBeam(Vector3 source,Vector3 target,bool traveling=false,float speed=0){
             if(source==target)return false;
             var d=target-source;float h=-d.y,side=new Vector2(d.x,d.z).magnitude;
-            if(traveling?!TractorRules.InTransit(d.magnitude):!TractorRules.InBeam(h,side))return false;
+            if(traveling?!TractorRules.InTransit(d.magnitude,speed):!TractorRules.InBeam(h,side))return false;
             var origin=source;float len=d.magnitude;
             if(len<.01f)return false;
             // Never pull through scenery. Ignore all rigidbodies here; safety comes
             // from independently verified local target and existing collision physics.
             foreach(var hit in Physics.RaycastAll(origin,d/len,len,~0,QueryTriggerInteraction.Ignore))
-                if(hit.collider&&!hit.rigidbody)return false;
+                if(hit.collider&&!hit.rigidbody&&!BarrierFilter.Marked(hit.collider))return false;
             return true;
         }
         bool ValidUfo=>flight!=null&&flight.Profile.Ufo&&!flight.Crashed&&!flight.Paused&&flight.Engine.Ready&&!flight.ParkingBrake;
@@ -83,7 +83,7 @@ namespace DriftFlight.CarX {
             if(cycle)Status="Tractor target "+(selected&0xffff).ToString("X4");
         }
         bool RequestValid(ulong who,Rigidbody local){
-            return who!=0&&sync.TryTractor(who,out var p,out var b,out var ufo)&&ufo&&(p.Flags&UfoState.Beam)!=0&&p.Target==sync.LocalId&&InBeam(b,local.worldCenterOfMass,captor==who);
+            return who!=0&&sync.TryTractor(who,out var p,out var b,out var ufo)&&ufo&&(p.Flags&UfoState.Beam)!=0&&p.Target==sync.LocalId&&InBeam(b,local.worldCenterOfMass,captor==who,sync.PeerVelocity(who).magnitude);
         }
         void Accept(){
             if(!Allow||pending==0||!LocalBody(out var b,out _)||!RequestValid(pending,b)){Release();return;}
@@ -102,8 +102,8 @@ namespace DriftFlight.CarX {
                 UfoBeamFx.Set(f.FlightBody,beam,TractorRules.Range,carrying,carrying?(Vector3?)passenger:null);
             }
             if(beam&&Time.unscaledTime>=nextScan){
-                nextScan=Time.unscaledTime+.3f;
-                if(selected==0||!sync.TryTractor(selected,out var target,out var targetBody,out _)||(target.Flags&UfoState.Allows)==0||!InBeam(f.FlightBody.position,targetBody,(target.Flags&UfoState.Captured)!=0&&target.Captor==sync.LocalId))SelectTarget(false);
+                nextScan=Time.unscaledTime+.17f;
+                if(selected==0||!sync.TryTractor(selected,out var target,out var targetBody,out _)||(target.Flags&UfoState.Allows)==0||!InBeam(f.FlightBody.position,targetBody,(target.Flags&UfoState.Captured)!=0&&target.Captor==sync.LocalId,Mathf.Max(f.FlightBody.velocity.magnitude,sync.PeerVelocity(selected).magnitude)))SelectTarget(false);
                 if(selected!=0&&sync.TryTractor(selected,out var t,out _,out _)&&(t.Flags&UfoState.Captured)!=0&&t.Captor==sync.LocalId)Status="Tractor beam — engaged";
             }
             bool local=LocalBody(out var body,out var nativeId);
@@ -127,13 +127,12 @@ namespace DriftFlight.CarX {
         public void FixedStep(){
             if(!Captured)return;
             if(!Allow||!LocalBody(out var local,out _)||!RequestValid(captor,local)||!sync.TryPeerUfo(captor,out var source)||Time.unscaledTime-captureStart>TractorRules.MaxCaptureSeconds){Release();return;}
-            var diff=source.position-Vector3.up*TractorRules.HoldHeight-local.worldCenterOfMass;
+            var diff=sync.PeerAnchor(captor,source.position)-Vector3.up*TractorRules.HoldHeight-local.worldCenterOfMass;
             // Match the replicated velocity, including during warp. Only this consenting
             // client's physics is driven. Never teleport a participant through obstacles.
             Vector3 velocity=sync.PeerVelocity(captor);
             float dt=Mathf.Clamp(Time.fixedDeltaTime,.005f,.05f);
-            Vector3 correction=Vector3.ClampMagnitude(new Vector3(SyncRules.FollowCorrection(diff.x),
-                SyncRules.FollowCorrection(diff.y),SyncRules.FollowCorrection(diff.z)),68f);
+            Vector3 correction=Vector3.ClampMagnitude(diff*10f,Mathf.Lerp(55,145,velocity.magnitude/300f));
             var goal=Vector3.ClampMagnitude(velocity+correction,TractorRules.FollowSpeed);
             // Velocity servo in world space, independent of saucer roll or heading.
             // Limit the closing velocity at pickup and never move the body by teleport.

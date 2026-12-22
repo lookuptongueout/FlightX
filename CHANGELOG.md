@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.8.4
+
+- Show in garage starts off. Show flight panel hides the upper-left readout independently of the HUD and sights. The guide reads live keyboard bindings.
+- Helicopters use continuous cyclic pitch and roll, tilted lift and separate vertical and yaw controls. Release hover hold before maneuvering. Space helps recover level flight. Fixed-wing aircraft accelerate and respond more quickly while retaining their existing speed governors.
+- The UFO shell spins at a constant 12 rpm. Hold B with the travel axes for pitch and roll, or hold the controller gun button. Warp tracking accounts for delayed passenger positions after capture. F5 still releases.
+- The F-15C and An-12BK use the approved FlightGear cockpit models. The instrument graphics are mostly static. The An-12BK retains the moving FlightX yoke. The F-35 and remaining aircraft retain their previous cockpits. Helicopter meshes are unchanged.
+- Flares have a tapered ember, sparks, smoke and a louder discharge. Incoming missiles use a louder pulsed alert. Missiles lead moving targets and use a swept proximity check. Three confirmed hits still destroy a full-health aircraft.
+- Both synced clients check for impacts in collision-enabled rooms. Aircraft take damage, and ground cars receive an impulse. Native car hiding now accounts for fast movement and brief replication gaps.
+- Explicitly marked, unrendered static barriers can be skipped. Unknown colliders remain solid. Map naming varies, so report a map and location for remaining invisible impacts.
+
 ## 1.8.3
 
 Added seven saved volume sliders to FlightX. You can now turn down your engine, keep other aircraft audible, and adjust flybys, combat effects, wind and warnings separately. The master level scales all FlightX sounds. The existing mute switch preserves your settings, and Reset audio levels restores the defaults.

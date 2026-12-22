@@ -138,7 +138,7 @@ namespace DriftFlight.CarX
                 if(old<1&&lockProgress>=1)Say("TARGET LOCKED");
             }else {lockProgress=0;if(!flight.Paused)selected=0;}
             fx.Lock(Ready&&lockProgress>=1&&!flight.Paused&&dt>0);
-            if(Incoming&&Time.time>=warningAt){warningAt=Time.time+.75f;fx.PlayNamed("warning",flight.FlightBody.position,.45f);}
+            if(Incoming&&Time.time>=warningAt){warningAt=Time.time+.54f;fx.PlayNamed("warning",flight.FlightBody.position,1f);}
             sync.LocalFlaring=Flaring;
         }
         Vector3 SpawnPoint(byte kind){
@@ -221,9 +221,9 @@ namespace DriftFlight.CarX
                         var d=(-dir*.7f+right*side*(.48f+UnityEngine.Random.Range(-.12f,.12f))-Vector3.up*(.4f+UnityEngine.Random.Range(-.12f,.12f))).normalized;
                         Add(kind,owner,0,pos+right*side*.7f,d,24f,2.25f);
                     }
-                    fx.Play(kind,pos,.28f);return;
+                    fx.Play(kind,pos,.94f);return;
                 }
-                Add(kind,owner,target,pos,dir,kind==CombatEvent.Missile?112f:GunSpeed,kind==CombatEvent.Missile?5.4f:GunLife);
+                Add(kind,owner,target,pos,dir,kind==CombatEvent.Missile?ArcadeRules.ChaseSpeed:GunSpeed,kind==CombatEvent.Missile?ArcadeRules.ChaseLife:GunLife);
                 fx.Play(kind,pos,kind==CombatEvent.Missile?.65f:.35f);
             }catch(Exception e){Say("Effect unavailable: "+CarXBinding.Root(e));}
         }
@@ -243,7 +243,7 @@ namespace DriftFlight.CarX
             // World colliders absorb all projectiles. Player hit detection uses their
             // actual collider geometry rather than a large target-center sphere.
             foreach(var hit in Physics.RaycastAll(s.Pos,move/dist,dist,~0,QueryTriggerInteraction.Ignore)){
-                if(!hit.collider||hit.rigidbody)continue;float fraction=hit.distance/dist;
+                if(!hit.collider||hit.rigidbody||BarrierFilter.Marked(hit.collider))continue;float fraction=hit.distance/dist;
                 if(fraction<nearest){nearest=fraction;hitWho=0;hitPoint=hit.point;}
             }
             if(s.Kind==CombatEvent.Missile||s.Kind==CombatEvent.Gun){
@@ -257,7 +257,9 @@ namespace DriftFlight.CarX
                 if(!t.Eligible||t.Id==s.Owner||t.Cosmetic&&s.Owner!=sync.LocalId||s.Kind==CombatEvent.Missile&&t.Flaring)return;
                 if(!t.Body)return;
                 var bounds=t.Body.worldCenterOfMass;
-                if(Vector3.Distance(s.Pos,bounds)>dist+15f)return;
+                bool tracked=s.Kind==CombatEvent.Missile&&s.Target==t.Id&&!t.Cosmetic;
+                Vector3 travel=tracked?t.Velocity*(dist/s.Speed):Vector3.zero;
+                if(Vector3.Distance(s.Pos,bounds)>dist+26f+travel.magnitude)return;
                 Ray ray=new Ray(s.Pos,move/dist);
                 foreach(var c in t.Body.GetComponentsInChildren<Collider>(true)){
                     if(!c||!c.enabled||c.isTrigger||!c.gameObject.activeInHierarchy)continue;
@@ -267,8 +269,8 @@ namespace DriftFlight.CarX
                         // Our kinematic practice and peer proxies may have native contact
                         // disabled; test their actual oriented box geometry independently.
                         var a=box.transform.InverseTransformPoint(s.Pos)-box.center;
-                        var d=box.transform.InverseTransformPoint(next)-box.center-a;
-                        var ext=box.size*.5f;float enter=0,exit=1;
+                        var d=box.transform.InverseTransformPoint(next-travel)-box.center-a;
+                        var ext=box.size*.5f+(tracked?Vector3.one*ArcadeRules.Fuse:Vector3.zero);float enter=0,exit=1;
                         if(FlightTuning.ClipAxis(a.x,d.x,ext.x,ref enter,ref exit)&&FlightTuning.ClipAxis(a.y,d.y,ext.y,ref enter,ref exit)&&FlightTuning.ClipAxis(a.z,d.z,ext.z,ref enter,ref exit)&&enter<nearest){
                             nearest=enter;hitWho=t.Id;hitPoint=Vector3.Lerp(s.Pos,next,enter);
                         }
@@ -355,7 +357,7 @@ namespace DriftFlight.CarX
                 var delta=next-b.Pos;float len=delta.magnitude;RaycastHit? nearest=null;
                 if(len>.001f)foreach(var h in Physics.RaycastAll(b.Pos,delta/len,len,~0,QueryTriggerInteraction.Ignore)){
                     // Resolve against the local map. No network hit or force commands.
-                    if(!h.collider||h.rigidbody)continue;if(!nearest.HasValue||h.distance<nearest.Value.distance)nearest=h;
+                    if(!h.collider||h.rigidbody||BarrierFilter.Marked(h.collider))continue;if(!nearest.HasValue||h.distance<nearest.Value.distance)nearest=h;
                 }
                 if(nearest.HasValue){try{Blast(b,nearest.Value);}catch{}Kill(b.Visual);bombs.RemoveAt(i);continue;}
                 if(b.Life<=0||!b.Visual){Kill(b.Visual);bombs.RemoveAt(i);continue;}
@@ -368,10 +370,12 @@ namespace DriftFlight.CarX
                 if(s.Life<=0||!s.Visual||!liveOwner){Kill(s.Visual);shots.RemoveAt(i);continue;}
                 if(s.Kind==CombatEvent.Missile&&!s.Deflected){
                     bool targetAvailable=TryTarget(s.Target,out var target);
-                    if(!ArcadeRules.Deflect(targetAvailable,target.Flaring)){
-                        var direction=(target.Position-s.Pos).normalized;
-                        if(direction.sqrMagnitude>.1f)s.Dir=Vector3.Lerp(s.Dir,direction,Mathf.Clamp01(dt*4f)).normalized;
-                    }else{s.Deflected=true;s.Target=0;s.Life=Mathf.Min(s.Life,1.2f);s.Dir=(s.Dir+Vector3.up*.30f).normalized;}
+                    if(targetAvailable)s.Missing=0;else s.Missing+=dt;
+                    if(targetAvailable&&!target.Flaring){
+                        var offset=target.Position-s.Pos;
+                        var aim=offset+target.Velocity*ArcadeRules.Lead(offset.magnitude,s.Speed);
+                        if(aim.sqrMagnitude>.001f)s.Dir=Vector3.RotateTowards(s.Dir,aim.normalized,dt*5.8f,0);
+                    }else if(targetAvailable||s.Missing>.32f){s.Deflected=true;s.Target=0;s.Life=Mathf.Min(s.Life,1.2f);s.Dir=(s.Dir+Vector3.up*.30f).normalized;}
                 }
                 if(s.Kind==CombatEvent.Flare)s.Dir=(s.Dir-Vector3.up*(dt*.45f)).normalized;
                 var next=Next(s,dt);
@@ -437,7 +441,7 @@ namespace DriftFlight.CarX
         }
         public void Dispose(){sync.OnCombat=null;Detach();fx.Dispose();}
         sealed class Bomb{public ulong Owner;public bool Armed;public Vector3 Pos,Velocity;public float Life;public GameObject Visual;}
-        sealed class Shot{public byte Kind;public ulong Owner,Target;public Vector3 Pos,Dir;public float Speed,Life;public GameObject Visual;public bool Deflected;}
+        sealed class Shot{public byte Kind;public ulong Owner,Target;public Vector3 Pos,Dir;public float Speed,Life,Missing;public GameObject Visual;public bool Deflected;}
         sealed class Burst{public GameObject Visual;public float Life;public bool Large;}
     }
 }

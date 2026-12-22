@@ -19,6 +19,7 @@ namespace DriftFlight.CarX {
         public int AircraftId{get;private set;}
         public AircraftProfile Profile=>FleetCatalog.Get(AircraftId);
         bool chooseOpen;Vector2 scroll;
+        public bool Visible;
         public bool Selected{get;private set;}
         public string Status{get;private set;}="";
         public GarageSelector(AircraftAsset a){assets=a;try{Selected=Kino.Prefs.Get("v09_selectF35",false);AircraftId=Kino.Prefs.Get("v15_aircraftId",0);if(!FleetCatalog.Valid(AircraftId))AircraftId=0;}catch{}}
@@ -53,7 +54,7 @@ namespace DriftFlight.CarX {
             return null;
         }
         public void Tick(){
-            if(!RoomScope.Garage){Clear();return;}
+            if(!Visible||!RoomScope.Garage){Clear();return;}
             if(Time.unscaledTime<nextCheck){if(preview?.Body)Rehide();return;}
             nextCheck=Time.unscaledTime+.35f;
             try{
@@ -155,6 +156,7 @@ namespace DriftFlight.CarX {
         }
         void Rehide(){foreach(var p in hidden)if(p.Key)p.Key.enabled=false;}
         public void Draw(){
+            if(!Visible)return;
             if(!RoomScope.Garage||Kino.UI.IsVisible)return;
             // Distinct mod UI, attached to the active native car-selection/garage contexts.
             float width=Mathf.Min(350f,Screen.width*.43f),x=Screen.width-width-24;

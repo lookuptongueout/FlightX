@@ -1,6 +1,6 @@
-# Building FlightX 1.8.3
+# Building FlightX 1.8.4
 
-This repository contains the source snapshot. The working tree combines the 1.7.1 developer source, the 1.7.2 patch and the 1.7.3 Source_Patch files, followed by 1.8.3 edits. The earlier downloads are left intact. The supplied converted assets are sufficient to build. Model conversion may require the original upstream files and Python dependencies.
+This repository contains the source snapshot. The working tree combines the 1.7.1 developer source, the 1.7.2 patch and the 1.7.3 Source_Patch files, followed by 1.8.4 edits. The earlier downloads are left intact. The supplied converted assets are sufficient to build. Model conversion may require the original upstream files and Python dependencies.
 
 ## Compile and test
 
@@ -16,11 +16,11 @@ dotnet run -c Release --project InputTests/InputTests.csproj
 dotnet run -c Release --project AudioTests/AudioTests.csproj
 ```
 
-The engine tests resolve the manifest, geometry and sidecar relative to the DLL in the build tree. The packaged asset pack has 76 entries. Only Logo.png is embedded. To regenerate after editing assets, run Tools/pack_resources.py then Tools/make_asset_pack.py and rebuild the DLL with the regenerated AssetPackIdentity.cs. Rerun all three suites.
+The engine tests resolve the manifest, geometry and sidecar relative to the DLL in the build tree. The packaged asset pack has 78 entries. Only Logo.png is embedded. To regenerate after editing assets, run Tools/pack_resources.py then Tools/make_asset_pack.py and rebuild the DLL with the regenerated AssetPackIdentity.cs. Rerun all three suites.
 
 ## Package
 
-Use a fresh staging directory. Copy the Release DLL there as FlightX.CarX.v1.8.3.dll. Run the official local maykr.exe with the DLL path, -c pointing to the existing FlightX_maykr.kmc, -o pointing to the destination folder and -np. Maykr handles validation. Pair the resulting KSM with FlightX.v1.8.3.assets. Keep private KMC files separate. The exact submitted DLL remains in the maintainer's local build evidence.
+Use a fresh staging directory. Copy the Release DLL there as FlightX.CarX.v1.8.4.dll. Run the official local maykr.exe with the DLL path, -c pointing to the existing FlightX_maykr.kmc, -o pointing to the destination folder and -np. Maykr handles validation. Pair the resulting KSM with FlightX.v1.8.4.assets. Keep private KMC files separate. The exact submitted DLL remains in the maintainer's local build evidence.
 
 ## Source map
 
@@ -32,7 +32,7 @@ Use a fresh staging directory. Copy the Release DLL there as FlightX.CarX.v1.8.3
 
 ## Rebuilding the data file
 
-Download the matching KSM and asset pack from [GitHub Releases](https://github.com/lookuptongueout/FlightX/releases/tag/v1.8.3). Extract FlightX.v1.8.3.assets into the project root before running the offline tests. To regenerate it from the supplied sources, use Python 3 with NumPy. Run Tools/pack_resources.py and Tools/make_asset_pack.py from the project root in that order. The prebuilt geometry in Source/Assets is sufficient. To edit the 1.8.2 art, use Blender 5.3 in background mode before packing.
+Download the matching KSM and asset pack from [GitHub Releases](https://github.com/lookuptongueout/FlightX/releases/tag/v1.8.4). Extract FlightX.v1.8.4.assets into the project root before running the offline tests. To regenerate it from the supplied sources, use Python 3 with NumPy. Run Tools/pack_resources.py and Tools/make_asset_pack.py from the project root in that order. The prebuilt geometry in Source/Assets is sufficient. To edit the 1.8.2 art, use Blender 5.3 in background mode before packing.
 
 ```text
 blender -b --factory-startup -P Tools/airframes182.py -- deck rotor preview
@@ -46,3 +46,7 @@ The first script generates helicopter and cockpit meshes. The second bakes the f
 Previews contains offline samples. Tools/Preview is for legacy 1.8.1 renders. It renders the raw BMPs using the same textures and pilot data. For this optional preview, create a sibling visual181 directory, build the project with .NET 8 and run the resulting DLL from the extracted project root. Captions are applied separately.
 
 
+
+## Additional 1.8.4 resources
+
+The checked-in interior files already contain the converted F-15C and An-12BK decks. To regenerate them from the included source trees, run `blender -b --factory-startup --python-exit-code 1 -P Tools/interiors184.py` from the repository root with Blender 5.3. Run `python Tools/alerts184.py` after any older sound generators. Then repack and rebuild as above. The legacy deck generator does not replace these two textured interior records.

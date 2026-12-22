@@ -273,6 +273,7 @@ if(args.Length==2&&args[0]=="--packed"){
     var pack=new DriftFlight.CarX.AssetPack(packPath);
     DriftFlight.CarX.PackedAsset.Sidecar=pack;
     Release182.Run(asm,Require);
+    Release184.Run(asm,Require);
     var military=new DriftFlight.CarX.PilotData(DriftFlight.CarX.PackedAsset.Open(asm,"DriftFlight.Pilot.bin"));
     Require(military.Parts.Count==25&&military.Fabric.All(t=>t.Length==512*512*3),"Decoded articulated pilot and flight-suit textures");
     foreach(bool period in new[]{true,false}){
@@ -282,7 +283,7 @@ if(args.Length==2&&args[0]=="--packed"){
         Require(first.Count==11&&first.Any(p=>p.Name=="Pilot-Body")&&first.Count(p=>p.Name.EndsWith("Arm"))==4,"First-person suit with moving arms only below head");
         Require(first.All(p=>Enumerable.Range(0,p.Points.Length/5).All(i=>p.Points[5*i+1]<-.13f)),"Military pilot in rest pose clears forward view");
     }
-    Require(pack.Count==76,"All 76 external asset records are present.");
+    Require(pack.Count==78,"All 78 external asset records are present.");
     Require(resourceNames.Length==1&&resourceNames[0]=="DriftFlight.Logo.png","Only the icon is embedded in the DLL.");
     Require(new FileInfo(args[1]).Length<1024*1024,"Maykr DLL is less than 1 MB.");
     string temp=Path.Combine(Path.GetTempPath(),"FlightXPackTest-"+Guid.NewGuid().ToString("N"));

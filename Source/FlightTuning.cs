@@ -5,6 +5,17 @@ namespace DriftFlight
     {
         // Specific force at the centre of mass along the aircraft normal.
         // Remove gravity before normalization so steady level flight reads +1 G.
+        // Cyclic commands body rates. Neutral stops rotation without resetting attitude.
+        public static float Cyclic(bool ufo,bool roll,float axis,float agility,float speedKph){
+            float rate=ufo?(roll?224:168):(roll?119:82)*agility;
+            return axis*rate*(ufo?1:1-.22f*Math.Min(1,Math.Abs(speedKph)/260f));
+        }
+        public static bool BarrierName(string name){
+            var s=(name??"").Replace("_","").Replace("-","").Replace(" ","").ToLowerInvariant();
+            return s.Contains("invisiblewall")||s.Contains("invisiblebarrier")||s.Contains("invisibleboundary")||
+                   s.Contains("invisiblefence")||s.StartsWith("airwall",StringComparison.Ordinal);
+        }
+        public static float CruiseDrag(float speed)=>.00132f*speed*speed;
         public static float NormalG(float deltaSpeed,float gravityAlongUp,float gravity,float dt){
             if(dt<=0f||gravity<.001f)return 0f;
             return (deltaSpeed/dt-gravityAlongUp)/gravity;

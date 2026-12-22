@@ -1,3 +1,21 @@
+# 1.8.4 verification
+
+The offline geometry suite evaluates both wing cut planes on all 22 fixed-wing hulls, checks the two sourced cockpit records, reads texture headers, tests the central sightline vertex envelope and verifies control groups. The simulated flight checks exercise cyclic rate reversal, missile passes from three headings and delayed warp tracking. They do not launch Unity.
+
+## Live checks still required
+
+1. On two clients in a collision-enabled room, fly parallel, overtake, cross and approach a stationary aircraft. Repeat on the runway with an aircraft and with a car. Check for duplicate impacts, visible mirrors, and restored cars on exit.
+2. Try a missile tail chase, crossing pass and head-on pass, then test flares, nearby terrain and three registered hits. Check a wing impact from both clients. Test the two audio sliders independently.
+3. Capture a car and an aircraft separately. Try warp acceleration, a turn, deceleration, voluntary release, obstruction and disconnection. Confirm rotation is independent of the camera.
+4. Check the F-15C and An-12BK for sightline, pilot hands, texture loading and performance. Check the garage and panel toggles after restart and rebind inputs in FlightX and Kino.
+5. Verify ordinary scenery and terrain still cause collisions. Record the map, coordinates and object name for any invisible barrier that remains solid.
+
+## Flight model references
+
+The cyclic, collective and hover controls draw on the [WARDOGS guide](https://www.thrustmaster.com/en-us/news/wardogs-helicopter-guide-master-transport-resupply-and-flight/), [Bohemia controller API](https://community.bistudio.com/wikidata/external-data/arma-reforger/ArmaReforgerScriptAPIPublic/interfaceHelicopterControllerComponent.html) and [community rotorcraft model](https://reforger.armaplatform.com/workshop/6A4320961CBBA026-RFM-RotorcraftFlightModel). The fixed-wing changes draw on [War Thunder flight model notes](https://warthunder.com/en/game/changelog/current/1915). FlightX uses its own arcade tuning for CarX maps.
+
+## Earlier validation record
+
 # FlightX 1.8.2 | CarX test plan
 
 All live checks are pending. Record each test with aircraft, client, input device and supporting screenshots or capture. A geometry bounds check does not establish visibility through a windscreen.

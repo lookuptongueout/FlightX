@@ -18,6 +18,8 @@ namespace DriftFlight.CarX
         Exterior exterior;
         bool systemsFailed;
         public void Systems(int damage,int lights,bool warp){
+            var shell=link.FleetVisual?.Shell;
+            if(shell)shell.Rotate(Vector3.up,72f*Time.deltaTime,Space.Self);
             if(systemsFailed)return;
             try{UpdateSystems(damage,lights,warp);}
             catch(Exception e){
@@ -239,7 +241,7 @@ namespace DriftFlight.CarX
                 var cb=link.CanopyBounds;
                 var eye=t.TransformPoint(link.AircraftId==0?new Vector3(cb.center.x,1.00f,4.58f):link.FleetGeometry.Eye);
                 if(cockpit!=null)eye=cockpit.Eye;
-                if(pilot!=null&&pilot.Eye(out var actualEye))eye=actualEye;
+                if(pilot!=null&&(link.Profile.Key!="an12"&&link.Profile.Key!="f15"||cockpit==null)&&pilot.Eye(out var actualEye))eye=actualEye;
                 c.transform.SetPositionAndRotation(eye,t.rotation*look);
                 c.fieldOfView=Mathf.Clamp(CockpitFov,75f,105f)+extraFov*.42f;c.nearClipPlane=.025f;
             }else{
