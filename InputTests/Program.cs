@@ -110,6 +110,7 @@ keys.SelectLayout(0);keys.Tick(true);Check(centers==2,"Center works in classic l
 Input.key=KeyCode.None;
 Release186.Run(Check);
 Release187.Run(Check);
+Release188.Run(Check);
 class Device{
  public string name;
  public float[] axis=new float[6];public bool[] button=new bool[18];

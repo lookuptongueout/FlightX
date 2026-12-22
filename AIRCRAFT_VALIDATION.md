@@ -1,4 +1,19 @@
-# 1.8.7 verification
+# 1.8.8 verification
+
+## Fixed-wing mouse steering
+
+InputTests/Release188.cs samples the shipping mouse controller with a simplified angular response at constant speed. Each run starts at rest in rotation. Settling time is the last time the nose was more than 0.5 degrees off the commanded heading during a 12-second run. Path length adds the angular distance the nose traveled between samples.
+
+| F-35 at 300 km/h, 50 Hz | 1.8.7 | 1.8.8 |
+|---|---:|---:|
+| 5 degree right correction, time to settle | 6.22 s | 0.56 s |
+| 90 degree right turn, time to settle | 11.80 s | 2.96 s |
+| 60 degree right turn from a vertical dive, nose path | 72.01 degrees | 60.01 degrees |
+
+The model excludes gravity, lift, drag, sideslip, stalls and scene collisions. Results describe control response in this test, and live timing will vary. The suite also exercises all 22 fixed-wing profiles at 30, 50 and 100 Hz, mouse commands directly behind the plane, reversal, rate damping, manual override and the separation of helicopter and saucer input.
+
+At a safe altitude in Freeride, compare small corrections left and right, steep dives, inverted passes, roll-out, switching to keyboard input and recovery from a rapid reversal. Check both chase and cockpit views. The circle is a heading request and provides no terrain avoidance.
+
 
 The input suite exercises the shipping mouse controller using a CPU rotation model. Checks cover commands 90° and 180° off the nose, motion through vertical, camera lag, steering at 0°, 165°, 180° and 195° roll, cursor capture and release, the default stick migration, RB freelook, peripheral shading, version comparison and simulated GitHub responses. These checks do not run the Unity renderer or the CarX flight solver.
 

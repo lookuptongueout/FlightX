@@ -2,10 +2,11 @@ using UnityEngine;
 namespace DriftFlight.CarX {
     // Separate the pilot's world-space command, the camera and the aircraft.
     internal sealed class MousePilot {
-        Vector3 heading;
+        Vector3 heading,mouseAxis;
         Quaternion rig,screen;
         float previousFov=75,turnSide=1;
         bool tracking,following,screenValid,inverted;
+        float pull=1;
         public bool LevelChase;
         public bool Tracking=>tracking;
         public Vector3 Heading=>heading;
@@ -18,10 +19,11 @@ namespace DriftFlight.CarX {
         }
         public void Move(Transform t,float x,float y,float sensitivity){
             if(Mathf.Abs(x)+Mathf.Abs(y)<.001f)return;
-            if(!tracking){heading=t.forward;tracking=true;inverted=t.up.y<-.25f;}
+            if(!tracking){heading=t.forward;tracking=true;pull=1;inverted=t.up.y<-.25f;}
             var basis=screenValid?screen:t.rotation;
             float gain=FlightTuning.MouseGain(sensitivity,previousFov);
             var axis=basis*new Vector3(-y,x,0);
+            mouseAxis=axis.normalized;
             heading=(Quaternion.AngleAxis(gain*axis.magnitude,axis.normalized)*heading).normalized;
             if(Mathf.Abs(x)>.001f)turnSide=Mathf.Sign(x);
         }
@@ -60,27 +62,72 @@ namespace DriftFlight.CarX {
             }
             return rig;
         }
-        public void Apply(FlightSession flight,ref float pitch,ref float roll,ref float yaw){
-            if(!tracking)return;
+        // Subtract the rotation already under way before asking for more stick.
+        // Inputs are normalized here. FlightSession still owns all forces and limits.
+        static float Stick(float requested,float measured,float limit,float gain){
+            return Mathf.Clamp((requested-.62f*measured)/Mathf.Max(.01f,limit*gain),-1,1);
+        }
+        public void Apply(FlightSession flight,ref float pitch,ref float roll,ref float yaw,float gain=1){
+            if(!tracking||flight.Profile.Hover)return;
             var t=flight.FlightBody.transform;
             var local=t.InverseTransformDirection(heading);
             var w=t.InverseTransformDirection(flight.FlightBody.angularVelocity);
-            float bank=Mathf.Atan2(-t.right.y,t.up.y);
-            float lateral=Vector3.Dot(Vector3.Cross(Vector3.up,t.forward).normalized,heading);
-            if(Mathf.Abs(lateral)>.025f)turnSide=Mathf.Sign(lateral);
-            // Preserve the roll hemisphere in which the command began. A
-            // horizontal mouse movement must not demand a half roll first.
-            float polarity=inverted?-1:1;
-            float desired=FlightTuning.AimBank(lateral,local.z,turnSide)+(inverted?Mathf.PI:0);
-            float error=Mathf.DeltaAngle(bank*Mathf.Rad2Deg,desired*Mathf.Rad2Deg)*Mathf.Deg2Rad;
-            roll=flight.Grounded?0:Mathf.Clamp(error*1.33f+w.z*.24f,-1,1);
-            float side=local.z<0&&Mathf.Abs(local.x)<.025f?turnSide*polarity*.025f:local.x;
-            float yawError=Mathf.Atan2(side,local.z);
-            yaw=Mathf.Clamp(yawError*(flight.Grounded?2.6f:1.45f)-w.y*.36f,-1,1);
-            // Pull into a banked turn, including a command straight behind.
-            float elevation=Mathf.Atan2(local.y,Mathf.Max(.22f,local.z));
-            if(local.z<0&&Mathf.Abs(local.y)<.2f)elevation+=polarity*Mathf.Abs(Mathf.Sin(bank))*(-local.z)*.55f;
-            pitch=Mathf.Clamp(elevation*4.2f+w.x*.46f,-1,1);
+            if(flight.Grounded){
+                // Keep the previous taxi and takeoff controls.
+                float lateral=Vector3.Dot(Vector3.Cross(Vector3.up,t.forward).normalized,heading);
+                if(Mathf.Abs(lateral)>.025f)turnSide=Mathf.Sign(lateral);
+                float polarity=inverted?-1:1;
+                float side=local.z<0&&Mathf.Abs(local.x)<.025f?turnSide*polarity*.025f:local.x;
+                yaw=Mathf.Clamp(Mathf.Atan2(side,local.z)*2.6f-w.y*.36f,-1,1);
+                roll=0;
+                float elevation=Mathf.Atan2(local.y,Mathf.Max(.22f,local.z));
+                if(local.z<0&&Mathf.Abs(local.y)<.2f){
+                    float bank=Mathf.Atan2(-t.right.y,t.up.y);
+                    elevation+=polarity*Mathf.Abs(Mathf.Sin(bank))*(-local.z)*.55f;
+                }
+                pitch=Mathf.Clamp(elevation*4.2f+w.x*.46f,-1,1);
+                return;
+            }
+
+            // Project the shortest turn onto the aircraft's own right/up axes.
+            // Even in a vertical dive this direction needs no horizon reference.
+            var tangent=new Vector3(local.x,local.y,0);
+            float span=tangent.magnitude;
+            float angle=Mathf.Atan2(span,local.z);
+            if(local.z<0&&span<.0001f){
+                // Exactly astern has no unique shortest path. Honor the mouse sweep.
+                tangent=t.InverseTransformDirection(Vector3.Cross(mouseAxis,t.forward));
+                if(tangent.magnitude<.001f)tangent=new Vector3(turnSide,0,0);
+            }
+            var dir=tangent.normalized;
+            // Prefer the nearer pitch direction, retaining the choice near sideways
+            // so a small change of heading cannot reverse the bank.
+            if(Mathf.Abs(dir.y)>.16f)pull=Mathf.Sign(dir.y);
+            float align=Mathf.Atan2(dir.x*pull,dir.y*pull);
+            float turn=Mathf.SmoothStep(0,1,Mathf.InverseLerp(4,21,angle*Mathf.Rad2Deg));
+            float level=Mathf.Atan2(t.right.y,t.up.y);
+            if(inverted)level=Mathf.DeltaAngle(180,level*Mathf.Rad2Deg)*Mathf.Deg2Rad;
+            level*=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.01f,.13f,1-Mathf.Abs(t.forward.y)));
+            float bankError=turn*align+(1-turn)*level;
+
+            var profile=flight.Profile;
+            float speed=flight.Speed;
+            float pitchLimit=FlightTuning.PitchRate(speed,gain)*profile.Turn*1.24f;
+            if(profile.Armed&&profile.Burner&&profile.Propulsion=="jet"){
+                float fighter=FlightTuning.FighterRate(speed,gain)*(.65f+.35f*profile.Turn);
+                pitchLimit+=(fighter-pitchLimit)*Mathf.InverseLerp(130,230,speed);
+            }
+            float yawLimit=FlightTuning.YawRate(speed,gain)*profile.Turn;
+            float rollLimit=FlightTuning.RollRate(speed,gain)*profile.Turn*1.33f;
+            // Roll into a large turn before pulling hard. While bank builds,
+            // constrain the turn rate to what the weaker rudder can coordinate.
+            // Restore full precision on small corrections without chasing roll.
+            float sideLimit=yawLimit*(1-.70f*turn);
+            float rate=Mathf.Min(pitchLimit*1.55f,sideLimit*1.55f/Mathf.Max(.001f,Mathf.Abs(dir.x)));
+            rate=Mathf.Min(rate,angle*Mathf.Rad2Deg*5.9f);
+            roll=Stick(bankError*Mathf.Rad2Deg*5.2f,-w.z*Mathf.Rad2Deg,rollLimit,gain);
+            pitch=Stick(rate*dir.y,-w.x*Mathf.Rad2Deg,pitchLimit,gain);
+            yaw=Stick(rate*dir.x,w.y*Mathf.Rad2Deg,yawLimit,gain);
         }
         public void Draw(){
             if(!tracking||Event.current.type!=EventType.Repaint)return;

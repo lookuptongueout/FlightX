@@ -3,8 +3,8 @@
 using N=System.Numerics;
 using UnityEngine;
 namespace DriftFlight.CarX {
-    internal sealed class FlightSession { public Body FlightBody=new();public bool Grounded=>false; }
-    internal sealed class Body { public Transform transform=new();public Vector3 angularVelocity=>new(); }
+    internal sealed class FlightSession { public Body FlightBody=new();public bool Grounded;public float Speed=300;public AircraftProfile Profile=FleetCatalog.All[0]; }
+    internal sealed class Body { public Transform transform=new();public Vector3 angularVelocity; }
     static class FlightHud { public static void Line(Vector2 a,Vector2 b,float w,Color color){} }
 }
 namespace UnityEngine {
@@ -12,6 +12,7 @@ namespace UnityEngine {
         public const float PI=MathF.PI,Rad2Deg=180/PI,Deg2Rad=PI/180;
         public static float Atan2(float y,float x)=>MathF.Atan2(y,x);
         public static float Max(float a,float b)=>Math.Max(a,b);
+        public static float Min(float a,float b)=>Math.Min(a,b);
         public static float Sin(float a)=>MathF.Sin(a);
         public static float Cos(float a)=>MathF.Cos(a);
         public static float Sign(float a)=>a>=0?1:-1;

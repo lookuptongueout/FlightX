@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.8
+
+- Fixed-wing mouse aim now banks toward the requested direction before pulling through a large turn. It uses the plane's own axes during steep dives, climbs and inverted flight.
+- Small corrections use more of the available rudder. The steering accounts for the current rotation rate to slow the nose as it reaches the circle.
+- Flight physics, aircraft limits, camera behavior, controller bindings, helicopter cyclic and the asset data are unchanged. Existing keybinds carry over.
+
 ## 1.8.7
 
 - Fly helicopters with mouse pitch and roll. W/S adjusts collective, A/D controls yaw, Q/E rolls and Shift/Space pitches forward or back. H toggles autohover, Ctrl brakes, Z toggles mouse cyclic and RMB zooms. Use LMB for guns, T for lock, X for missiles and C for flares. Your old bindings remain available under **Use 1.8.6 helicopter keyboard bindings**.

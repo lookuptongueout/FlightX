@@ -29,7 +29,7 @@ static class Release186 {
         check(Vector3.Angle(view*Vector3.forward,Vector3.right)<.15,"Camera follows circle with stationary aircraft");
         mouse.RecordView(view,75);mouse.Move(t,90/1.4f,0,1);
         float pitch=0,roll=0,yaw=0;mouse.Apply(flight,ref pitch,ref roll,ref yaw);
-        check(Vector3.Angle(mouse.Heading,Vector3.forward)>179&&yaw>.9&&roll>.9,"Turn toward a command directly behind");
+        check(Vector3.Angle(mouse.Heading,Vector3.forward)>179&&yaw>0&&yaw<.5&&roll>.9,"Bank into an astern command with limited yaw");
         mouse.Reset();mouse.RecordView(Quaternion.AngleAxis(90,Vector3.forward),75);
         mouse.Move(t,30/1.4f,0,1);
         check(mouse.Heading.y>.49f,"Mouse right follows banked screen right");
@@ -56,7 +56,7 @@ static class Release186 {
         }
         check(FlightTuning.MouseGain(1,42)<.74f&&FlightTuning.MouseGain(1,75)==1.4f,"Scale mouse gain for sight zoom");
         check(ReleaseRules.Parse("v1.8.10")>ReleaseRules.Current&&ReleaseRules.Parse("1.8.5")<ReleaseRules.Current,"Compare versions numerically");
-        check(ReleaseRules.Parse("v1.8.7-beta")==null&&ReleaseRules.Parse("http://other")==null&&ReleaseRules.Parse(null)==null,"Reject unknown release tags");
+        check(ReleaseRules.Parse("v1.8.8-beta")==null&&ReleaseRules.Parse("http://other")==null&&ReleaseRules.Parse(null)==null,"Reject unknown release tags");
         long now=DateTime.UtcNow.Ticks;
         check(!ReleaseRules.Due(now-1,now)&&ReleaseRules.Due(now-TimeSpan.TicksPerDay,now),"Daily check interval");
         var checker=new UpdateChecker();checker.Load();checker.Tick(true);
@@ -72,7 +72,7 @@ static class Release186 {
         req.responseCode=403;req.isDone=true;checker.Tick(false);checker.Draw();
         check(req.disposed&&Kino.UI.LastLabel.StartsWith("Could not check"),"Handle HTTP failure");
         Time.realtimeSinceStartup+=31;Kino.UI.Next="Check for updates";checker.Draw();req=UnityWebRequest.Last;
-        req.downloadHandler.text="{\"tag_name\":\"v1.8.7\"}";req.isDone=true;checker.Tick(false);checker.Draw();
+        req.downloadHandler.text="{\"tag_name\":\"v1.8.8\"}";req.isDone=true;checker.Tick(false);checker.Draw();
         check(Kino.UI.LastLabel=="Up to date","Latest version label");
         Kino.Prefs.Set("fx186.updates.daily",false);Kino.Prefs.Set("fx186.updates.time","0");
         checker=new UpdateChecker();checker.Load();checker.Tick(false);
