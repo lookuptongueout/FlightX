@@ -2,7 +2,7 @@ using UnityEngine;
 namespace DriftFlight.CarX {
     // Original, unobtrusive vector flight display. Distances and rates are game units.
     internal static class FlightHud {
-        static void Line(Vector2 a,Vector2 b,float width,Color color){
+        internal static void Line(Vector2 a,Vector2 b,float width,Color color){
             var old=GUI.matrix;var oldColor=GUI.color;var d=b-a;
             GUI.color=color;GUIUtility.RotateAroundPivot(Mathf.Atan2(d.y,d.x)*Mathf.Rad2Deg,a);
             GUI.DrawTexture(new Rect(a.x,a.y-width*.5f,d.magnitude,width),Texture2D.whiteTexture);
@@ -76,7 +76,7 @@ namespace DriftFlight.CarX {
                 Line(center+new Vector2(-15*scale,0),center+new Vector2(-4*scale,0),2,c);Line(center+new Vector2(4*scale,0),center+new Vector2(15*scale,0),2,c);
                 Line(center+new Vector2(0,-13*scale),center+new Vector2(0,-4*scale),2,c);
             }
-            GUI.Label(new Rect(center.x-125*scale,center.y+135*scale,250*scale,30*scale),f.Engine.Ready?(f.Burner?"AB": "THR "+(f.Engine.Throttle*100f).ToString("0")+"%")+"   "+(f.GearDown?"GEAR DN":"GEAR UP"):"ENGINE "+f.Engine.Mode.ToString().ToUpperInvariant(),style);
+            GUI.Label(new Rect(center.x-125*scale,center.y+135*scale,250*scale,30*scale),f.Engine.Ready?(f.Burner?"AB": (f.Profile.Hover?"COL ":"THR ")+(f.Lever*100f).ToString("0")+"%")+"   "+(f.GearDown?"GEAR DN":"GEAR UP"):"ENGINE "+f.Engine.Mode.ToString().ToUpperInvariant(),style);
         }
     }
 }

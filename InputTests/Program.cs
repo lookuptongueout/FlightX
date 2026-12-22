@@ -43,6 +43,31 @@ Kino.Input.current[(int)KeyCode.G].Keys=new[]{KeyCode.LeftShift,KeyCode.G};
 Check(keys.Name(KeyCode.G)=="T","Guide displays active FlightX override");
 Kino.Input.current[(int)KeyCode.I].Keys=Array.Empty<KeyCode>();
 Check(keys.Name(KeyCode.I)=="Unbound","Cleared Kino binding reflected immediately");
+var xbox=new Device{name="Xbox Controller"};
+pad.TestDevice(xbox);pad.SelectLayout(1);
+Check(pad.Button(8)=="RS click"&&pad.Button(12)=="LB"&&pad.Button(9)=="D-pad Left","Plane engine, flares, target");
+xbox.axis[0]=1;xbox.axis[1]=1;xbox.axis[3]=1;xbox.axis[5]=1;
+pad.Poll(true);Check(pad.Roll>.95&&pad.Pitch<-.95&&pad.Throttle>.95&&pad.Gun&&!pad.Zoom,"Plane LS flight, RS throttle, RT cannon");
+Array.Clear(xbox.axis);pad.SelectLayout(2);
+Check(pad.Button(8)=="D-pad Right"&&pad.Button(14)=="RS click"&&pad.Button(3)=="D-pad Down","Independent helicopter engine, zoom, hover");
+xbox.axis[0]=1;xbox.axis[1]=1;xbox.axis[3]=1;xbox.axis[4]=1;
+pad.Poll(true);Check(pad.Yaw>.95&&pad.Pitch<-.95&&pad.Throttle>.95&&pad.FlareHeld&&!pad.Fire,"Helicopter pedals, cyclic, collective and left trigger");
+Array.Clear(xbox.axis);xbox.button[9]=true;pad.Poll(true);Check(!pad.Take(9),"Lock deferred until LS release");
+xbox.button[0]=true;pad.Poll(true);Check(pad.FindPressed&&!pad.Brake&&!pad.Take(9),"LS plus A selects without braking");
+xbox.button[0]=false;pad.Poll(true);xbox.button[9]=false;pad.Poll(true);Check(!pad.Take(9),"Find consumes LS");
+xbox.button[9]=true;pad.Poll(true);xbox.button[9]=false;pad.Poll(true);Check(pad.Take(9)&&!pad.Take(9),"Solo LS toggles lock once");
+xbox.button[4]=xbox.button[5]=true;pad.Poll(true);Check(pad.ModePressed&&!pad.Freelook,"LB plus RB changes mode once");
+pad.Poll(true);Check(!pad.ModePressed,"Holding both bumpers does not repeat");
+pad.SelectLayout(3);Check(pad.Button(5)=="Y"&&pad.Button(10)=="LB","Saucer warp and beam");
+pad.TestDevice(ps);pad.SelectLayout(2);
+Check(pad.Button(14)=="R3"&&pad.Button(9)=="L3"&&pad.Button(8)=="D-pad Right"&&pad.AxisName(4)=="R2","DualSense matches helicopter positions");
+pad.SelectLayout(0);Check(pad.Button(2)=="Touchpad","Custom classic layout retained");
+keys.Bind(KeyCode.UpArrow,()=>{},"Pitch down",ActionType.Hold);
+keys.Bind(KeyCode.J,()=>{},"Fire",ActionType.Hold);
+keys.Bind(KeyCode.W,()=>{},"Power",ActionType.Hold);
+keys.SelectLayout(1);Check(keys.Name(KeyCode.J)=="LMB"&&keys.Name(KeyCode.UpArrow)=="W"&&keys.Name(KeyCode.W)=="Shift","Mouse aim defaults");
+keys.SelectLayout(2);Check(keys.Name(KeyCode.J)=="J"&&keys.Name(KeyCode.W)=="W","Independent keyboard defaults");
+keys.SelectLayout(0);Check(keys.Name(KeyCode.G)=="T","Custom legacy keyboard retained");
 class Device{
  public string name;
  public float[] axis=new float[6];public bool[] button=new bool[18];
@@ -61,7 +86,7 @@ namespace DriftFlight.CarX {
  }
 }
 namespace UnityEngine {
- public enum KeyCode {None,G,T,I,Escape,F9,LeftControl,LeftShift,Mouse0}
+ public enum KeyCode {None,G,T,I,Escape,F9,LeftControl,LeftShift,UpArrow,DownArrow,LeftArrow,RightArrow,W,S,A,D,H,J,K,L,X,Space,LeftAlt,Z,C,Mouse0,Mouse1}
  public static class Mathf {public static float Abs(float v)=>Math.Abs(v);public static float Clamp(float v,float a,float b)=>Math.Clamp(v,a,b);public static float Clamp01(float v)=>Math.Clamp(v,0,1);}
  public static class Time{public static float unscaledTime=1;public static int frameCount;}
  public static class Input{public static KeyCode key;public static bool anyKeyDown=>key!=KeyCode.None;public static bool GetKeyDown(KeyCode k)=>key==k;public static bool GetKey(KeyCode k)=>key==k;}

@@ -3,12 +3,39 @@ namespace DriftFlight
 {
     public static class FlightTuning
     {
-        // Specific force at the centre of mass along the aircraft normal.
-        // Remove gravity before normalization so steady level flight reads +1 G.
-        // Cyclic commands body rates. Neutral stops rotation without resetting attitude.
+        // Cyclic authority builds with translational speed. These are game rates.
         public static float Cyclic(bool ufo,bool roll,float axis,float agility,float speedKph){
-            float rate=ufo?(roll?224:168):(roll?119:82)*agility;
-            return axis*rate*(ufo?1:1-.22f*Math.Min(1,Math.Abs(speedKph)/260f));
+            float speed=Math.Min(1,Math.Abs(speedKph)/165);
+            float rate=ufo?(roll?94:78):(roll?73:52)*(.56f+.44f*agility)*(.82f+.28f*speed);
+            return axis*rate;
+        }
+        public static float CollectiveStep(float value,float input,float dt)=>
+            Math.Min(1,Math.Max(0,value+input*.54f*dt));
+        public static float LiftRatio(bool ufo,float collective,float thrust,float forward){
+            float speed=Math.Min(1,Math.Max(0,forward)/22);
+            float above=Math.Max(0,collective-.60f)/.40f;
+            float staticLift=collective<=.60f?collective/.60f:1+above*(ufo?.86f:.38f*thrust);
+            return staticLift*(1+(ufo?0:.072f)*speed);
+        }
+        public static float RotorDrag(bool ufo,float speed,float limit)=>
+            (ufo?.047f:.023f)+(ufo?7f:9f)*speed/(limit*limit);
+        public static float FighterRate(float speed,float sensitivity)=>
+            Math.Min(82f*RateGain(sensitivity),57.29578f*83f/Math.Max(1,speed/3.6f));
+        public static float SightBlend(float dt)=>1-(float)Math.Exp(-Math.Max(0,dt)*34);
+        // Match sparse boundary curtains by the shipped tile suffix and mesh bounds.
+        public static bool MapCurtain(string name,float height,int vertices){
+            if(name==null||vertices<3||vertices>160||height<35||!name.StartsWith("tile",StringComparison.OrdinalIgnoreCase))return false;
+            int i=4;
+            while(i<name.Length&&char.IsDigit(name[i]))i++;
+            if(i==4)return false;
+            switch(name.Substring(i).ToLowerInvariant()){
+                case "_col_glass_wall":case "_la_glasswall_col":case "_ebisu_glass_col":return true;
+                case "_out_wall_col":return vertices<=40&&Math.Abs(height-84)<2;
+                case "_barrer_col":return vertices<=32&&Math.Abs(height-62.1f)<1;
+                case "_nring_col_wall":return vertices<=32&&Math.Abs(height-151.5f)<1;
+                case "_col_wall":return vertices<=40&&Math.Abs(height-40.9f)<1;
+                default:return false;
+            }
         }
         public static bool BarrierName(string name){
             var s=(name??"").Replace("_","").Replace("-","").Replace(" ","").ToLowerInvariant();

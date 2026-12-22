@@ -1,6 +1,6 @@
-# Building FlightX 1.8.4
+# Building FlightX 1.8.5
 
-This repository contains the source snapshot. The working tree combines the 1.7.1 developer source, the 1.7.2 patch and the 1.7.3 Source_Patch files, followed by 1.8.4 edits. The earlier downloads are left intact. The supplied converted assets are sufficient to build. Model conversion may require the original upstream files and Python dependencies.
+This repository contains the source snapshot. The working tree combines the 1.7.1 developer source, the 1.7.2 patch and the 1.7.3 Source_Patch files, followed by 1.8.5 edits. The earlier downloads are left intact. The supplied converted assets are sufficient to build. Model conversion may require the original upstream files and Python dependencies.
 
 ## Compile and test
 
@@ -20,7 +20,7 @@ The engine tests resolve the manifest, geometry and sidecar relative to the DLL 
 
 ## Package
 
-Use a fresh staging directory. Copy the Release DLL there as FlightX.CarX.v1.8.4.dll. Run the official local maykr.exe with the DLL path, -c pointing to the existing FlightX_maykr.kmc, -o pointing to the destination folder and -np. Maykr handles validation. Pair the resulting KSM with FlightX.v1.8.4.assets. Keep private KMC files separate. The exact submitted DLL remains in the maintainer's local build evidence.
+Use a fresh staging directory. Copy the Release DLL there as FlightX.CarX.v1.8.5.dll. Run the official local maykr.exe with the DLL path, -c pointing to the existing FlightX_maykr.kmc, -o pointing to the destination folder and -np. Maykr handles validation. Pair the resulting KSM with FlightX.v1.8.5.assets. Keep private KMC files separate. The exact submitted DLL remains in the maintainer's local build evidence.
 
 ## Source map
 
@@ -32,7 +32,7 @@ Use a fresh staging directory. Copy the Release DLL there as FlightX.CarX.v1.8.4
 
 ## Rebuilding the data file
 
-Download the matching KSM and asset pack from [GitHub Releases](https://github.com/lookuptongueout/FlightX/releases/tag/v1.8.4). Extract FlightX.v1.8.4.assets into the project root before running the offline tests. To regenerate it from the supplied sources, use Python 3 with NumPy. Run Tools/pack_resources.py and Tools/make_asset_pack.py from the project root in that order. The prebuilt geometry in Source/Assets is sufficient. To edit the 1.8.2 art, use Blender 5.3 in background mode before packing.
+Download the matching KSM and asset pack from [GitHub Releases](https://github.com/lookuptongueout/FlightX/releases/tag/v1.8.5). Extract FlightX.v1.8.5.assets into the project root before running the offline tests. To regenerate it from the supplied sources, use Python 3 with NumPy. Run Tools/pack_resources.py and Tools/make_asset_pack.py from the project root in that order. The prebuilt geometry in Source/Assets is sufficient. To edit the 1.8.2 art, use Blender 5.3 in background mode before packing.
 
 ```text
 blender -b --factory-startup -P Tools/airframes182.py -- deck rotor preview
@@ -47,6 +47,6 @@ Previews contains offline samples. Tools/Preview is for legacy 1.8.1 renders. It
 
 
 
-## Additional 1.8.4 resources
+## Additional 1.8.5 resources
 
 The checked-in interior files already contain the converted F-15C and An-12BK decks. To regenerate them from the included source trees, run `blender -b --factory-startup --python-exit-code 1 -P Tools/interiors184.py` from the repository root with Blender 5.3. Run `python Tools/alerts184.py` after any older sound generators. Then repack and rebuild as above. The legacy deck generator does not replace these two textured interior records.

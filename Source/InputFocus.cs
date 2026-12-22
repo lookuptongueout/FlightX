@@ -33,8 +33,9 @@ namespace DriftFlight.CarX {
         public static void Mouse(out float x,out float y,out float zoom,out bool looking){
             x=y=zoom=0;looking=false;
             try{
-                if(mouse?.Invoke(null,new object[]{1}) is bool held&&held){
-                    looking=true;x=(float)axis.Invoke(null,new object[]{"Mouse X"});y=(float)axis.Invoke(null,new object[]{"Mouse Y"});
+                looking=mouse?.Invoke(null,new object[]{1}) is bool held&&held;
+                if(axis!=null){
+                    x=(float)axis.Invoke(null,new object[]{"Mouse X"});y=(float)axis.Invoke(null,new object[]{"Mouse Y"});
                 }
                 if(axis!=null)zoom=(float)axis.Invoke(null,new object[]{"Mouse ScrollWheel"});
             }catch{}

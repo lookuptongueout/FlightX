@@ -6,7 +6,16 @@ using UnityEngine;
 namespace DriftFlight.CarX {
     internal sealed partial class PadInput {
         bool sony,xbox;
-        string Prefix=>sony?"fx18.ps.":"v08_";
+        public int Layout{get;private set;}
+        public void SelectLayout(int layout){
+            if(Layout==layout)return;
+            Cancel();feedback="";Layout=layout;
+            Array.Clear(values,0,values.Length);Array.Clear(pressed,0,pressed.Length);
+            Array.Clear(held,0,held.Length);
+            combo=modeHeld=solo=false;
+            if(device!=null)Profile();
+        }
+        string Prefix=>Layout!=0?"fx185."+Layout+(sony?".ps.":".pad."):sony?"fx18.ps.":"v08_";
         // A controller can change its raw order between connection modes.
         // Restore by reported physical name before falling back to a numeric slot.
         void StoreSlot(bool axis,int action,int index){
@@ -73,6 +82,10 @@ namespace DriftFlight.CarX {
             }
             string[] analogNames={"Right Stick X|Right Stick Horizontal","Right Stick Y|Right Stick Vertical","Left Stick X|Left Stick Horizontal","Left Stick Y|Left Stick Vertical","R2|Right Trigger|RT","L2|Left Trigger|LT"};
             int[] standard={2,3,0,1,5,4};
+            if(Layout==1){
+                standard=new[]{0,1,2,3,5,4};
+                analogNames=new[]{analogNames[2],analogNames[3],analogNames[0],analogNames[1],analogNames[4],analogNames[5]};
+            }
             for(int i=0;i<axes.Length;i++){
                 int mapped=sony||xbox?Find(sticks,analogNames[i],standard[i]):standard[i];
                 axes[i]=reset?mapped:LoadSlot(true,i,mapped);
@@ -80,9 +93,18 @@ namespace DriftFlight.CarX {
             int[] raw={0,1,2,3,5,-1,12,13,10,14,9,4,11,6,-1,-1};
             // Shared positional defaults. Resolve the current controller's actual Rewired order.
             string[] desired={"Cross|A|X","Circle|B","Square|X","Triangle|Y","R1|RB|Right Bumper|Right Shoulder","","D-pad Right","D-pad Down","R3|RS click|Right Stick|Right Stick Press|Right Stick Click","D-pad Left|Hat Left|POV Left","L3|LS click|Left Stick|Left Stick Press|Left Stick Click","L1|LB|Left Bumper|Left Shoulder","D-pad Up","Create|Share|Create Share|View|Back","","Options|Menu|Start"};
-            bool migrate=sony&&!Kino.Prefs.Get("fx181.ps.layout",false);
+            if(Layout==1){
+                desired[5]=desired[12];desired[12]=desired[11];desired[11]="";
+                raw[5]=11;raw[12]=4;
+            }else if(Layout>=2){
+                desired[14]=desired[8];desired[8]=desired[6];desired[6]=desired[9];
+                desired[9]=desired[10];desired[10]=desired[11];desired[11]=desired[12];
+                desired[5]=desired[3];desired[3]=desired[7];desired[7]=desired[12]="";
+                raw=new[]{0,1,2,13,5,3,14,-1,12,9,4,11,-1,6,10,7};
+            }
+            bool migrate=Layout==0&&sony&&!Kino.Prefs.Get("fx181.ps.layout",false);
             for(int i=0;i<buttons.Length;i++){
-                int def=sony||xbox?Find(labels,desired[i],sony?-1:raw[i]):raw[i];
+                int def=Layout>0&&desired[i]==""?-1:sony||xbox?Find(labels,desired[i],sony?-1:raw[i]):raw[i];
                 int prior=reset?def:LoadSlot(false,i,def);
                 if(migrate&&!reset){
                     int old=i==6?Find(labels,"D-pad Up",-1):i==12?Find(labels,"D-pad Right",-1):i==8?Find(labels,desired[10],-1):i==10?Find(labels,desired[8],-1):-2;
@@ -90,9 +112,21 @@ namespace DriftFlight.CarX {
                 }
                 buttons[i]=prior;
             }
-            if(reset||migrate){Save();if(sony)Kino.Prefs.Set("fx181.ps.layout",true);}
+            if(reset||migrate){Save();if(Layout==0&&sony)Kino.Prefs.Set("fx181.ps.layout",true);}
         }
         public void Cancel(){record=-1;ready=false;}
+        string ActionName(bool axis,int i){
+            if(Layout==0)return (axis?axisNames:buttonNames)[i];
+            if(axis)return i==0?"Roll":i==1?"Pitch":i==2?"Yaw":i==3?(Layout==1?"Throttle":"Collective"):i==4?"Fire":Layout==1?"Sight zoom":"Flares";
+            if(Layout==1&&i==5||Layout>=2&&i==11)return "Lights";
+            if(Layout>=2){
+                if(i==3)return "Autohover";
+                if(i==5)return Layout==3?"Warp":"Swap weapon";
+                if(i==10)return Layout==3?"Beam":"Firing mode (+ freelook)";
+                if(i==14)return "Sight zoom";
+            }
+            return buttonNames[i];
+        }
         void Record(){
             if(record<0)return;
             if(Input.GetKeyDown(KeyCode.Escape)){Cancel();return;}
@@ -105,7 +139,7 @@ namespace DriftFlight.CarX {
             var slots=axisMode?axes:buttons;
             int other=Array.IndexOf(slots,candidate);
             if(other>=0&&other!=record&&!(axisMode&&other>=4&&record>=4)){
-                feedback="Already used by "+(axisMode?axisNames:buttonNames)[other]+". Clear that binding first.";
+                feedback="Already used by "+ActionName(axisMode,other)+". Clear that binding first.";
                 ready=false;return;
             }
             slots[record]=candidate;Save();feedback="Saved "+Display(candidate,axisMode);Cancel();
@@ -113,17 +147,17 @@ namespace DriftFlight.CarX {
         void DrawBindings(FlightKeys keys){
             if(Kino.UI.Button("Restore matching controller defaults")){Cancel();Profile(true);feedback="Controller defaults restored";}
             if(record>=0){
-                Kino.UI.Label((axisMode?axisNames:buttonNames)[record]+" — "+(axisMode?"Move a stick or trigger":"Press a button")+" · Esc to cancel");
+                Kino.UI.Label(ActionName(axisMode,record)+" — "+(axisMode?"Move a stick or trigger":"Press a button")+" · Esc to cancel");
                 if(Kino.UI.Button("Clear this binding")){(axisMode?axes:buttons)[record]=-1;Save();Cancel();}
                 if(Kino.UI.Button("Cancel"))Cancel();
             }
             if(feedback.Length>0)Kino.UI.Label(feedback);
             void Row(bool axis,int i){
-                string label=(axis?axisNames:buttonNames)[i]+"   ["+(axis?AxisName(i):Button(i))+"]   Rebind";
+                string label=ActionName(axis,i)+"   ["+(axis?AxisName(i):Button(i))+"]   Rebind";
                 if(Kino.UI.Button(label)){keys.Cancel();record=i;axisMode=axis;ready=false;feedback="";}
             }
-            for(int i=0;i<axes.Length;i++)Row(true,i);
-            for(int i=0;i<buttons.Length;i++)if(i!=5&&i!=14)Row(false,i);
+            for(int i=0;i<axes.Length;i++)if(Layout!=3||i<4)Row(true,i);
+            for(int i=0;i<buttons.Length;i++)if(Layout==0?i!=5&&i!=14:Layout==1?i!=11&&i!=14:i!=7&&i!=12)Row(false,i);
         }
     }
 }

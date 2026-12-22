@@ -283,9 +283,9 @@
     "resource": "DriftFlight.Audio.flare.wav.gz",
     "kind": "gzip",
     "original": "Assets\\Audio\\flare.wav",
-    "raw_sha256": "cfc88eb0cf27111eadf65c46f26af480cca63d3608dfc41aefb364dea82bc1b6",
+    "raw_sha256": "5a0ed461af367eb43e966a117ecf52d243ca981056d106917b68813b027ec33b",
     "original_bytes": 56492,
-    "packed_bytes": 53647
+    "packed_bytes": 50207
   },
   {
     "resource": "DriftFlight.Audio.gun.wav.gz",

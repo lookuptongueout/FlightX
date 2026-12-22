@@ -14,7 +14,43 @@ namespace DriftFlight.CarX {
         readonly List<Binding> entries=new List<Binding>();
         Binding recording;
         string note="";
-        int frame;
+        int frame,layout;
+        string Prefix=>layout==0?"fx18.key.":"fx185.key."+layout+".";
+        KeyCode Default(KeyCode original){
+            if(layout==1)switch(original){
+                case KeyCode.UpArrow:return KeyCode.W;
+                case KeyCode.DownArrow:return KeyCode.S;
+                case KeyCode.LeftArrow:return KeyCode.A;
+                case KeyCode.RightArrow:return KeyCode.D;
+                case KeyCode.W:return KeyCode.LeftShift;
+                case KeyCode.S:return KeyCode.LeftControl;
+                case KeyCode.LeftShift:return KeyCode.H;
+                case KeyCode.J:return KeyCode.Mouse0;
+                case KeyCode.K:return KeyCode.X;
+                case KeyCode.L:return KeyCode.Space;
+                case KeyCode.Space:return KeyCode.LeftAlt;
+            }
+            return original;
+        }
+        string Caption(Binding b){
+            if(layout>=2){
+                if(b.Original==KeyCode.W)return "Collective up";
+                if(b.Original==KeyCode.S)return "Collective down";
+                if(b.Original==KeyCode.LeftShift)return layout==3?"Warp":"Autohover";
+            }
+            return b.Label;
+        }
+        bool Visible(Binding b)=>b.Original==KeyCode.Z?layout==1:b.Original==KeyCode.C?layout!=0:
+            b.Original!=KeyCode.Mouse1||layout!=0;
+        public void SelectLayout(int next){
+            if(next==layout)return;
+            Cancel();layout=next;note="";
+            foreach(var b in entries)b.Key=(KeyCode)Kino.Prefs.Get(Prefix+b.Original,(int)Default(b.Original));
+        }
+        public bool Held(KeyCode original){
+            var binding=entries.Find(b=>b.Original==original);
+            return binding!=null&&Input.GetKey(binding.Key);
+        }
         static readonly KeyCode[] codes=(KeyCode[])Enum.GetValues(typeof(KeyCode));
         public bool Recording=>recording!=null;
         public void Cancel(){recording=null;}
@@ -22,10 +58,11 @@ namespace DriftFlight.CarX {
             var entry=new Binding{Original=key,Key=key,Action=action,Label=label.Replace("FlightX: ",""),Hold=type==ActionType.Hold};
             try{entry.Key=(KeyCode)Kino.Prefs.Get("fx18.key."+key,(int)key);}catch{}
             entries.Add(entry);
+            if(key==KeyCode.Mouse1||key==KeyCode.C||key==KeyCode.Z)return;
             // Keep Kino's original bindings live until specifically overridden.
-            entry.Id=Kino.Input.Bind(key,()=>{if(entry.Key==key&&!Recording)action();},label,type);
+            entry.Id=Kino.Input.Bind(key,()=>{if(layout==0&&Visible(entry)&&entry.Key==key&&!Recording)action();},label,type);
         }
-        static string Label(KeyCode key)=>key==KeyCode.LeftShift?"Shift":key.ToString().Replace("Arrow","").Replace("Alpha","");
+        static string Label(KeyCode key)=>key==KeyCode.Mouse0?"LMB":key==KeyCode.Mouse1?"RMB":key==KeyCode.LeftControl?"Ctrl":key==KeyCode.LeftAlt?"Alt":key==KeyCode.LeftShift?"Shift":key.ToString().Replace("Arrow","").Replace("Alpha","");
         public static string LiveName(int id,string fallback){
             try{
                 var bind=Kino.Input.GetBind(id);
@@ -37,7 +74,7 @@ namespace DriftFlight.CarX {
         public string Name(KeyCode original){
             var entry=entries.Find(b=>b.Original==original);
             var key=entry==null?original:entry.Key;
-            return entry!=null&&entry.Key==original?LiveName(entry.Id,Label(key)):Label(key);
+            return layout==0&&entry!=null&&entry.Key==original?LiveName(entry.Id,Label(key)):Label(key);
         }
         public void Tick(bool allowed){
             if(!Kino.UI.IsVisible)Cancel();
@@ -45,27 +82,27 @@ namespace DriftFlight.CarX {
                 if(Input.GetKeyDown(KeyCode.Escape)){Cancel();return;}
                 if(!Input.anyKeyDown)return;
                 foreach(var key in codes){
-                    if(key==KeyCode.None||key>=KeyCode.Mouse0||!Input.GetKeyDown(key))continue;
-                    if(key==KeyCode.F9||key==KeyCode.LeftControl){note="Ctrl+F9 is reserved for flight mode";return;}
-                    var conflict=entries.Find(b=>b!=recording&&Name(b.Original)==Label(key));
+                    if(key==KeyCode.None||key>KeyCode.Mouse1||!Input.GetKeyDown(key))continue;
+                    if(key==KeyCode.F9||layout==0&&key==KeyCode.LeftControl){note="Ctrl+F9 is reserved for flight mode";return;}
+                    var conflict=entries.Find(b=>Visible(b)&&b!=recording&&Name(b.Original)==Label(key));
                     if(conflict!=null){note="Already used by "+conflict.Label+". Choose another key.";return;}
-                    try{Kino.Prefs.Set("fx18.key."+recording.Original,(int)key);recording.Key=key;note=recording.Label+" saved";}
+                    try{Kino.Prefs.Set(Prefix+recording.Original,(int)key);recording.Key=key;note=recording.Label+" saved";}
                     catch{note="Could not save key";}
                     Cancel();return;
                 }
             }
             if(!allowed||Recording)return;
-            foreach(var b in entries)if(b.Key!=b.Original&&(b.Hold?Input.GetKey(b.Key):Input.GetKeyDown(b.Key)))b.Action();
+            foreach(var b in entries)if(Visible(b)&&(layout!=0||b.Key!=b.Original)&&(b.Hold?Input.GetKey(b.Key):Input.GetKeyDown(b.Key)))b.Action();
         }
         public void Draw(PadInput pad){
-            Kino.UI.Label("Keyboard  •  FlightX rebinds take priority over Kino defaults");
+            Kino.UI.Label(layout==0?"Keyboard  •  FlightX rebinds take priority over Kino defaults":"Keyboard and mouse");
             if(Recording)Kino.UI.Label(recording.Label+" — Press a key · Esc to cancel");
             if(note.Length>0)Kino.UI.Label(note);
-            foreach(var b in entries)if(Kino.UI.Button(b.Label+"   ["+Name(b.Original)+"]   Rebind")){
+            foreach(var b in entries)if(Visible(b)&&Kino.UI.Button(Caption(b)+"   ["+Name(b.Original)+"]   Rebind")){
                 pad.Cancel();recording=b;note="";frame=Time.frameCount;
             }
             if(Kino.UI.Button("Restore keyboard defaults")){
-                Cancel();foreach(var b in entries){b.Key=b.Original;Kino.Prefs.Set("fx18.key."+b.Original,(int)b.Key);}note="Keyboard defaults restored";
+                Cancel();foreach(var b in entries){b.Key=Default(b.Original);Kino.Prefs.Set(Prefix+b.Original,(int)b.Key);}note="Keyboard defaults restored";
             }
         }
     }

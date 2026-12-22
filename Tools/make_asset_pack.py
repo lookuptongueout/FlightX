@@ -6,7 +6,7 @@ from pathlib import Path
 root=Path(__file__).resolve().parent.parent
 source=root/'Source'
 manifest=json.loads((root/'PackedResources.json').read_text())
-filename='FlightX.v1.8.4.assets'
+filename='FlightX.v1.8.5.assets'
 records=[]
 for entry in manifest:
     name=entry['resource']

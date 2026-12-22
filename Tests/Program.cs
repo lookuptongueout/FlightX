@@ -274,6 +274,7 @@ if(args.Length==2&&args[0]=="--packed"){
     DriftFlight.CarX.PackedAsset.Sidecar=pack;
     Release182.Run(asm,Require);
     Release184.Run(asm,Require);
+    Release185.Run(Require);
     var military=new DriftFlight.CarX.PilotData(DriftFlight.CarX.PackedAsset.Open(asm,"DriftFlight.Pilot.bin"));
     Require(military.Parts.Count==25&&military.Fabric.All(t=>t.Length==512*512*3),"Decoded articulated pilot and flight-suit textures");
     foreach(bool period in new[]{true,false}){

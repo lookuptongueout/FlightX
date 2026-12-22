@@ -1,4 +1,16 @@
-# 1.8.4 verification
+# 1.8.5 verification
+
+The vertical model at full collective and a fixed 165 km/h predicts 59–85 m lost in a roll and 101–141 m in a flip. It integrates one axis at the commanded rate. The fighter test checks a commanded 8.5–8.9 G turn at 320 km/h before stall, drag and control response. Neither test measures live telemetry.
+
+1. Test all five helicopters from hover and forward flight. Record entry speed, altitude, time through inversion and recovery height. Check trim at about 60% collective. Test release and cyclic override of autohover.
+2. Try low and high collective in the saucer. Check drift, pitch and roll, then carry a passenger through warp and recovery.
+3. Change between plane, helicopter, saucer and classic layouts. Rebind a key and axis in each, restart and check the guide. Try both physical controllers. Check that opening chat or the menu ends mouse steering and any burst.
+4. Compare the heading cross with the amber impact marker during a hard turn. Check zoom while changing views. Fly through the high perimeter collision meshes on Los Angeles, Red Ring, Ebisu and Silverstone, then check solid scenery. Inspect the static collision log for unidentified objects.
+5. Record a full-stick turn with each fighter at 320 km/h. Check actual G, speed loss and radius.
+
+Control references include [War Thunder keyboard layouts](https://forum.warthunder.com/t/what-is-a-good-keybind-for-air-ab-rb/217346), [Xbox layouts](https://www.reddit.com/r/Warthunder/comments/xsjc4d), Bohemia’s [manual collective notes](https://reforger.armaplatform.com/news/experimental-august-26-2025) and [assisted collective notes](https://reforger.armaplatform.com/news/experimental-october-22-2025). The presets combine community suggestions with FlightX-specific controls. No usage census was available.
+
+## Regression coverage
 
 The offline geometry suite evaluates both wing cut planes on all 22 fixed-wing hulls, checks the two sourced cockpit records, reads texture headers, tests the central sightline vertex envelope and verifies control groups. The simulated flight checks exercise cyclic rate reversal, missile passes from three headings and delayed warp tracking. They do not launch Unity.
 

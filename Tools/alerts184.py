@@ -16,9 +16,9 @@ for name,duration in [('warning',.49),('flare',.64)]:
         else:
             n=rng.uniform(-1,1);low=.91*low+.09*n
             pop=math.sin(math.tau*(87*t+8*(1-math.exp(-35*t))))
-            value=min(1,t/.002)*((pop+1.2*n)*math.exp(-23*t)+(.30*n+3*low)*math.exp(-5*t))
+            value=min(1,t/.018)*((.72*pop+low)*math.exp(-19*t)+2.4*low*math.exp(-6*t))
         samples.append(math.tanh(value*1.65)*min(1,(duration-t)/.035))
-    gain=30200/max(map(abs,samples))
+    gain=(30200 if name=="warning" else 21500)/max(map(abs,samples))
     with wave.open(str(Path('Source/Assets/Audio')/(name+'.wav')),'wb') as w:
         w.setparams((1,2,rate,0,'NONE','NONE'))
         w.writeframes(struct.pack('<%dh'%len(samples),*(round(v*gain) for v in samples)))

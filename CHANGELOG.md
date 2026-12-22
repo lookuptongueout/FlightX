@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.8.5
+
+- Fly planes with mouse steering, manual keyboard overrides and smooth sight zoom. Use Z to switch steering on or off. The classic plane preset keeps earlier bindings available.
+- Planes, helicopters and the saucer save independent bindings. Use LS for collective and pedals, RS for cyclic and D-pad Down for autohover on rotorcraft. Armed helicopters have a weapon selector and four firing modes.
+- Helicopters use governed RPM, a persistent collective lever, reduced cyclic rates and lift along the mast. Rolls and flips lose height. The saucer has lighter gravity and partial stabilization. Warp and tractor controls remain available.
+- Fighters have more turn authority at speed. The amber impact sight updates with the aircraft between ballistic checks. Flare discharge is softer.
+- The barrier filter recognizes seven additional families of unrendered map boundary meshes. Terrain and ordinary walls remain solid. Unknown barriers may remain.
+
 ## 1.8.4
 
 - Show in garage starts off. Show flight panel hides the upper-left readout independently of the HUD and sights. The guide reads live keyboard bindings.

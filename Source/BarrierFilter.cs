@@ -5,12 +5,18 @@ namespace DriftFlight.CarX {
     // Only explicitly identified, unrendered static boundary colliders qualify.
     // Do not assume a separate collision mesh, inactive LOD or terrain is invisible.
     internal sealed class BarrierFilter {
-        readonly Collider[] nearby=new Collider[128];
+        Collider[] nearby=new Collider[256];
         readonly List<Collider> ignored=new List<Collider>();
         Collider[] hull;
         float radius;
         public static bool Marked(Collider c){
             if(!c||c.isTrigger||c.attachedRigidbody||c.GetType().Name=="TerrainCollider")return false;
+            if(c is MeshCollider mc&&mc.sharedMesh){
+                var m=mc.sharedMesh;
+                if(m.vertexCount<=160&&m.bounds.size.y>=35&&FlightTuning.MapCurtain(m.name,m.bounds.size.y,m.vertexCount)&&
+                   FlightTuning.MapCurtain(c.name,m.bounds.size.y,m.vertexCount))
+                    return !c.GetComponentInChildren<Renderer>(true)&&!c.GetComponentInParent<Renderer>();
+            }
             if(!FlightTuning.BarrierName(c.name)&&!FlightTuning.BarrierName(LayerMask.LayerToName(c.gameObject.layer)))return false;
             return !c.GetComponentInChildren<Renderer>(true)&&!c.GetComponentInParent<Renderer>()&&
                    !c.GetComponentInChildren<LODGroup>(true)&&!c.GetComponentInParent<LODGroup>();
@@ -23,6 +29,10 @@ namespace DriftFlight.CarX {
             }
             var step=b.velocity*Time.fixedDeltaTime;
             int n=Physics.OverlapSphereNonAlloc(b.position+step*.5f,radius+step.magnitude*.5f+2,nearby,~0,QueryTriggerInteraction.Ignore);
+            if(n==nearby.Length){
+                var all=Physics.OverlapSphere(b.position+step*.5f,radius+step.magnitude*.5f+2,~0,QueryTriggerInteraction.Ignore);
+                n=all.Length;nearby=all;System.Array.Resize(ref nearby,n+64);
+            }
             for(int i=0;i<n;i++){
                 var c=nearby[i];nearby[i]=null;
                 if(!Marked(c))continue;

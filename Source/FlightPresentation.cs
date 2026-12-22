@@ -35,7 +35,8 @@ namespace DriftFlight.CarX
         float oldFov,oldNear,extraFov;
         Vector3 oldPosition,flightPosition;
         Quaternion oldRotation,flightRotation;
-        float flightFov,flightNear;
+        public bool SightZoom;
+        float flightFov,flightNear,sightBlend;
         public float SpeedFov=12;
         public void EndRender(){
             if(!camera)return;
@@ -252,6 +253,8 @@ namespace DriftFlight.CarX
                 c.fieldOfView=75f+extraFov;c.nearClipPlane=.15f;
             }
             flightPosition=c.transform.position;flightRotation=c.transform.rotation;
+            sightBlend=Mathf.Lerp(sightBlend,SightZoom?1:0,1-Mathf.Exp(-10*Time.unscaledDeltaTime));
+            c.fieldOfView*=Mathf.Lerp(1,.56f,sightBlend);
             flightFov=c.fieldOfView;flightNear=c.nearClipPlane;
         }
         Vector3 crew;float power;
@@ -261,14 +264,14 @@ namespace DriftFlight.CarX
             power=Mathf.Lerp(power,throttle,alpha);
             pitch=crew.x;roll=crew.y;yaw=crew.z;
         }
-        public void Update(EngineSpool e,float speed,bool burner,float pitch,float roll,float yaw,bool paused,bool vaporOn,float gear,bool airbrake)
+        public void Update(EngineSpool e,float speed,bool burner,float pitch,float roll,float yaw,bool paused,bool vaporOn,float gear,bool airbrake,float lever)
         {
             // Reapply snapshot-only donor states in case the normal car refreshes its visuals.
             if(Time.unscaledTime>=nextDonorScan){nextDonorScan=Time.unscaledTime+.33f;Attempt("Donor refresh",HideDonor);}
             foreach(var r in hidden.Keys)if(r){r.enabled=false;r.forceRenderingOff=true;}
             foreach(var b in muted.Keys)if(b)b.enabled=false;
             if(fmod!=null)try{fmod.Update(e.Rpm,speed,burner,paused,view==2,(int)e.Mode);}catch{fmod.Dispose();fmod=null;Status+=" | FMOD playback lost";}
-            if(!paused)SmoothCrew(ref pitch,ref roll,ref yaw,e.Throttle);
+            if(!paused)SmoothCrew(ref pitch,ref roll,ref yaw,lever);
             if(link.Controls!=null)link.Controls.Update(e,pitch,roll,yaw);
             if(pilot!=null&&crashHidden.Count==0)Attempt("Pilot pose",()=>pilot.Update(e,pitch,roll,yaw,power));
             if(cockpit!=null&&crashHidden.Count==0){

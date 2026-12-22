@@ -42,7 +42,7 @@ namespace DriftFlight.CarX
         }
         public void Crash(Vector3 pos){try{ClearShots();fx.Crash(pos);}catch(Exception e){Say("Crash effect: "+CarXBinding.Root(e));}}
         public void Detach(){
-            fx.Lock(false);flight=null;nativeTargets.Clear();nextNativeScan=0;selected=0;lockProgress=flareUntil=0;nextMissile=nextGun=nextFlare=0;RemoveDrone();ClearShots();sync.LocalFlaring=false;
+            StopVolley();preview=missile=false;mode=0;nextPrediction=0;lastView=null;fx.Lock(false);flight=null;nativeTargets.Clear();nextNativeScan=0;selected=0;lockProgress=flareUntil=0;nextMissile=nextGun=nextFlare=0;RemoveDrone();ClearShots();sync.LocalFlaring=false;
         }
         void ClearShots(){
             foreach(var b in bombs)Kill(b.Visual);bombs.Clear();releaseRemaining=0;
@@ -65,7 +65,7 @@ namespace DriftFlight.CarX
                 drone=assets.Create(droneOrigin,Quaternion.LookRotation(flat),true);
                 droneGear=new OriginalGearAsset();droneGear.Build(drone);droneGear.Update(0);
                 droneFx=new FlightPresentation(drone);droneFx.StartRemote();
-                selected=PracticeId;lockProgress=0;Say("Practice target spawned");
+                preview=false;selected=PracticeId;lockProgress=0;Say("Practice target spawned");
             }catch(Exception e){RemoveDrone();Say("Practice target: "+CarXBinding.Root(e));}
         }
         void RemoveDrone(){
@@ -105,10 +105,45 @@ namespace DriftFlight.CarX
                 foreach(var t in nativeTargets.Values)if(t.Body&&TryTarget(t.Id,out var updated))targets.Add(updated);
             }
         }
-        public void ToggleTarget(){
+        bool preview,missile,trigger;
+        int mode,queued;
+        public string Weapon=>missile?"Missile":"Gun";
+        public string Mode=>mode==0?"Single":mode==1?"Salvo":mode==2?"Full salvo":"Ripple";
+        public void StopVolley(){queued=0;trigger=false;}
+        public void HelicopterFire(bool fire,bool swap,bool cycle){
+            if(!Ready||!flight.Profile.Armed||!flight.Profile.Rotor){StopVolley();return;}
+            if(swap||cycle){
+                if(swap)missile=!missile;
+                if(cycle)mode=(mode+1)%4;
+                queued=0;trigger=fire;Say(Weapon+" • "+Mode);return;
+            }
+            if(fire&&!trigger)queued=mode==0?1:mode==1?2:mode==2?(missile?ammo.Missiles:12):4;
+            trigger=fire;
+            if(missile&&queued>0&&(selected==0||lockProgress<1)){
+                queued=0;Say("Wait for lock");return;
+            }
+            if(queued==0||Time.time<(missile?nextMissile:nextGun))return;
+            if(!CanFire()){queued=0;return;}
+            if(missile){
+                if(selected==0||lockProgress<1||!TryTarget(selected,out _)||ammo.Missiles==0){
+                    queued=0;Say(ammo.Missiles==0?"Out of missiles":"Wait for lock");return;
+                }
+                FireMissile();
+            }else{
+                if(ammo.Gun==0){Say("Out of gun ammunition");queued=0;return;}
+                Gun();
+            }
+            queued--;
+        }
+        public void ToggleTarget(bool findOnly=false){
             if(!Ready)return;if(flight.Profile.Bomber){flight.ToggleBay();return;}if(!flight.Profile.Armed)return;
             fx.Lock(false);lockProgress=0;
-            if(selected!=0){selected=0;Say("Target cleared");return;}
+            queued=0;
+            if(!findOnly&&selected!=0){
+                if(preview){preview=false;Say("Locking target");return;}
+                selected=0;Say("Target cleared");return;
+            }
+            preview=findOnly;selected=0;
             RefreshTargets();
             var b=flight.FlightBody;
             float best=460f*460f;
@@ -127,13 +162,14 @@ namespace DriftFlight.CarX
             roomKey=key;wasCombat=enabled;
             if(flight==null){sync.LocalFlaring=false;fx.Lock(false);return;}
             if(resetGeneration!=flight.ResetGeneration){
+                StopVolley();preview=false;selected=0;lastView=null;nextPrediction=0;
                 resetGeneration=flight.ResetGeneration;ammo.Rearm();bombAmmo=24;releaseRemaining=0;nextBomb=0;ClearShots();flareUntil=0;lockProgress=0;nextMissile=nextGun=nextFlare=0;Say("Aircraft reset / rearmed");
             }
             if(!Ready){selected=0;lockProgress=0;}
             if(Ready&&selected!=0&&TryTarget(selected,out var target)&&!flight.Paused){
                 var delta=target.Position-flight.FlightBody.position;
                 // Arcade lock: simply keep a selected visible game aircraft within the forward HUD region.
-                bool eligible=delta.magnitude<460f&&Vector3.Dot(flight.FlightBody.transform.forward,delta.normalized)>.30f;
+                bool eligible=!preview&&delta.magnitude<460f&&Vector3.Dot(flight.FlightBody.transform.forward,delta.normalized)>.30f;
                 float old=lockProgress;lockProgress=ArcadeRules.LockStep(lockProgress,dt,eligible);
                 if(old<1&&lockProgress>=1)Say("TARGET LOCKED");
             }else {lockProgress=0;if(!flight.Paused)selected=0;}
@@ -221,7 +257,7 @@ namespace DriftFlight.CarX
                         var d=(-dir*.7f+right*side*(.48f+UnityEngine.Random.Range(-.12f,.12f))-Vector3.up*(.4f+UnityEngine.Random.Range(-.12f,.12f))).normalized;
                         Add(kind,owner,0,pos+right*side*.7f,d,24f,2.25f);
                     }
-                    fx.Play(kind,pos,.94f);return;
+                    fx.Play(kind,pos,.48f);return;
                 }
                 Add(kind,owner,target,pos,dir,kind==CombatEvent.Missile?ArcadeRules.ChaseSpeed:GunSpeed,kind==CombatEvent.Missile?ArcadeRules.ChaseLife:GunLife);
                 fx.Play(kind,pos,kind==CombatEvent.Missile?.65f:.35f);
@@ -398,7 +434,8 @@ namespace DriftFlight.CarX
             s.Dir=v.normalized;s.Speed=v.magnitude;
         }
         readonly Shot prediction=new Shot{Kind=CombatEvent.Gun};
-        Vector3 impact;
+        Vector3 impact,localHit,smoothHit;
+        string lastView;
         float nextPrediction;
         void Predict(){
             var s=prediction;s.Speed=GunSpeed;s.Owner=sync.LocalId;s.Pos=SpawnPoint(CombatEvent.Gun);s.Dir=flight.FlightBody.transform.forward;
@@ -414,8 +451,18 @@ namespace DriftFlight.CarX
             if(flight==null||!Ready||!flight.Profile.Armed||Event.current.type!=EventType.Repaint)return;
             var camera=Camera.main;if(!camera)return;
             var axis=camera.transform.position+flight.FlightBody.transform.forward*1000;
-            if(Time.unscaledTime>=nextPrediction){Predict();nextPrediction=Time.unscaledTime+.033f;}
-            FlightHud.Sight(camera.WorldToScreenPoint(axis),camera.WorldToScreenPoint(impact));
+            var mount=flight.FlightBody.transform;
+            if(Time.unscaledTime>=nextPrediction){
+                Predict();localHit=mount.InverseTransformPoint(impact);nextPrediction=Time.unscaledTime+.02f;
+            }
+            var hit=camera.WorldToScreenPoint(mount.TransformPoint(localHit));
+            if(lastView!=flight.View||hit.z<=0||smoothHit.z<=0)smoothHit=hit;
+            else{
+                var error=smoothHit-hit;error.z=0;
+                smoothHit=hit+Vector3.ClampMagnitude(error,Screen.height*.009f)*(1-FlightTuning.SightBlend(Time.unscaledDeltaTime));
+            }
+            lastView=flight.View;
+            FlightHud.Sight(camera.WorldToScreenPoint(axis),smoothHit);
             if(selected==0||!TryTarget(selected,out var target))return;
             var screen=camera.WorldToScreenPoint(target.Position);
             if(screen.z<=0||screen.x<0||screen.x>Screen.width||screen.y<0||screen.y>Screen.height)return;

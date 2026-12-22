@@ -271,7 +271,7 @@ namespace DriftFlight.CarX
                     if(f.NativeMirrorActive){p.Flags|=FlightPacket.NativeMirror;p.NativeId=f.NativeId<0?int.MaxValue:f.NativeId;}
                     p.V[0]=pos.x;p.V[1]=pos.y;p.V[2]=pos.z;p.V[3]=q.x;p.V[4]=q.y;p.V[5]=q.z;p.V[6]=q.w;
                     p.V[7]=vel.x;p.V[8]=vel.y;p.V[9]=vel.z;p.V[10]=f.Engine.Rpm;p.V[11]=f.GearProgress;
-                    p.V[12]=f.PitchCommand;p.V[13]=f.RollCommand;p.V[14]=f.YawCommand;p.V[15]=f.Health;p.V[16]=f.Speed;p.V[17]=f.Engine.Throttle;p.V[18]=(int)f.Engine.Mode;p.V[19]=f.Airbrake?1:0;
+                    p.V[12]=f.PitchCommand;p.V[13]=f.RollCommand;p.V[14]=f.YawCommand;p.V[15]=f.Health;p.V[16]=f.Speed;p.V[17]=f.Lever;p.V[18]=(int)f.Engine.Mode;p.V[19]=f.Airbrake?1:0;
                 }
                 if(Kino.Sync.SendToAll(Kino.Sync.CreatePacket(packet,p.Encode()))){sent++;transport="Send accepted";}else transport="Send failed";
             }catch(Exception e){transport="Sync send: "+CarXBinding.Root(e);}
