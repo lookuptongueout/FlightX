@@ -53,6 +53,12 @@ namespace DriftFlight
         public bool Fresh(byte kind,uint number)=>kind>=1&&kind<=4&&(!seen[kind]||FlightPacket.Newer(number,seq[kind]));
         public void Commit(byte kind,uint number){seen[kind]=true;seq[kind]=number;}
     }
+    public static class WeaponReadout
+    {
+        public const int BombsMax=24;
+        public static int Alert(int count,int capacity)=>count<=0?2:count*4<=capacity?1:0;
+        public static string Mode(int mode)=>mode==0?"Single":mode==1?"Salvo":mode==2?"Full salvo":"Ripple";
+    }
     public sealed class ArcadeInventory
     {
         public const int MissilesMax=6,GunMax=180,FlaresMax=48;

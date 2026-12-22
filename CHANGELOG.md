@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.8.7
+
+- Fly helicopters with mouse pitch and roll. W/S adjusts collective, A/D controls yaw, Q/E rolls and Shift/Space pitches forward or back. H toggles autohover, Ctrl brakes, Z toggles mouse cyclic and RMB zooms. Use LMB for guns, T for lock, X for missiles and C for flares. Your old bindings remain available under **Use 1.8.6 helicopter keyboard bindings**.
+- Hold RB or R1 and move the right stick to look around. Release the bumper to fly with the stick again. Keyboard freelook toggles with Alt on the new helicopter layout or C on the standard plane layout. Middle-click centers the view.
+- The first-person aviation HUD shows ammunition and flares, with amber at a quarter remaining and red at zero. Bombers show bombs and flares. Armed helicopters show the controller weapon and firing mode in the HUD and flight panel. Y swaps weapons and LB + RB cycles modes.
+- While FlightX has flight input, it suppresses the CarX events and voting wheel and the mouse activity that brings back the centered pointer. D-pad Right still starts the helicopter engine. F remains available for the native camera.
+- Flight physics, aircraft assets and the multiplayer packet format are unchanged from 1.8.6.
+
 ## 1.8.6
 
 - The plane chase camera follows the mouse circle independently of the aircraft. The 35° limit is removed. Mouse input follows the screen, with separate aim sensitivity and gentler response when zoomed. Starting a command inverted preserves the inverted attitude.

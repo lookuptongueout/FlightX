@@ -39,7 +39,38 @@ namespace DriftFlight.CarX {
             Line(new Vector2(r.x,r.y),new Vector2(r.xMax,r.y),1.4f,c);Line(new Vector2(r.x,r.yMax),new Vector2(r.xMax,r.yMax),1.4f,c);
             Line(new Vector2(r.x,r.y),new Vector2(r.x,r.yMax),1.4f,c);Line(new Vector2(r.xMax,r.y),new Vector2(r.xMax,r.yMax),1.4f,c);
         }
-        public static void Draw(FlightSession f){
+        static void Stores(AircraftProfile profile,ArcadeCombat combat,Rect altitude,float scale,GUIStyle style){
+            if(!profile.Countermeasures||combat==null||!combat.Ready)return;
+            float y=altitude.yMax+6*scale;
+            var digits=new GUIStyle(style){alignment=TextAnchor.MiddleRight};
+            var normal=style.normal.textColor;
+            void Row(string label,int count,int capacity){
+                int alert=WeaponReadout.Alert(count,capacity);
+                var shade=alert==2?new Color(1,.16f,.09f):alert==1?new Color(1,.74f,.12f):normal;
+                var left=new Rect(altitude.x,y,55*scale,23*scale);
+                var right=new Rect(altitude.xMax-50*scale,y,50*scale,23*scale);
+                string number=count.ToString();
+                style.normal.textColor=digits.normal.textColor=new Color(0,0,0,.65f);
+                left.y+=scale;right.y+=scale;
+                GUI.Label(left,label,style);GUI.Label(right,number,digits);
+                left.y-=scale;right.y-=scale;
+                style.normal.textColor=digits.normal.textColor=shade;
+                GUI.Label(left,label,style);GUI.Label(right,number,digits);
+                y+=22*scale;
+            }
+            if(profile.Bomber)Row("BMB",combat.Bombs,WeaponReadout.BombsMax);
+            else if(profile.Armed){
+                Row("GUN",combat.Guns,ArcadeInventory.GunMax);
+                Row("MSL",combat.Missiles,ArcadeInventory.MissilesMax);
+            }
+            Row("FLR",combat.Flares,ArcadeInventory.FlaresMax);
+            style.normal.textColor=normal;
+            if(profile.Rotor&&profile.Armed){
+                var mode=new GUIStyle(style){fontSize=Mathf.RoundToInt(14*scale)};
+                GUI.Label(new Rect(altitude.x,y+2*scale,204*scale,22*scale),combat.Selector,mode);
+            }
+        }
+        public static void Draw(FlightSession f,ArcadeCombat combat){
             var cam=Camera.main;if(!cam||!f.FlightBody)return;
             float scale=Mathf.Clamp(Screen.height/1080f,.62f,1.5f);
             var c=new Color(.38f,1f,.56f,.91f);
@@ -72,6 +103,7 @@ namespace DriftFlight.CarX {
                 if(i!=0){GUI.Label(new Rect(center.x-outer-34*scale,y-10*scale,32*scale,20*scale),i.ToString(),style);GUI.Label(new Rect(center.x+outer+2*scale,y-10*scale,32*scale,20*scale),i.ToString(),style);}
             }
             GUI.matrix=matrix;
+            Stores(f.Profile,combat,right,scale,style);
             if(!f.Profile.Armed){
                 Line(center+new Vector2(-15*scale,0),center+new Vector2(-4*scale,0),2,c);Line(center+new Vector2(4*scale,0),center+new Vector2(15*scale,0),2,c);
                 Line(center+new Vector2(0,-13*scale),center+new Vector2(0,-4*scale),2,c);

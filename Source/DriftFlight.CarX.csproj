@@ -8,18 +8,20 @@
     <DefineConstants Condition="'$(FlightXNewIdentity)'=='true'">$(DefineConstants);FLIGHTX_NEW_IDENTITY</DefineConstants>
     <DebugType>none</DebugType>
     <Deterministic>true</Deterministic>
-    <Version>1.8.6</Version>
+    <Version>1.8.7</Version>
   </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="Assets/Logo.png" LogicalName="DriftFlight.Logo.png" />
     <Reference Include="UnityEngine.UnityWebRequestModule"><HintPath>$(GameManaged)/UnityEngine.UnityWebRequestModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.JSONSerializeModule"><HintPath>$(GameManaged)/UnityEngine.JSONSerializeModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="netstandard"><HintPath>$(GameManaged)/netstandard.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="0Harmony"><HintPath>$([System.IO.Path]::GetDirectoryName('$(KslApi)'))/0Harmony.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="KSL.API"><HintPath>$(KslApi)</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.CoreModule"><HintPath>$(GameManaged)/UnityEngine.CoreModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.InputLegacyModule"><HintPath>$(GameManaged)/UnityEngine.InputLegacyModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.PhysicsModule"><HintPath>$(GameManaged)/UnityEngine.PhysicsModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.IMGUIModule"><HintPath>$(GameManaged)/UnityEngine.IMGUIModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.TextRenderingModule"><HintPath>$(GameManaged)/UnityEngine.TextRenderingModule.dll</HintPath><Private>false</Private></Reference>
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies.net472" Version="1.0.3" PrivateAssets="all"/>
   </ItemGroup>
   <Target Name="CheckRefs" BeforeTargets="ResolveReferences">

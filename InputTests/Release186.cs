@@ -72,7 +72,7 @@ static class Release186 {
         req.responseCode=403;req.isDone=true;checker.Tick(false);checker.Draw();
         check(req.disposed&&Kino.UI.LastLabel.StartsWith("Could not check"),"Handle HTTP failure");
         Time.realtimeSinceStartup+=31;Kino.UI.Next="Check for updates";checker.Draw();req=UnityWebRequest.Last;
-        req.downloadHandler.text="{\"tag_name\":\"v1.8.6\"}";req.isDone=true;checker.Tick(false);checker.Draw();
+        req.downloadHandler.text="{\"tag_name\":\"v1.8.7\"}";req.isDone=true;checker.Tick(false);checker.Draw();
         check(Kino.UI.LastLabel=="Up to date","Latest version label");
         Kino.Prefs.Set("fx186.updates.daily",false);Kino.Prefs.Set("fx186.updates.time","0");
         checker=new UpdateChecker();checker.Load();checker.Tick(false);

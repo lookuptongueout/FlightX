@@ -58,10 +58,10 @@ foreach(int layout in new[]{1,2,3}){
     Check(pad.Yaw>.95&&pad.Throttle>.95,"LS stays active in freelook "+layout);
 }
 xbox.button[5]=false;pad.Poll(true);
-Check(pad.Freelook&&pad.Roll==0,"Release RB keeps freelook active");
-xbox.button[5]=true;pad.Poll(true);
-Check(!pad.Freelook&&pad.Roll>.95&&pad.Pitch<-.95,"Second RB press restores cyclic");
-xbox.button[5]=false;pad.Poll(true);
+Check(!pad.Freelook&&pad.Roll>.95&&pad.Pitch<-.95,"Release RB instantly restores cyclic");
+pad.ToggleLook();pad.Poll(true);
+Check(pad.Freelook&&!pad.BumperLook&&pad.Roll>.95,"Keyboard toggle does not take over the right stick");
+pad.ToggleLook();
 Array.Clear(xbox.axis);pad.SelectLayout(2);
 Check(pad.Button(8)=="D-pad Right"&&pad.Button(14)=="RS click"&&pad.Button(3)=="D-pad Down","Independent helicopter engine, zoom, hover");
 xbox.axis[0]=1;xbox.axis[1]=1;xbox.axis[3]=1;xbox.axis[4]=1;
@@ -72,6 +72,8 @@ xbox.button[0]=false;pad.Poll(true);xbox.button[9]=false;pad.Poll(true);Check(!p
 xbox.button[9]=true;pad.Poll(true);xbox.button[9]=false;pad.Poll(true);Check(pad.Take(9)&&!pad.Take(9),"Solo LS toggles lock once");
 xbox.button[4]=xbox.button[5]=true;pad.Poll(true);Check(pad.ModePressed&&!pad.Freelook,"LB plus RB changes mode once");
 pad.Poll(true);Check(!pad.ModePressed,"Holding both bumpers does not repeat");
+xbox.button[4]=false;pad.Poll(true);
+Check(!pad.Freelook,"Releasing LB first cannot start freelook");
 xbox.button[4]=xbox.button[5]=false;pad.Poll(true);
 Check(!pad.Freelook,"Firing mode chord leaves freelook off");
 xbox.button[5]=true;pad.Poll(true);xbox.button[4]=true;pad.Poll(true);
@@ -82,7 +84,7 @@ pad.TestDevice(ps);pad.SelectLayout(1);
 Check(pad.AxisName(0)=="RS X"&&pad.AxisName(1)=="RS Y"&&pad.AxisName(2)=="LS X"&&pad.AxisName(3)=="LS Y","DualSense right stick pitch and roll");
 ps.button[5]=true;ps.axis[2]=1;ps.axis[5]=-1;pad.Poll(true);
 Check(pad.Freelook&&pad.LookX>.95&&pad.LookY<-.95&&pad.Pitch==0&&pad.Roll==0,"DualSense R1 plus RS");
-ps.button[5]=false;Array.Clear(ps.axis);
+ps.button[5]=false;pad.Poll(true);Check(!pad.Freelook&&pad.Roll>.95,"Release R1 restores controls");Array.Clear(ps.axis);
 pad.SelectLayout(2);
 Kino.Prefs.Set("fx185.1.ps.axis_0",0);Kino.Prefs.Set("fx185.1.ps.axis_2",2);
 Kino.Prefs.Set("fx185.1.ps.rightCyclic",false);
@@ -107,6 +109,7 @@ Check(!pad.Freelook&&centers==1&&keys.Name(KeyCode.Mouse2)=="MMB","Middle click 
 keys.SelectLayout(0);keys.Tick(true);Check(centers==2,"Center works in classic layout");
 Input.key=KeyCode.None;
 Release186.Run(Check);
+Release187.Run(Check);
 class Device{
  public string name;
  public float[] axis=new float[6];public bool[] button=new bool[18];
@@ -125,7 +128,7 @@ namespace DriftFlight.CarX {
  }
 }
 namespace UnityEngine {
- public enum KeyCode {None,G,T,I,Escape,F9,LeftControl,LeftShift,UpArrow,DownArrow,LeftArrow,RightArrow,W,S,A,D,H,J,K,L,X,Space,LeftAlt,Z,C,Mouse0,Mouse1,Mouse2}
+ public enum KeyCode {None,G,T,I,Escape,F9,LeftControl,LeftShift,UpArrow,DownArrow,LeftArrow,RightArrow,W,S,A,D,H,J,K,L,X,Q,E,N,Space,LeftAlt,Z,C,Mouse0,Mouse1,Mouse2}
  public static partial class Mathf {public static float Abs(float v)=>Math.Abs(v);public static float Clamp(float v,float a,float b)=>Math.Clamp(v,a,b);public static float Clamp01(float v)=>Math.Clamp(v,0,1);}
  public static class Time{public static float realtimeSinceStartup=1,unscaledTime=1;public static int frameCount;}
  public static class Input{public static KeyCode key;public static bool anyKeyDown=>key!=KeyCode.None;public static bool GetKeyDown(KeyCode k)=>key==k;public static bool GetKey(KeyCode k)=>key==k;}

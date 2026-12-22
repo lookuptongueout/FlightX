@@ -12,7 +12,7 @@ namespace DriftFlight.CarX
         readonly CombatFx fx=new CombatFx();
         readonly ArcadeInventory ammo=new ArcadeInventory();
         readonly List<Bomb> bombs=new List<Bomb>();
-        int bombAmmo=24,releaseRemaining;float nextBomb;
+        int bombAmmo=WeaponReadout.BombsMax,releaseRemaining;float nextBomb;
         readonly List<Shot> shots=new List<Shot>();
         readonly List<Burst> bursts=new List<Burst>();
         readonly List<FlightSync.TargetInfo> targets=new List<FlightSync.TargetInfo>();
@@ -38,7 +38,7 @@ namespace DriftFlight.CarX
         public ArcadeCombat(FlightSync transport,AircraftAsset a){sync=transport;assets=a;sync.OnCombat=Receive;}
         void Say(string msg){notice=msg;noticeUntil=Time.time+2.5f;}
         public void Attach(FlightSession f){
-            Detach();flight=f;resetGeneration=f.ResetGeneration;ammo.Rearm();bombAmmo=24;releaseRemaining=0;nextBomb=0;roomKey=sync.SessionKey;wasCombat=sync.CombatReady;
+            Detach();flight=f;resetGeneration=f.ResetGeneration;ammo.Rearm();bombAmmo=WeaponReadout.BombsMax;releaseRemaining=0;nextBomb=0;roomKey=sync.SessionKey;wasCombat=sync.CombatReady;
         }
         public void Crash(Vector3 pos){try{ClearShots();fx.Crash(pos);}catch(Exception e){Say("Crash effect: "+CarXBinding.Root(e));}}
         public void Detach(){
@@ -108,7 +108,12 @@ namespace DriftFlight.CarX
         bool preview,missile,trigger;
         int mode,queued;
         public string Weapon=>missile?"Missile":"Gun";
-        public string Mode=>mode==0?"Single":mode==1?"Salvo":mode==2?"Full salvo":"Ripple";
+        public string Mode=>WeaponReadout.Mode(mode);
+        public int Guns=>ammo.Gun;
+        public int Missiles=>ammo.Missiles;
+        public int Bombs=>bombAmmo;
+        public int Flares=>ammo.Flares;
+        public string Selector=>"PAD "+(missile?"MSL":"GUN")+" • "+Mode.ToUpperInvariant();
         public void StopVolley(){queued=0;trigger=false;}
         public void HelicopterFire(bool fire,bool swap,bool cycle){
             if(!Ready||!flight.Profile.Armed||!flight.Profile.Rotor){StopVolley();return;}
@@ -163,7 +168,7 @@ namespace DriftFlight.CarX
             if(flight==null){sync.LocalFlaring=false;fx.Lock(false);return;}
             if(resetGeneration!=flight.ResetGeneration){
                 StopVolley();preview=false;selected=0;lastView=null;nextPrediction=0;
-                resetGeneration=flight.ResetGeneration;ammo.Rearm();bombAmmo=24;releaseRemaining=0;nextBomb=0;ClearShots();flareUntil=0;lockProgress=0;nextMissile=nextGun=nextFlare=0;Say("Aircraft reset / rearmed");
+                resetGeneration=flight.ResetGeneration;ammo.Rearm();bombAmmo=WeaponReadout.BombsMax;releaseRemaining=0;nextBomb=0;ClearShots();flareUntil=0;lockProgress=0;nextMissile=nextGun=nextFlare=0;Say("Aircraft reset / rearmed");
             }
             if(!Ready){selected=0;lockProgress=0;}
             if(Ready&&selected!=0&&TryTarget(selected,out var target)&&!flight.Paused){

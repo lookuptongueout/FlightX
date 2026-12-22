@@ -15,8 +15,23 @@ namespace DriftFlight.CarX {
         Binding recording;
         string note="";
         int frame,layout;
-        string Prefix=>layout==0?"fx18.key.":"fx185.key."+layout+".";
+        string Prefix=>layout==4?"fx187.heli.key.":layout==0?"fx18.key.":"fx185.key."+layout+".";
         KeyCode Default(KeyCode original){
+            if(layout==4)switch(original){
+                case KeyCode.UpArrow:return KeyCode.LeftShift;
+                case KeyCode.DownArrow:return KeyCode.Space;
+                case KeyCode.LeftArrow:return KeyCode.Q;
+                case KeyCode.RightArrow:return KeyCode.E;
+                case KeyCode.Q:return KeyCode.A;
+                case KeyCode.E:return KeyCode.D;
+                case KeyCode.LeftShift:return KeyCode.H;
+                case KeyCode.Space:return KeyCode.LeftControl;
+                case KeyCode.C:return KeyCode.LeftAlt;
+                case KeyCode.N:return KeyCode.C;
+                case KeyCode.J:return KeyCode.Mouse0;
+                case KeyCode.K:return KeyCode.T;
+                case KeyCode.L:return KeyCode.X;
+            }
             if(layout==1)switch(original){
                 case KeyCode.UpArrow:return KeyCode.W;
                 case KeyCode.DownArrow:return KeyCode.S;
@@ -33,6 +48,13 @@ namespace DriftFlight.CarX {
             return original;
         }
         string Caption(Binding b){
+            if(layout==4){
+                if(b.Original==KeyCode.Z)return "Toggle mouse cyclic";
+                if(b.Original==KeyCode.UpArrow)return "Cyclic forward";
+                if(b.Original==KeyCode.DownArrow)return "Cyclic back";
+                if(b.Original==KeyCode.K)return "Toggle nearest target";
+                if(b.Original==KeyCode.L)return "Launch missile";
+            }
             if(layout>=2){
                 if(b.Original==KeyCode.W)return "Collective up";
                 if(b.Original==KeyCode.S)return "Collective down";
@@ -40,7 +62,7 @@ namespace DriftFlight.CarX {
             }
             return b.Label;
         }
-        bool Visible(Binding b)=>b.Original==KeyCode.Z?layout==1:b.Original==KeyCode.C?layout!=0:
+        bool Visible(Binding b)=>b.Original==KeyCode.Z?layout==1||layout==4:b.Original==KeyCode.C?layout!=0:
             b.Original!=KeyCode.Mouse1||layout!=0;
         public void SelectLayout(int next){
             if(next==layout)return;

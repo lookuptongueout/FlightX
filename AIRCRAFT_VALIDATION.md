@@ -1,12 +1,19 @@
-# 1.8.6 verification
+# 1.8.7 verification
 
 The input suite exercises the shipping mouse controller using a CPU rotation model. Checks cover commands 90° and 180° off the nose, motion through vertical, camera lag, steering at 0°, 165°, 180° and 195° roll, cursor capture and release, the default stick migration, RB freelook, peripheral shading, version comparison and simulated GitHub responses. These checks do not run the Unity renderer or the CarX flight solver.
 
+The 1.8.7 tests cover direct mouse cyclic, separate helicopter keys, selected mode labels, ammo thresholds, and registration against a test double for HUD.UIRaceModeContext. They do not execute Harmony inside CarX.
+
 ### Live checks for this build
+
+- In solo and online Freeride, start and stop the AH-1S using D-pad Right. Verify no voting wheel appears. Use X for a missile after lock. Return to the car with F10 and confirm that its event wheel works normally.
+- Move the mouse continuously in flight, including after closing chat, free camera and the settings menu. Watch for a flashing arrow in the center.
+- Check helicopter cyclic in both axes at low and high frame rates. Test keyboard override on one axis, Z, Alt freelook, MMB reset, a custom binding and the saved 1.8.6 layout.
+- Hide the flight panel in first person. Check counts during gun fire, missile launch, flares, bomber releases and reset. Check amber at 45 rounds, 1 missile, 12 flares or 6 bombs and red at zero. Cycle single, salvo, full salvo and ripple with LB + RB.
 
 - Point left, right, up and down while upright and inverted. In chase, let the camera settle on a distant landmark and compare the circle with the aircraft heading. Repeat at zoom. Check the cockpit retains its own orientation.
 - Test menu, chat, F free camera, focus loss, respawn, switching to a controller and returning to the car. Check pointer visibility after each transition.
-- Tap RB and move the right stick. Test the toggle with yaw and power on the left stick. Try R1 on DualSense. Middle-click during freelook and check the forward view and steering reset. On an armed helicopter, check LB + RB changes firing mode without panning.
+- Hold RB and move the right stick. Release it and check that pitch and roll resume immediately. Test with yaw and power on the left stick. Try R1 on DualSense. Middle-click during freelook and check the forward view and steering reset. On an armed helicopter, check LB + RB changes firing mode without panning.
 - Hold a high-G turn, ease off and check that the center, controls and sights remain usable. Confirm negative G adds no shading.
 - Check the GitHub status online and offline. Toggle daily checks off and restart. Verify no automatic install.
 

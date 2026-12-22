@@ -1,10 +1,12 @@
-# FlightX
+# FlightX – CarX Drift Racing Online Flight Mod
 
-FlightX is a flight mod for CarX Drift Racing Online, built for Kino/KSL. It brings a diverse fleet of military and civilian aircraft to Freeride.
+FlightX by [lookuptongueout](https://github.com/lookuptongueout) adds military and civilian planes and helicopters to Freeride in CarX Drift Racing Online. The mod runs on PC with Kino and KSL.
 
-**Current release — 1.8.6 (public test release)**
+[FlightX download page](https://lookuptongueout.github.io/FlightX/) · [Plane controls](#plane-controls) · [Helicopter controls](#helicopter-controls)
 
-[Download FlightX 1.8.6](https://github.com/lookuptongueout/FlightX/releases/tag/v1.8.6) and follow the installation instructions below.
+**Current release — 1.8.7 (public test release)**
+
+[Download FlightX 1.8.7](https://github.com/lookuptongueout/FlightX/releases/tag/v1.8.7) and follow the installation instructions below.
 
 ![FlightX logo](Previews/FlightX_Logo.png)
 
@@ -14,10 +16,10 @@ This project is independent of the developers of CarX Drift Racing Online. Fligh
 
 Close CarX. Move the old FlightX folder outside `kino/mods` and keep it as a backup. Extract the install ZIP into `CarX Drift Racing Online/kino/mods/`. The only two files in the new FlightX folder should be
 
-- `FlightX.CarX.v1.8.6.ksm`
-- `FlightX.v1.8.6.assets`
+- `FlightX.CarX.v1.8.7.ksm`
+- `FlightX.v1.8.7.assets`
 
-Keep the files together. The asset file includes the helicopter, cockpit, audio and effect data. Start CarX, verify that Kino reports version 1.8.6, select the aircraft, park upright in Freeride and press Ctrl+F9. To roll back, close CarX and replace the whole folder with the backup.
+Keep the files together. The asset file includes the helicopter, cockpit, audio and effect data. Start CarX, verify that Kino reports version 1.8.7, select the aircraft, park upright in Freeride and press Ctrl+F9. To roll back, close CarX and replace the whole folder with the backup.
 
 ## Updates
 
@@ -45,6 +47,8 @@ Use **Sound effects** to mute FlightX while keeping your levels. **Reset audio l
 
 **Show in garage** controls the main menu aircraft selector and preview. It starts off. The FlightX menu still offers aircraft selection. **Show flight panel** controls the upper-left status and controls panel, independently of the aviation HUD, course and sights. Both settings persist. Guide labels use active FlightX overrides or the current Kino key combination.
 
+With the aviation HUD enabled, first-person views show live gun, missile and flare counts for armed aircraft, or bomb and flare counts for bombers. The numbers turn amber at 25% or less and red at zero. Armed helicopters also show the selected controller weapon and firing mode. These readouts stay visible when the flight panel is hidden.
+
 ## Plane controls
 
 Mouse steering starts on. In chase view, the camera tracks your circle independently of the plane. You can aim behind the aircraft and through vertical. The horizon stays level through a roll. The aircraft takes time to turn. Use **Mouse aim sensitivity** for steering and **Mouse freelook sensitivity** for looking around. FlightX hides the normal pointer during flight and releases it for menus, chat and the native free camera. F remains available.
@@ -59,31 +63,36 @@ Mouse steering starts on. In chase view, the camera tracks your circle independe
 | Boost / gear / brake | H / G / Left Alt | Y / X / A |
 | Gun / missile or bombs | LMB / Space | RT / LS click |
 | Target or bay / flares | X / N | D-pad Left / LB |
-| Zoom / freelook / view | Hold RMB / tap C and move mouse / V | Hold LT / tap RB and move RS / D-pad Right |
+| Zoom / freelook / view | Hold RMB / tap C and move mouse / V | Hold LT / hold RB and move RS / D-pad Right |
 
-Enable a controller in FlightX input settings. The right stick controls pitch and roll. Tap RB (R1 on DualSense) and move the right stick to look around. Tap the bumper again to return to flight controls. The left stick still controls yaw and power. The 1.8.5 default stick arrangement migrates on first use. Other custom axes and saved button assignments are retained. Choose **Use 1.8.4 plane bindings** to use the earlier plane controls and saved customizations. Each new layout saves its own rebinds. Select the aircraft before editing. F8 toggles the guide, R resets, and F10 returns to the car.
+Enable a controller in FlightX input settings. The right stick controls pitch and roll. Hold RB (R1 on DualSense) and move the right stick to look around. Release the bumper to return to flight controls. The left stick still controls yaw and power. The 1.8.5 default stick arrangement migrates on first use. Other custom axes and saved button assignments are retained. Choose **Use 1.8.4 plane bindings** to use the earlier plane controls and saved customizations. Each new layout saves its own rebinds. Select the aircraft before editing. F8 toggles the guide, R resets, and F10 returns to the car.
 
-## Helicopters and saucer
+## Helicopter controls
 
 Start the engine and wait for the RPM to settle. Release parking, raise collective through about 60% and ease back toward trim. Centering the stick leaves the lever where you set it. Lift follows the mast. A steep bank costs altitude and inverted lift accelerates the descent. Use opposite cyclic to recover. Autohover banks into drift and disengages on a firm cyclic command. The saucer has lighter effective gravity, partial leveling and reduced cyclic authority at low collective.
 
-| Action | Keyboard | Xbox |
-|---|---|---|
-| Engine / parking / wheel brake | I / P / Space | D-pad Right / B / A |
-| Collective / yaw | W, S / Q, E | LS vertical / horizontal |
-| Cyclic pitch / roll | Up, Down / Left, Right | RS vertical / horizontal |
-| Helicopter autohover | Shift | D-pad Down |
-| Gear / lights | G / FlightX menu | X / D-pad Up |
-| Zoom / freelook / view | Hold RMB / tap C and move mouse / V | RS click / tap RB and move RS / D-pad Left |
-| Target / lock | K selects and starts locking | LS click + A finds, LS click locks or clears |
-| Gun / missile / flares | J / L / N | RT fires, Y swaps, LT deploys flares |
-| Saucer warp / beam / select or release | Shift / L / K | Y / LB / LS click |
+Mouse motion controls cyclic directly. Push forward to lower the nose and move sideways to roll. Keyboard pitch and roll override mouse motion on the same axis. Z toggles mouse cyclic. Adjust **Mouse aim sensitivity** in FlightX. To recover saved helicopter keys, select a helicopter and enable **Use 1.8.6 helicopter keyboard bindings**. Both layouts retain their own overrides.
 
-On armed helicopters, LB + RB cycles single, two-shot salvo, full salvo and four-shot ripple. Full salvo uses the remaining missiles or a 12-round gun burst. Each missile requires lock and follows the normal cooldown. The MH-6 is a utility helicopter. D-pad Down also enables saucer autohover. With warp active, use cyclic to direct travel and collective input for vertical movement. Neutral input sends the saucer upward. The shell spins continuously.
+| Action | Keyboard and mouse | Xbox |
+|---|---|---|
+| Engine / parking / wheel brake | I / P / Ctrl | D-pad Right / B / A |
+| Collective / yaw | W, S / A, D | LS vertical / horizontal |
+| Cyclic forward, back / left, right | Mouse or Shift, Space / Q, E | RS vertical / horizontal |
+| Autohover | H | D-pad Down |
+| Gear / lights | G / FlightX menu | X / D-pad Up |
+| Zoom / freelook / view | Hold RMB / tap Alt and move mouse / V | RS click / hold RB and move RS / D-pad Left |
+| Target / lock | T selects and starts locking | LS click + A finds, LS click locks or clears |
+| Gun / missile / flares | LMB / X / C | RT fires, Y swaps, LT deploys flares |
+
+During flight, FlightX suppresses the CarX voting wheel so D-pad Right can start the engine and X can launch missiles. Returning to the car restores normal wheel access. The keyboard layout adapts the cyclic and collective arrangement in [this Arma Reforger helicopter guide](https://www.youtube.com/watch?v=8paWbV8ec9U) to FlightX.
+
+On armed helicopters, LB + RB cycles single, two-shot salvo, full salvo and four-shot ripple. Full salvo uses the remaining missiles or a 12-round gun burst. Each missile requires lock and follows the normal cooldown. The MH-6 is a utility helicopter.
+
+**Saucer** controls retain W/S collective, Q/E yaw, arrow keys for cyclic, Space for brakes, C for freelook, Shift for warp, L for beam and K to select or release. On Xbox use Y for warp, LB for beam and LS click to select or release. D-pad Down also enables saucer autohover. With warp active, use cyclic to direct travel and collective input for vertical movement. Neutral input sends the saucer upward. The shell spins continuously.
 
 ## Multiplayer
 
-The 1.8.2 flight packet is unchanged. For testing, use 1.8.6 on both clients, enable sync, and join the same room with matching group codes. Keep native position mirroring on. Each client checks native vehicle identity and motion, including a repeated pose match when identity is unavailable. Ambiguous matches stay visible to avoid hiding unrelated drivers. A client without FlightX will still see the native car.
+The 1.8.2 flight packet is unchanged. For testing, use 1.8.7 on both clients, enable sync, and join the same room with matching group codes. Keep native position mirroring on. Each client checks native vehicle identity and motion, including a repeated pose match when identity is unavailable. Ambiguous matches stay visible to avoid hiding unrelated drivers. A client without FlightX will still see the native car.
 
 - **B-1B and B-2** — X opens the bay. Wait for OPEN, then Space drops up to 12 bombs from a load of 24. Peers receive release position and velocity, simulate the fall against their own map and render blast effects. The bomb event includes a duplicate send with sequence filtering. Ground drivers need no aircraft to see it. Map differences, latency and lost packets can affect timing.
 - **Ground cars** — Enabling aircraft sync includes combat and tractor beams automatically, including when driving. Turn sync off to leave both systems. The local client checks distance, obstruction and cooldown. The impulse sends it up and outward with falloff to 56 m. There is no car health bar, disable state or remote hit command. Aircraft use the existing combat damage system.
@@ -96,7 +105,7 @@ The 1.8.2 flight packet is unchanged. For testing, use 1.8.6 on both clients, en
 
 - Both the flight readout and cockpit HUD show signed G along the aircraft’s up axis. Steady level flight shows +1 G, free fall shows 0 G and steady inverted flight shows −1 G. Amber begins at +4 or −2 G and red at +7 or −3 G. These are gameplay thresholds. Above +4 G the edges of the screen gradually darken, reaching at most 75% opacity in the corners at +8 G. The center stays clear. Flight controls remain active throughout. Easing off restores peripheral vision.
 
-- V changes view. Tap C to toggle freelook, or RMB on the classic plane layout. Middle-click exits freelook, clears the mouse steering command and centers the camera on the aircraft heading. FlightX stores its own sensitivity and field-of-view preferences. The speed setting adds up to 12 degrees by default in chase and about 5 degrees in the cockpit. Set the gain to zero to disable the effect. The game and mod share the active Unity camera. FlightX saves its pose, near clip and FOV before applying flight values and restores unchanged overrides at frame end and on exit.
+- V changes view. Toggle freelook with Alt on the new helicopter layout, RMB on classic planes, or C on the remaining layouts. Middle-click exits freelook, clears the mouse steering command and centers the camera on the aircraft heading. FlightX stores its own sensitivity and field-of-view preferences. The speed setting adds up to 12 degrees by default in chase and about 5 degrees in the cockpit. Set the gain to zero to disable the effect. The game and mod share the active Unity camera. FlightX saves its pose, near clip and FOV before applying flight values and restores unchanged overrides at frame end and on exit.
 - Leave **Clear first-person frames and propellers** enabled for an open forward view. The exterior model is restored in chase. Look down to see the suit, arms and controls. Military pilots use the bundled articulated Spitfire pilot with a period or contemporary helmet. The head, collar, mask, hose and wires are excluded from first person. The Cessnas use a CarX driver skin when available. Nearby remote Cessnas can use a local stand-in until a matched native driver is available.
 - The original F-35 cockpit is retained. The F-15C and An-12BK use sourced FlightGear interiors with static instrument textures, moving controls and the FlightX HUD. The An-12BK retains the FlightX yoke. Other panels approximate the layouts of the represented aircraft with working FlightX telemetry and animated controls. These are simplified game instruments. The 26 Blender-built layouts share instrument designs and use moving needles, pedals and flight controls. Pilot motion is smoothed locally and on remote aircraft. The UFO uses its own first-person view.
 - DualSense uses the equivalent physical buttons. In Input settings, use **Restore matching controller defaults** if previous saved assignments differ. Rebind records a key, button or axis. Esc cancels. A DualSense presented as virtual Xbox hardware follows the Xbox profile.
@@ -108,12 +117,10 @@ The 1.8.2 flight packet is unchanged. For testing, use 1.8.6 on both clients, en
 
 ## Verification
 
-The offline suites passed 1,150 engine and asset checks, 100 input, camera and update checks and 51 audio checks. These include both wing cuts on each fixed-wing hull, both sourced deck formats, simulated missile passes and delayed tractor following. Test both clients on the same build. See [validation notes](AIRCRAFT_VALIDATION.md).
+The offline suites passed 1,163 engine and asset checks, 150 input, camera and update checks and 51 audio checks. These include both wing cuts on each fixed-wing hull, both sourced deck formats, simulated missile passes and delayed tractor following. Test both clients on the same build. See [validation notes](AIRCRAFT_VALIDATION.md).
 
 Live CarX rendering, camera restoration, controller hardware, FMOD playback, performance during multiple salvos and two-client behavior remain unverified. The repository includes the test checklist, source, build instructions and original asset credits.
 
 ## Design references
 
 The aircraft models, rig geometry and licenses are included in this repository. Additional visual references include the [Air Force Test Center side-stick overview](https://www.aftc.af.mil/News/On-This-Day-in-Test-History/Article-Display-Test-History/Article/2272288/august-11-1956-f-102-side-stick-testing/) and [Lockheed Martin C-130J cockpit overview](https://www.lockheedmartin.com/content/dam/lockheed-martin/aero/documents/C-130J/C-130Brochure_NewPurchase_May2020_Web.pdf#page=11).
-
-

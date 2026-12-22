@@ -275,6 +275,12 @@ if(args.Length==2&&args[0]=="--packed"){
     Release182.Run(asm,Require);
     Release184.Run(asm,Require);
     Release185.Run(Require);
+    Require(Enumerable.Range(0,4).Select(WeaponReadout.Mode).SequenceEqual(new[]{"Single","Salvo","Full salvo","Ripple"}),"Controller firing order");
+    foreach(int capacity in new[]{ArcadeInventory.MissilesMax,ArcadeInventory.GunMax,ArcadeInventory.FlaresMax,WeaponReadout.BombsMax}){
+        Require(WeaponReadout.Alert(capacity/4+1,capacity)==0,"Normal HUD count "+capacity);
+        Require(WeaponReadout.Alert(capacity/4,capacity)==1,"Low HUD count "+capacity);
+        Require(WeaponReadout.Alert(0,capacity)==2,"Empty HUD count "+capacity);
+    }
     var military=new DriftFlight.CarX.PilotData(DriftFlight.CarX.PackedAsset.Open(asm,"DriftFlight.Pilot.bin"));
     Require(military.Parts.Count==25&&military.Fabric.All(t=>t.Length==512*512*3),"Decoded articulated pilot and flight-suit textures");
     foreach(bool period in new[]{true,false}){
