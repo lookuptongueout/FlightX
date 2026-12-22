@@ -1,4 +1,4 @@
-# FlightX 1.8.1 | CarX test plan
+# FlightX 1.8.2 | CarX test plan
 
 All live checks are pending. Record each test with aircraft, client, input device and supporting screenshots or capture. A geometry bounds check does not establish visibility through a windscreen.
 
@@ -29,17 +29,27 @@ For each plane verify the camera at neutral, maximum freelook, and on returning 
 | Cessna 208 Caravan | — | — | — | — | — | — |
 | Supermarine Spitfire Mk Vb | — | — | — | — | — | — |
 | UFO • Flying Saucer | — | — | — | — | — | — |
+| AH-1S Cobra | — | — | — | — | — | — |
+| Mi-24 Hind | — | — | — | — | — | — |
+| AH-6 Little Bird | — | — | — | — | — | — |
+| MH-6 Little Bird | — | — | — | — | — | — |
+| Ka-52 Alligator | — | — | — | — | — | — |
 
 ## Two-client scenarios
 
 1. Use the same permitted room and group code. Confirm the remote car disappears only during matched flight and returns when the peer restores their car or leaves.
-2. With combat enabled on both clients, target the aircraft and record the same missile on both machines. Check a miss, hit and flare diversion. Disable consent and confirm no peer damage.
-3. Test the UFO scan, acceptance, flight with direction changes, warp, normal return and voluntary release with both a native vehicle and an aircraft. Check decline, lost signal, reset and disconnect.
+2. With combat enabled on both clients, target the aircraft and record the same missile on both machines. Check a miss, hit and flare diversion. Disable sync and confirm no peer damage.
+3. Test the UFO scan, automatic capture, flight with direction changes, warp, normal return and voluntary release with both a native vehicle and an aircraft. Check voluntary release, lost signal, reset and disconnect.
 4. Repeat with DualSense and Xbox. Test a new button and axis, label updates, duplicate handling, Esc, reconnect and restart. Confirm keyboard controls and Ctrl+F9.
 5. Test B-1B and B-2 full salvos in solo flight. Confirm all map impacts and frame time recovery.
 
-6. With the second client driving a car, test both bombers. Confirm the driver sees releases and blasts even with damage disabled. Enable combat on both, check upward and outward movement near the impact, then confirm no kick outside 56 m or behind solid terrain.
+6. With the second client driving a car, test both bombers. Confirm the driver sees releases and blasts during sync. Check upward and outward movement near the impact, then confirm no kick outside 56 m or behind solid terrain.
 7. Check the nearest-target toggle with two eligible aircraft at different distances. Verify a healthy aircraft survives two hits and crashes on the third. Keep the aircraft clear of other collisions.
 8. Record CarX view, FOV and sensitivity before flight. Change FlightX sensitivity and speed FOV in chase, then cockpit. Check CarX settings and actual view after leaving flight, resetting, switching cars and rejoining. Try speed FOV at zero.
 9. Run opposing and parallel passes on either side of the other player. Listen for a single flyby on a fast close pass and no repeated trigger while circling slowly.
 10. In each aircraft look straight ahead, then down and over both shoulders while moving all controls. Check the helmet and hose are absent in first person and restored in chase. Test the Cessnas with the native driver setting off as well as on.
+
+11. Check rotor animation, hover hold, landing supports and individual lighting switches from both clients.
+12. Compare the reticles with tracer impacts while pitching, banking and moving past terrain. Lock a native car and verify local-only impacts.
+13. Target the left wing, right wing, engine and tail separately. Check the breakaway, smoke, fire, impact handling and respawn on both clients.
+14. Verify +1 G parked and at steady level flight. Compare acceleration, inversion and recovery. Test a roll and a directional warp at each input rate.

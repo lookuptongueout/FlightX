@@ -17,19 +17,19 @@ namespace DriftFlight.CarX
         public sealed class TractorPeer{
             public UfoState State;public float Last;
         }
-        
+
         bool combatRegistered,combatAllocated;
         uint combatSequence;
         byte[] repeatMissile,repeatBomb;
         float bombRetry;
         float repeatAt,repeatUntil;
         readonly Queue<byte[]> combatInbox=new Queue<byte[]>();
-        public bool CombatEnabled;
+
         public bool LocalFlaring,LocalVapor;
         public Action<CombatEvent> OnCombat;
         public ulong LocalId=>id;
         public ulong SessionKey=>Active?channel:0;
-        public bool CombatReady=>Active&&CombatEnabled&&combatRegistered;
+        public bool CombatReady=>Active&&combatRegistered;
         bool registered,disposed;
         volatile bool accepting;
         readonly object inboxLock=new object();
@@ -48,21 +48,20 @@ namespace DriftFlight.CarX
         public int AircraftCount {get{int n=0;foreach(var p in peers.Values)if(p.Link!=null)n++;return n;}}
         public bool Active=>!disposed&&Enabled&&registered&&Scope!=null&&Scope.SameContext&&channel!=0&&Provider;
         bool Provider{get{try{return Kino.Sync.IsAvailable;}catch{return false;}}}
-        public FlightSync(AircraftAsset a){assets=a;try{CombatEnabled=Kino.Prefs.Get("v10_peer_combat",false);}catch{}}
+        public FlightSync(AircraftAsset a){assets=a;}
         public void Draw(){
             bool old=Enabled;string oldCode=Code;Kino.UI.Toggle("Enable aircraft sync (optional)",ref Enabled);
             Kino.UI.Input(ref Code,32,"Optional shared flight group code");
             if(old!=Enabled||oldCode!=Code){Clear();nextCheck=0;}
             Kino.UI.Label(Status+" | peers "+PeerCount+" | aircraft "+AircraftCount);
             Kino.UI.Label("Packets accepted by provider: "+sent+" | valid packets received: "+received+" | "+transport);
-            if(Kino.UI.Toggle("Opt into FlightX combat (aircraft and ground cars)",ref CombatEnabled))try{Kino.Prefs.Set("v10_peer_combat",CombatEnabled);}catch{}
-            Kino.UI.Label(CombatReady?"Combat ready — opted-in aircraft and cars":CombatEnabled?"Combat unavailable until peer sync is ready":"Peer damage off; local practice effects available");
+            Kino.UI.Label(CombatReady?"Sync includes combat and tractor beams":"Combat unavailable until peer sync is ready");
             Kino.UI.Label("Same room and optional code; requires KSL sync provider. Impulses/damage are mod-peer only.");
         }
         void Register(){
             if(!Provider)return;
             if(!registered){
-                if(Kino.Sync.TryRegisterPacket("flightx.aircraft.v15",out packet)&&Kino.Sync.SetCallback(packet,Receive)){registered=true;Status="KSL sync registered";}
+                if(Kino.Sync.TryRegisterPacket("flightx.aircraft.v182",out packet)&&Kino.Sync.SetCallback(packet,Receive)){registered=true;Status="KSL sync registered";}
                 else Status="KSL packet registration failed";
             }
             if(registered&&!tractorRegistered){
@@ -191,7 +190,7 @@ namespace DriftFlight.CarX
         }
         void PollRoom(){
             if(!Enabled){Clear();Status="Aircraft sync off";return;}
-            
+
             RoomScope current=RoomScope.Discover();
             if(!current.Valid||!current.Online){
                 if(Scope!=null&&Scope.SameContext&&Provider){Status="Aircraft sync retained during room UI";return;}
@@ -265,8 +264,8 @@ namespace DriftFlight.CarX
                 var p=new FlightPacket{Channel=channel,Sender=id,Sequence=++sequence};
                 if(f!=null&&f.FlightBody){
                     var b=f.FlightBody;var pos=b.position;var q=b.rotation;var vel=b.velocity;
-                    p.AircraftId=(ushort)f.AircraftId;
-                    p.Flags=(byte)(FlightPacket.Flying|(f.Burner?FlightPacket.Burner:0)|(f.Crashed?FlightPacket.Crashed:0)|(CombatReady&&f.Profile.Countermeasures&&!f.Crashed?FlightPacket.Combat:0)|(CombatReady&&f.Profile.Countermeasures&&LocalFlaring&&!f.Crashed?FlightPacket.Flaring:0)|(LocalVapor?FlightPacket.Vapor:0));
+                    p.AircraftId=(ushort)f.AircraftId;p.Damage=(byte)f.Damage;p.Lights=(byte)f.Lights;p.Warp=f.Warp;
+                    p.Flags=(byte)(FlightPacket.Flying|(f.Burner?FlightPacket.Burner:0)|(f.Crashed?FlightPacket.Crashed:0)|(CombatReady&&!f.Crashed?FlightPacket.Combat:0)|(CombatReady&&f.Profile.Countermeasures&&LocalFlaring&&!f.Crashed?FlightPacket.Flaring:0)|(LocalVapor?FlightPacket.Vapor:0));
                     if(f.NativeMirrorActive){p.Flags|=FlightPacket.NativeMirror;p.NativeId=f.NativeId<0?int.MaxValue:f.NativeId;}
                     p.V[0]=pos.x;p.V[1]=pos.y;p.V[2]=pos.z;p.V[3]=q.x;p.V[4]=q.y;p.V[5]=q.z;p.V[6]=q.w;
                     p.V[7]=vel.x;p.V[8]=vel.y;p.V[9]=vel.z;p.V[10]=f.Engine.Rpm;p.V[11]=f.GearProgress;
@@ -318,7 +317,7 @@ namespace DriftFlight.CarX
                     if(RoomScope.Flag(player,"IsLocal")||RoomScope.Flag(car,"isGhost"))continue;
                     int carId=RoomScope.NetworkId(car);
                     bool same=packet.NativeId!=int.MaxValue&&packet.NativeId==carId;
-                    var b=RoomScope.Get(car,"getRigidbody") as Rigidbody;
+                    var b=RoomScope.Get(car,"getRigidbody") as Rigidbody??car.GetComponentInParent<Rigidbody>();
                     if(!b)continue;
                     // The KSL packet is not identity-authenticated. Require the
                     // native car's independently replicated pose to agree with it.
@@ -397,16 +396,16 @@ namespace DriftFlight.CarX
                 bool desired=localFlying&&!crashed&&Time.unscaledTime-Last<.7f;
                 if(desired!=colliding){Link.Body.detectCollisions=desired;colliding=desired;refresh=true;}
                 if(colliding&&refresh)Link.IgnoreNativeCars();
-                try{gear.Update(packet.V[11]);fx.UpdateRemote(packet.V[10],packet.V[16],(packet.Flags&FlightPacket.Burner)!=0,packet.V[12],packet.V[13],packet.V[14],(packet.Flags&FlightPacket.Vapor)!=0,packet.V[11],packet.V[17],(int)packet.V[18],packet.V[19]>0.5f);}catch{}
+                try{fx.Systems(packet.Damage,packet.Lights,packet.Warp);gear.Update(packet.V[11]);fx.UpdateRemote(packet.V[10],packet.V[16],(packet.Flags&FlightPacket.Burner)!=0,packet.V[12],packet.V[13],packet.V[14],(packet.Flags&FlightPacket.Vapor)!=0,packet.V[11],packet.V[17],(int)packet.V[18],packet.V[19]>0.5f);}catch{}
             }
             public void Move(float dt){
                 if(Link==null||!Link.Body||packet==null)return;
                 var b=Link.Body;
                 Vector3 expected=target+velocity*Mathf.Clamp(Time.unscaledTime-Last,0,.15f);
-                float t=1-Mathf.Exp(-14f*dt);
-                if(Vector3.Distance(b.position,expected)>32f){
+                float t=1-Mathf.Exp(-(packet.Warp?36f:14f)*dt);
+                if(Vector3.Distance(b.position,expected)>Mathf.Max(32f,velocity.magnitude*.22f)){
                     // Reset/teleport snaps without a high-energy swept collider.
-                    DisableCollisions();fx?.ResetVapor();b.position=target;b.rotation=rotation;
+                    DisableCollisions();fx?.ResetVapor();b.position=expected;b.rotation=rotation;
                 }else{
                     b.MovePosition(Vector3.Lerp(b.position,expected,t));b.MoveRotation(Quaternion.Slerp(b.rotation,rotation,t));
                 }

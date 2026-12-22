@@ -3,18 +3,18 @@ using KSL.API;
 using System.Collections.Generic;
 using UnityEngine;
 namespace DriftFlight.CarX {
-    // An optional peer minigame. Remote packets advertise a beam/request only.
-    // Every lift force is computed on and applied by the explicitly accepting local client.
+    // A synchronized peer minigame. Remote packets advertise a beam/request only.
+    // Every lift force is computed on and applied by the local FlightX client.
     internal sealed class UfoAbduction:IDisposable {
         readonly FlightSync sync;
         readonly List<ulong> ids=new List<ulong>();
         FlightSession flight;
         ulong selected,pending,captor,blocked;
         ulong lastRoom;
-        float captureStart,requestTimeout,nextScan;
+        float captureStart,nextScan;
         int resetGeneration;
         bool beam;
-        public bool Allow;
+        bool Allow=>sync.TractorReady;
         public bool Beam=>beam;
         public bool Captured=>captor!=0;
         public bool Pending=>pending!=0;
@@ -25,9 +25,7 @@ namespace DriftFlight.CarX {
         string ReleaseLabel=>keys.Name(KeyCode.F5);
         public UfoAbduction(FlightSync s,FlightKeys keys,PadInput pad){sync=s;this.keys=keys;this.pad=pad;}
         public void DrawSettings(){
-            Kino.UI.Toggle("Allow UFO abduction requests this session",ref Allow);
-            Kino.UI.Label($"Each capture needs your acceptance. {SelectLabel} accepts or releases. {ReleaseLabel} releases.");
-            if(!Allow)Release();
+            Kino.UI.Label($"Tractor beams capture automatically during sync. {ReleaseLabel} releases.");
         }
         bool LocalBody(out Rigidbody b,out int nativeId){
             b=null;nativeId=-1;if(Kino.UI.IsVisible||InputFocus.Typing)return false;
@@ -54,7 +52,6 @@ namespace DriftFlight.CarX {
         bool ValidUfo=>flight!=null&&flight.Profile.Ufo&&!flight.Crashed&&!flight.Paused&&flight.Engine.Ready&&!flight.ParkingBrake;
         public void TargetAction(){
             if(Captured){Release();return;}
-            if(Pending){Accept();return;}
             if(flight==null||!flight.Profile.Ufo)return;
             if(selected!=0){TurnOff();return;}
             SelectTarget(false);
@@ -63,13 +60,13 @@ namespace DriftFlight.CarX {
             if(beam){TurnOff();return;}
             if(Captured){Status="Release your own capture first";return;}
             if(!ValidUfo){Status="Start the UFO and release parking brake";return;}
-            beam=true;SelectTarget(false);Status=selected!=0?"Tractor beam — request sent":"Tractor beam active — no opted-in target";
+            beam=true;SelectTarget(false);Status=selected!=0?"Tractor beam — acquiring":"Tractor beam active — no target";
         }
         public void TurnOff(){beam=false;selected=0;if(flight!=null&&flight.FlightBody&&flight.Profile.Ufo)UfoBeamFx.Set(flight.FlightBody,false,0);}
         public void Release(){
             if(captor!=0||pending!=0){blocked=captor!=0?captor:pending;Status="Abduction released";}
             if(flight!=null)flight.BeingCarried=false;
-            captor=0;pending=0;captureStart=0;requestTimeout=0;
+            captor=0;pending=0;captureStart=0;
         }
         public void Escape(){Release();TurnOff();}
         void SelectTarget(bool cycle){
@@ -90,7 +87,7 @@ namespace DriftFlight.CarX {
         }
         void Accept(){
             if(!Allow||pending==0||!LocalBody(out var b,out _)||!RequestValid(pending,b)){Release();return;}
-            captor=pending;pending=0;if(flight!=null)flight.BeingCarried=true;captureStart=Time.unscaledTime;Status=$"Tractor capture accepted — {ReleaseLabel} to release";
+            captor=pending;pending=0;if(flight!=null)flight.BeingCarried=true;captureStart=Time.unscaledTime;Status=$"Tractor engaged — {ReleaseLabel} to release";
         }
         public void Tick(FlightSession f){
             ulong room=sync.SessionKey;
@@ -107,19 +104,18 @@ namespace DriftFlight.CarX {
             if(beam&&Time.unscaledTime>=nextScan){
                 nextScan=Time.unscaledTime+.3f;
                 if(selected==0||!sync.TryTractor(selected,out var target,out var targetBody,out _)||(target.Flags&UfoState.Allows)==0||!InBeam(f.FlightBody.position,targetBody,(target.Flags&UfoState.Captured)!=0&&target.Captor==sync.LocalId))SelectTarget(false);
-                if(selected!=0&&sync.TryTractor(selected,out var t,out _,out _)&&(t.Flags&UfoState.Captured)!=0&&t.Captor==sync.LocalId)Status="Tractor beam — capture accepted";
+                if(selected!=0&&sync.TryTractor(selected,out var t,out _,out _)&&(t.Flags&UfoState.Captured)!=0&&t.Captor==sync.LocalId)Status="Tractor beam — engaged";
             }
             bool local=LocalBody(out var body,out var nativeId);
             if(!Allow||!local||!sync.TractorReady){if(Captured||Pending)Release();}
             else {
                 if(Captured&&(!RequestValid(captor,body)||Time.unscaledTime-captureStart>TractorRules.MaxCaptureSeconds))Release();
-                if(Pending&&(!RequestValid(pending,body)||Time.unscaledTime>requestTimeout))Release();
-                // A declined or released beam may not repeatedly prompt the same player.
+                // After release, block reacquisition until the sender stops or switches target.
                 if(blocked!=0&&sync.TryTractor(blocked,out var blockedState,out _,out _)&&
                     ((blockedState.Flags&UfoState.Beam)==0||blockedState.Target!=sync.LocalId))blocked=0;
                 if(!Captured&&!Pending&&!beam){
                     sync.TractorIds(ids);
-                    foreach(var id in ids)if(id!=blocked&&RequestValid(id,body)){pending=id;requestTimeout=Time.unscaledTime+8f;Status=$"UFO requests to lift your vehicle — {SelectLabel} accepts, {ReleaseLabel} declines";break;}
+                    foreach(var id in ids)if(id!=blocked&&RequestValid(id,body)){pending=id;Accept();break;}
                 }
             }
             var state=new UfoState();
@@ -137,20 +133,17 @@ namespace DriftFlight.CarX {
             Vector3 velocity=sync.PeerVelocity(captor);
             float dt=Mathf.Clamp(Time.fixedDeltaTime,.005f,.05f);
             Vector3 correction=Vector3.ClampMagnitude(new Vector3(SyncRules.FollowCorrection(diff.x),
-                SyncRules.FollowCorrection(diff.y),SyncRules.FollowCorrection(diff.z)),38f);
-            var goal=Vector3.ClampMagnitude(velocity+correction,195f);
+                SyncRules.FollowCorrection(diff.y),SyncRules.FollowCorrection(diff.z)),68f);
+            var goal=Vector3.ClampMagnitude(velocity+correction,TractorRules.FollowSpeed);
             // Velocity servo in world space, independent of saucer roll or heading.
             // Limit the closing velocity at pickup and never move the body by teleport.
-            var next=Vector3.MoveTowards(local.velocity,goal,dt*185f);
+            var next=Vector3.MoveTowards(local.velocity,goal,dt*TractorRules.FollowAcceleration);
             local.AddForce(next-local.velocity-(local.useGravity?Physics.gravity*dt:Vector3.zero),ForceMode.VelocityChange);
             local.angularVelocity*=Mathf.Exp(-dt*5f);
         }
-        public string Guide=>Captured?$"TRACTOR CAPTURE • {ReleaseLabel} release":Pending?$"UFO LIFT REQUEST • {SelectLabel} accept / {ReleaseLabel} decline":beam?selected==0?"TRACTOR ACTIVE • no opted-in target":"TRACTOR ACTIVE • target "+(selected&0xffff).ToString("X4"):"TRACTOR STANDBY";
+        public string Guide=>Captured?$"TRACTOR CAPTURE • {ReleaseLabel} release":beam?selected==0?"TRACTOR ACTIVE • no target":"TRACTOR ACTIVE • target "+(selected&0xffff).ToString("X4"):"TRACTOR STANDBY";
         public void Draw(){
-            if(!Captured&&!Pending)return;
-            var r=new Rect((Screen.width-470)*.5f,Screen.height*.17f,470,72);
-            GUI.Box(r,Pending?"UFO TRACTOR REQUEST":"TRACTOR CAPTURE");
-            GUI.Label(new Rect(r.x+14,r.y+25,r.width-28,43),Pending?$"{SelectLabel} accepts lift (you may fall after release)\n{ReleaseLabel} declines":$"{SelectLabel} or {ReleaseLabel} releases immediately");
+            if(Captured)GUI.Box(new Rect((Screen.width-470)*.5f,Screen.height*.17f,470,38),$"TRACTOR CAPTURE • {SelectLabel} or {ReleaseLabel} releases");
         }
         public void Dispose(){Escape();flight=null;}
     }

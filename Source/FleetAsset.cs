@@ -78,7 +78,7 @@ namespace DriftFlight.CarX {
             try{
                 root.transform.SetPositionAndRotation(position,rotation);
                 var rb=root.AddComponent<Rigidbody>();rb.mass=Mathf.Clamp(profile.Dimension*90f,800,3500);rb.useGravity=!remote;rb.isKinematic=true;rb.interpolation=RigidbodyInterpolation.Interpolate;rb.detectCollisions=false;
-                var link=new CarXBinding{Body=rb,Standalone=true,AircraftId=id,VisualBounds=data.Bounds,FleetGeometry=data,FleetVisual=new FleetInstance()};
+                var link=new CarXBinding{Body=rb,Standalone=true,AircraftId=id,VisualBounds=data.Bounds,FleetGeometry=data,FleetVisual=new FleetInstance{Rotor=profile.Rotor}};
                 var surfaces=new List<HingedSurface>();
                 foreach(var p in data.Parts){
                     var go=new GameObject("DriftFlight_"+p.Name);go.transform.SetParent(root.transform,false);go.transform.localPosition=p.Pivot;
@@ -103,8 +103,15 @@ namespace DriftFlight.CarX {
                 link.Surfaces=surfaces.ToArray();link.CanopyBounds=new Bounds(data.Eye,Vector3.one);
                 // Approximate arcade collision hull. Separate wing slabs rather than a giant all-aircraft cube.
                 var b=data.Bounds;float length=b.size.z,span=b.size.x,height=b.size.y;
-                AircraftAsset.Box(root,new Vector3(0,b.center.y-.12f,b.center.z),new Vector3(Mathf.Min(span*.27f,length*.30f),Mathf.Max(.42f,height*.54f),length*.90f),0);
-                if(profile.Ufo)AircraftAsset.Box(root,b.center,new Vector3(span*.90f,height*.52f,length*.90f),0);
+                AircraftAsset.Box(root,new Vector3(0,b.center.y-.12f,b.center.z),new Vector3(profile.Rotor?1.38f:Mathf.Min(span*.27f,length*.30f),profile.Rotor?1.23f:Mathf.Max(.42f,height*.54f),length*(profile.Rotor?.49f:.90f)),0);
+                if(profile.Rotor){
+                    // Cover the narrow boom without making the full rotor disc solid.
+                    AircraftAsset.Box(root,new Vector3(0,.57f,b.min.z+length*.181f),
+                        new Vector3(.52f,.59f,length*.29f),0);
+                    AircraftAsset.Box(root,new Vector3(0,.02f,data.Eye.z),
+                        new Vector3(profile.Key=="ah1s"?1:1.55f,1.48f,profile.Dimension*.25f),0);
+                }
+                else if(profile.Ufo)AircraftAsset.Box(root,b.center,new Vector3(span*.90f,height*.52f,length*.90f),0);
                 else{
                     float y=b.center.y-height*.14f,w=Mathf.Max(.6f,span*.43f);
                     foreach(float side in new[]{-1f,1f})AircraftAsset.Box(root,new Vector3(side*span*.268f,y,b.center.z-length*.06f),new Vector3(w,Mathf.Max(.16f,height*.12f),length*.38f),side*12);
@@ -160,7 +167,7 @@ namespace DriftFlight.CarX {
                 light.GetPropertyBlock(lightBlock);lightBlock.SetColor("_UnlitColor",glow);lightBlock.SetColor("_EmissiveColor",glow);light.SetPropertyBlock(lightBlock);light.enabled=visible;
             }
         }
-        float angle;
+        public bool Rotor;float angle;
         public void Update(float rpm,bool cockpit,bool clear,bool visible){
             UpdateLights(rpm,visible);
             foreach(var r in Glass)if(r)r.enabled=visible&&!cockpit;
@@ -168,6 +175,14 @@ namespace DriftFlight.CarX {
             if(!visible)return;
             foreach(var prop in Props)if(prop){
                 var blades=prop.GetComponent<Renderer>();if(blades)blades.enabled=!cockpit||!clear;
+            }
+            if(Rotor){
+                angle=Mathf.Repeat(angle+Mathf.Clamp01(rpm*3.1f)*1710*Time.deltaTime,360);
+                foreach(var p in Props)if(p){
+                    bool tail=p.name=="DriftFlight_tail";
+                    p.localRotation=Quaternion.AngleAxis(tail?angle*5:p.name=="DriftFlight_counter"?-angle:angle,tail?Vector3.right:Vector3.up);
+                }
+                return;
             }
             angle=Mathf.Repeat(angle+rpm*Mathf.Lerp(420,2150,rpm)*Time.deltaTime,360);
             foreach(var p in Props)if(p)p.localRotation=Quaternion.AngleAxis(System.Text.RegularExpressions.Regex.IsMatch(p.name,@"helice[A-Z]+2_")?-angle:angle,Vector3.forward);

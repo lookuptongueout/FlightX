@@ -1,4 +1,4 @@
-# FlightX 1.8.1 — Aircraft source and license notices
+# FlightX 1.8.2 — Aircraft source and license notices
 
 This build embeds converted visual meshes and textures (not upstream flight models, avionics, scripts, weapons systems, or game levels). Original model source and retained upstream notices are under `Models/`; the converter is under `Tools/`. Converted FLX7 geometry is under `Source/Assets/Fleet/`. Original F-35 supplied by the project maintainer with confirmed permission to redistribute it publicly with FlightX; UFO geometry created for FlightX. The C-130J is an approximate visual conversion of the original C130 mesh with six-bladed propellers; the Il-78 is an approximate conversion of the Il-76 with cosmetic tanker pods. Large aircraft have reduced gameplay dimensions. Retain this source bundle and the original copyright and license notices when redistributing the converted assets. GPL license obligations apply to the GPL-derived assets; no claim is made that third-party models are proprietary FlightX originals.
 
@@ -37,6 +37,8 @@ The expanded saucer, perimeter light mesh, landing pads, and tractor beam gradie
 
 ## Military pilot adaptation
 
-FlightX 1.8.1 uses the pilot geometry and original Pilot_1.rgb, Pilot_2.rgb and Pilot_2n.rgb textures supplied with Vivian Meazza and contributors' [Spitfire Mk Vb](https://github.com/FGMEMBERS/Spitfire/tree/f69627982da91bb77fe38de8c2688d358980f98d). The original model, textures and license notices are under Models/spitfire. The GPL-2.0-or-later adaptation converts the coordinates and triangulates the geometry, adds breathing equipment and optional modern headgear, and animates the separate arm and leg pieces. See Tools/pilot_mesh.py, Source/PilotData.cs and Source/MilitaryPilot.cs. The native CarX driver is loaded from the running game and is not redistributed.
+FlightX 1.8.2 uses the pilot geometry and original Pilot_1.rgb, Pilot_2.rgb and Pilot_2n.rgb textures supplied with Vivian Meazza and contributors' [Spitfire Mk Vb](https://github.com/FGMEMBERS/Spitfire/tree/f69627982da91bb77fe38de8c2688d358980f98d). The original model, textures and license notices are under Models/spitfire. The GPL-2.0-or-later adaptation converts the coordinates and triangulates the geometry, adds breathing equipment and optional modern headgear, and animates the separate arm and leg pieces. See Tools/pilot_mesh.py, Source/PilotData.cs and Source/MilitaryPilot.cs. The native CarX driver is loaded from the running game and is not redistributed.
 
 The c208 and spitfire source snapshots contain CC0 notices at the snapshot root and the original GPL notices under their refit directories. Both sets of notices are retained. The permissions for each upstream component follow its applicable source notice.
+
+The five helicopter models and 26 instrument layouts are original FlightX meshes authored with Tools/airframes182.py in Blender. The flame and smoke fields are original procedural volumes from Tools/plume182.py. No Arma or server mod assets are included.

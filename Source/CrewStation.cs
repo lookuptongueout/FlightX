@@ -32,6 +32,10 @@ namespace DriftFlight {
                 case "c172":return new CrewStation(-.26f,.65f,1.91f,.96f,.82f,1.27f,true);
                 case "c208":return new CrewStation(-.31f,.49f,2.23f,.76f,.77f,.81f,true);
                 case "spitfire":return new CrewStation(0,.51f,.65f,.89f,-.29f,1.76f);
+                case "ah1s":return new CrewStation(0,.87f,1.95f,.93f,-.25f,.2f);
+                case "mi24":return new CrewStation(0,1.02f,3.14f,1,-.72f,.2f);
+                case "ah6":case "mh6":return new CrewStation(-.31f,.55f,.76f,.82f,-.25f,.2f,true);
+                case "ka52":return new CrewStation(-.38f,.87f,2.03f,.9f,-.28f,.2f,true);
                 default:return null;
             }
         }

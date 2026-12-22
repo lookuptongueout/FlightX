@@ -8,6 +8,33 @@ namespace DriftFlight.CarX {
             GUI.DrawTexture(new Rect(a.x,a.y-width*.5f,d.magnitude,width),Texture2D.whiteTexture);
             GUI.matrix=old;GUI.color=oldColor;
         }
+        internal static void Sight(Vector3 nose,Vector3 hit){
+            float scale=Mathf.Clamp(Screen.height/1080f,.75f,1.6f);
+            Vector2 center=new Vector2(nose.x,Screen.height-nose.y),aim=new Vector2(hit.x,Screen.height-hit.y);
+            for(int pass=0;pass<2;pass++){
+                float w=(pass==0?3.7f:1.8f)*scale;
+                var shadow=new Color(0,0,0,.67f);
+                if(nose.z>0)for(int i=0;i<4;i++){
+                    Vector2 d=i==0?Vector2.left:i==1?Vector2.right:i==2?Vector2.up:Vector2.down;
+                    Line(center+d*6*scale,center+d*14*scale,w,pass==0?shadow:new Color(.48f,1,.68f));
+                }
+                if(hit.z<=0)continue;
+                var amber=pass==0?shadow:new Color(1,.75f,.23f);
+                Vector2 prev=aim+Vector2.right*7*scale;
+                for(int i=1;i<=24;i++){
+                    float a=i*Mathf.PI/12;
+                    var next=aim+new Vector2(Mathf.Cos(a),Mathf.Sin(a))*7*scale;
+                    Line(prev,next,w,amber);prev=next;
+                }
+                Line(aim-Vector2.right*scale,aim+Vector2.right*scale,w,amber);
+            }
+        }
+        public static GUIStyle LoadStyle(GUIStyle source,float load){
+            if(!FlightTuning.WarnG(load))return source;
+            var style=new GUIStyle(source);
+            style.normal.textColor=FlightTuning.ExcessiveG(load)?new Color(1,.14f,.09f):new Color(1,.72f,.12f);
+            return style;
+        }
         static void Box(Rect r,Color c){
             Line(new Vector2(r.x,r.y),new Vector2(r.xMax,r.y),1.4f,c);Line(new Vector2(r.x,r.yMax),new Vector2(r.xMax,r.yMax),1.4f,c);
             Line(new Vector2(r.x,r.y),new Vector2(r.x,r.yMax),1.4f,c);Line(new Vector2(r.xMax,r.y),new Vector2(r.xMax,r.yMax),1.4f,c);
@@ -29,6 +56,8 @@ namespace DriftFlight.CarX {
             Box(left,c);Box(right,c);
             GUI.Label(left,f.Speed.ToString("0"),style);GUI.Label(right,f.Altitude>=0?f.Altitude.ToString("0"):"---",style);
             GUI.Label(new Rect(left.x,left.y-23*scale,left.width,21*scale),"KM/H",style);GUI.Label(new Rect(right.x,right.y-23*scale,right.width,21*scale),"M AGL",style);
+            GUI.Label(new Rect(left.x,left.yMax+3*scale,105*scale,25*scale),
+                FlightTuning.FormatG(f.NormalG),LoadStyle(style,f.NormalG));
             var head=new Rect(center.x-37*scale,center.y-165*scale,74*scale,26*scale);Box(head,c);GUI.Label(head,heading.ToString("000")+"°",style);
             for(int step=-3;step<=3;step++){
                 float x=center.x+step*42*scale;float yy=head.y-8*scale;Line(new Vector2(x,yy-7*scale),new Vector2(x,yy),1.2f,c);
@@ -43,8 +72,10 @@ namespace DriftFlight.CarX {
                 if(i!=0){GUI.Label(new Rect(center.x-outer-34*scale,y-10*scale,32*scale,20*scale),i.ToString(),style);GUI.Label(new Rect(center.x+outer+2*scale,y-10*scale,32*scale,20*scale),i.ToString(),style);}
             }
             GUI.matrix=matrix;
-            Line(center+new Vector2(-15*scale,0),center+new Vector2(-4*scale,0),2,c);Line(center+new Vector2(4*scale,0),center+new Vector2(15*scale,0),2,c);
-            Line(center+new Vector2(0,-13*scale),center+new Vector2(0,-4*scale),2,c);
+            if(!f.Profile.Armed){
+                Line(center+new Vector2(-15*scale,0),center+new Vector2(-4*scale,0),2,c);Line(center+new Vector2(4*scale,0),center+new Vector2(15*scale,0),2,c);
+                Line(center+new Vector2(0,-13*scale),center+new Vector2(0,-4*scale),2,c);
+            }
             GUI.Label(new Rect(center.x-125*scale,center.y+135*scale,250*scale,30*scale),f.Engine.Ready?(f.Burner?"AB": "THR "+(f.Engine.Throttle*100f).ToString("0")+"%")+"   "+(f.GearDown?"GEAR DN":"GEAR UP"):"ENGINE "+f.Engine.Mode.ToString().ToUpperInvariant(),style);
         }
     }

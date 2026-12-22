@@ -2,7 +2,7 @@ using System;
 using System.IO;
 namespace DriftFlight {
     // Independent room-scoped cosmetic tractor status. Not a remote force command.
-    // A receiver chooses to accept and simulates only its own local rigidbody.
+    // A receiver simulates only its own local rigidbody while sync is enabled.
     public sealed class UfoState {
         public const int Size=60;
         public const byte Allows=1,Beam=2,Captured=4,NativeCar=8;
@@ -36,9 +36,11 @@ namespace DriftFlight {
         }
     }
     public static class TractorRules {
+        public const float WarpSpeed=425f,FollowSpeed=475f,FollowAcceleration=640f;
+        public static float WarpClimb(float height)=>(float)Math.Sqrt(125*125+Math.Max(0,2*245*(3200-height)))-125;
         public const float Range=42f,MinHeight=4f,HoldHeight=7.5f,MaxCaptureSeconds=120f;
         // Acquisition remains narrow. Travel tolerates network lag only after consent.
-        public static bool InTransit(float distance)=>distance>=0 && distance<=68f;
+        public static bool InTransit(float distance)=>distance>=0 && distance<=155f;
         public static float Vertical(float input,bool warp,float height){
             if(!warp)return Math.Max(-1f,Math.Min(1f,input))*26f;
             return Math.Min(160f,(float)Math.Sqrt(Math.Max(0f,2*36*(1600-height))));

@@ -52,11 +52,14 @@ for p in sorted((assets/'Fleet').glob('*.flx')):
     else:packed=p.read_bytes()
     (output/'Fleet'/p.name).write_bytes(packed)
     manifest.append(dict(resource='DriftFlight.Fleet.'+p.name,kind='fleet',original=str(p.relative_to(source)),raw_sha256=hashlib.sha256(raw).hexdigest(),original_bytes=p.stat().st_size,packed_bytes=len(packed)))
-for p in [assets/'Pilot.bin',assets/'Aircraft.bin',assets/'Rig.bin',assets/'CockpitRig.bin',source/'HingedGear.bin',*sorted((assets/'Audio').glob('*.wav'))]:
+for p in [assets/'Plume.bin',assets/'Pilot.bin',assets/'Aircraft.bin',assets/'Rig.bin',assets/'CockpitRig.bin',source/'HingedGear.bin',*sorted((assets/'Audio').glob('*.wav'))]:
     b=p.read_bytes();packed=gz(b);assert gzip.decompress(packed)==b
     name='Audio.'+p.name if p.parent.name=='Audio' else p.name
     (output/(name+'.gz')).write_bytes(packed)
     manifest.append(dict(resource='DriftFlight.'+name+'.gz',kind='gzip',original=str(p.relative_to(source)),raw_sha256=hashlib.sha256(b).hexdigest(),original_bytes=len(b),packed_bytes=len(packed)))
+for p in sorted((assets/'Decks').glob('*.bin')):
+    b=p.read_bytes()
+    manifest.append(dict(resource='DriftFlight.Deck.'+p.name+'.gz',kind='deck',original=str(p.relative_to(source)),raw_sha256=hashlib.sha256(b).hexdigest(),original_bytes=len(b),packed_bytes=len(b)))
 for p in (assets/'Logo.png',assets/'Albedo.jpg',assets/'Mask.png'):
     b=p.read_bytes()
     manifest.append(dict(resource='DriftFlight.'+p.name,kind='raw',original=str(p.relative_to(source)),raw_sha256=hashlib.sha256(b).hexdigest(),original_bytes=len(b),packed_bytes=len(b)))

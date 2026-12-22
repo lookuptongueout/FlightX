@@ -12,7 +12,7 @@ namespace DriftFlight.CarX
         // Raw Rewired IDs are device dependent. All are editable in the mod panel.
         readonly string[] axisNames={"Roll (right X)","Pitch (right Y)","Yaw (left X)","Left stick vertical (spare)","Throttle up","Throttle down"};
         readonly int[] axes={2,3,0,1,5,4};
-        readonly string[] buttonNames={"Brake","Parking","Gear","Afterburner toggle","Freelook (hold)","Unassigned","Camera","Reset","Engine","Target / accept","Missile / bomb / beam","Gun (hold)","Flares","Flight mode","Unused","Summon/remove air course"};
+        readonly string[] buttonNames={"Brake","Parking","Gear","Afterburner toggle","Freelook (hold)","Unassigned","Camera","Reset","Engine","Target / release","Missile / bomb / beam","Gun / UFO roll (hold)","Flares","Flight mode","Unused","Summon/remove air course"};
         readonly int[] buttons={0,1,2,3,5,-1,12,13,10,14,9,4,11,6,-1,-1};
         readonly bool[] held=new bool[16],pressed=new bool[16];
         readonly float[] values=new float[6];

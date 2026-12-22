@@ -1,6 +1,6 @@
-# Building FlightX 1.8.1
+# Building FlightX 1.8.2
 
-This repository contains the source snapshot. The working tree combines the 1.7.1 developer source, the 1.7.2 patch and the 1.7.3 Source_Patch files, followed by 1.8.1 edits. The earlier downloads are left intact. The supplied converted assets are sufficient to build. Model conversion may require the original upstream files and Python dependencies.
+This repository contains the source snapshot. The working tree combines the 1.7.1 developer source, the 1.7.2 patch and the 1.7.3 Source_Patch files, followed by 1.8.2 edits. The earlier downloads are left intact. The supplied converted assets are sufficient to build. Model conversion may require the original upstream files and Python dependencies.
 
 ## Compile and test
 
@@ -19,20 +19,29 @@ The engine tests resolve the manifest, geometry and sidecar relative to the DLL 
 
 ## Package
 
-Use a fresh staging directory. Copy the Release DLL there as FlightX.CarX.v1.8.1.dll. Run the official local maykr.exe with the DLL path, -c pointing to the existing FlightX_maykr.kmc, -o pointing to the destination folder and -np. Maykr handles validation. Pair the resulting KSM with FlightX.v1.8.1.assets. Keep private KMC files separate. The exact submitted DLL remains in the maintainer's local build evidence.
+Use a fresh staging directory. Copy the Release DLL there as FlightX.CarX.v1.8.2.dll. Run the official local maykr.exe with the DLL path, -c pointing to the existing FlightX_maykr.kmc, -o pointing to the destination folder and -np. Maykr handles validation. Pair the resulting KSM with FlightX.v1.8.2.assets. Keep private KMC files separate. The exact submitted DLL remains in the maintainer's local build evidence.
 
 ## Source map
 
 - DriftFlightMod wires together lifecycle, input, cameras and the in-game menu. FlightKeys and PadInput/PadBindings handle recorded controls.
-- FlightSession controls physics. UfoAbduction and UfoState implement local consent and follow behavior.
+- FlightSession controls physics. UfoAbduction and UfoState implement automatic capture, voluntary release and carry behavior.
 - FlightSync matches network peers. CombatEvent, ArcadeCombat and CombatFx separate transport, simulation and visual effects.
 - FleetAsset loads FLX geometry. CrewStation holds model-specific offsets. FlightPresentation, FleetCockpit, PanelFace, MilitaryPilot, NativePilot, SoftFx, VaporFx and UfoBeamFx own presentation.
 - Tests runs offline gameplay and packed-resource checks. InputTests uses test doubles for Rewired-style devices, Unity input and Kino preferences. Neither suite starts CarX.
 
 ## Rebuilding the data file
 
-Download the matching KSM and asset pack from [GitHub Releases](https://github.com/lookuptongueout/FlightX/releases/tag/v1.8.1). Extract FlightX.v1.8.1.assets into the project root before running the offline tests. To regenerate it from the supplied sources, use Python 3 with NumPy. Run Tools/pilot_mesh.py, Tools/pack_resources.py and Tools/make_asset_pack.py from the project root in that order. Compile the DLL again after regeneration because the pack identity is compiled into it. Compression may differ between Python versions.
+Download the matching KSM and asset pack from [GitHub Releases](https://github.com/lookuptongueout/FlightX/releases/tag/v1.8.2). Extract FlightX.v1.8.2.assets into the project root before running the offline tests. To regenerate it from the supplied sources, use Python 3 with NumPy. Run Tools/pack_resources.py and Tools/make_asset_pack.py from the project root in that order. The prebuilt geometry in Source/Assets is sufficient. To edit the new 1.8.2 art, use Blender 5.3 in background mode before packing.
 
-Previews contains approved offline samples. Tools/Preview renders the raw BMPs using the same textures and pilot data. For this optional preview, create a sibling visual181 directory, build the project with .NET 8 and run the resulting DLL from the extracted project root. Captions are applied separately.
+```text
+blender -b --factory-startup -P Tools/airframes182.py -- deck rotor preview
+blender -b --factory-startup -P Tools/damage182.py
+python Tools/rotor_sound.py
+```
+
+The first script generates helicopter and cockpit meshes. The second bakes the flame and soot fields and renders the damage preview. The third generates the looping rotor sample.
+ Compile the DLL again after regeneration because the pack identity is compiled into it. Compression may differ between Python versions.
+
+Previews contains offline samples. Tools/Preview is for legacy 1.8.1 renders. It renders the raw BMPs using the same textures and pilot data. For this optional preview, create a sibling visual181 directory, build the project with .NET 8 and run the resulting DLL from the extracted project root. Captions are applied separately.
 
 

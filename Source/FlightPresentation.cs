@@ -15,6 +15,21 @@ namespace DriftFlight.CarX
         readonly Dictionary<Behaviour,bool> muted=new Dictionary<Behaviour,bool>();
         readonly List<UObject> created=new List<UObject>();
         Camera camera;
+        Exterior exterior;
+        bool systemsFailed;
+        public void Systems(int damage,int lights,bool warp){
+            if(systemsFailed)return;
+            try{UpdateSystems(damage,lights,warp);}
+            catch(Exception e){
+                systemsFailed=true;cockpit?.ClearCuts();exterior?.Dispose();exterior=null;
+                Status+=" | Exterior: "+CarXBinding.Root(e);
+            }
+        }
+        void UpdateSystems(int damage,int lights,bool warp){
+            if(exterior==null)exterior=new Exterior(link);
+            if(exterior.Sections!=(damage&14))cockpit?.ClearCuts();
+            exterior.Tick(damage,lights,warp,crashHidden.Count==0);
+        }
         float oldFov,oldNear,extraFov;
         Vector3 oldPosition,flightPosition;
         Quaternion oldRotation,flightRotation;
@@ -202,6 +217,7 @@ namespace DriftFlight.CarX
             oldPosition=c.transform.position;oldRotation=c.transform.rotation;
             float kph=link.Body.velocity.magnitude*3.6f;
             float desired=SyncRules.FieldOfView(75,kph,SpeedFov)-75;
+            if(link.Profile.Ufo&&SpeedFov>0)desired+=18*Mathf.InverseLerp(310,1350,kph);
             extraFov=Mathf.Lerp(extraFov,desired,1-Mathf.Exp(-Time.deltaTime*3.2f));
             var b=link.VisualBounds;var t=link.Body.transform;
             orbitYaw=Mathf.Repeat(orbitYaw+LookX*115f*PadLookSensitivity*Time.unscaledDeltaTime+180f,360f)-180f;
@@ -236,6 +252,13 @@ namespace DriftFlight.CarX
             flightPosition=c.transform.position;flightRotation=c.transform.rotation;
             flightFov=c.fieldOfView;flightNear=c.nearClipPlane;
         }
+        Vector3 crew;float power;
+        void SmoothCrew(ref float pitch,ref float roll,ref float yaw,float throttle){
+            float alpha=1-Mathf.Exp(-11f*Time.deltaTime);
+            crew=Vector3.Lerp(crew,new Vector3(pitch,roll,yaw),alpha);
+            power=Mathf.Lerp(power,throttle,alpha);
+            pitch=crew.x;roll=crew.y;yaw=crew.z;
+        }
         public void Update(EngineSpool e,float speed,bool burner,float pitch,float roll,float yaw,bool paused,bool vaporOn,float gear,bool airbrake)
         {
             // Reapply snapshot-only donor states in case the normal car refreshes its visuals.
@@ -243,11 +266,12 @@ namespace DriftFlight.CarX
             foreach(var r in hidden.Keys)if(r){r.enabled=false;r.forceRenderingOff=true;}
             foreach(var b in muted.Keys)if(b)b.enabled=false;
             if(fmod!=null)try{fmod.Update(e.Rpm,speed,burner,paused,view==2,(int)e.Mode);}catch{fmod.Dispose();fmod=null;Status+=" | FMOD playback lost";}
+            if(!paused)SmoothCrew(ref pitch,ref roll,ref yaw,e.Throttle);
             if(link.Controls!=null)link.Controls.Update(e,pitch,roll,yaw);
-            if(pilot!=null&&crashHidden.Count==0)Attempt("Pilot pose",()=>pilot.Update(e,pitch,roll,yaw,e.Throttle));
+            if(pilot!=null&&crashHidden.Count==0)Attempt("Pilot pose",()=>pilot.Update(e,pitch,roll,yaw,power));
             if(cockpit!=null&&crashHidden.Count==0){
                 cockpit.SetCockpit(view==2);
-                cockpit.Update(yaw,pitch,roll,e.Throttle,speed,e.Rpm,ClearCockpit);
+                cockpit.Update(yaw,pitch,roll,power,speed,e.Rpm,ClearCockpit);
             }
             Exhaust(e.Rpm,burner,e.Ready);
             link.FleetVisual?.Update(e.Rpm,view==2,ClearCockpit,crashHidden.Count==0);
@@ -273,6 +297,7 @@ namespace DriftFlight.CarX
             link.FleetVisual?.Update(rpm,false,false,crashHidden.Count==0);
             link.FleetVisual?.UpdateMotion(speed,gear,crashHidden.Count==0);
             if(crashHidden.Count>0)return;
+            SmoothCrew(ref pitch,ref roll,ref yaw,throttle);throttle=power;
             link.Controls?.UpdateVisual((EngineSpool.State)engineState,throttle,pitch,roll,yaw);
             var cam=Camera.main;
             float distance=cam?Vector3.Distance(cam.transform.position,link.Body.position):1000f;
@@ -289,7 +314,7 @@ namespace DriftFlight.CarX
         }
         public void Restore()
         {
-            SoftFx.Draws.Remove(PaintExhaust);RestoreCamera();vapor.Dispose();fmod?.Dispose();fmod=null;cockpit?.Dispose();cockpit=null;
+            SoftFx.Draws.Remove(PaintExhaust);RestoreCamera();vapor.Dispose();fmod?.Dispose();fmod=null;cockpit?.Dispose();cockpit=null;exterior?.Dispose();exterior=null;
             
             foreach(var p in hidden)if(p.Key){p.Key.enabled=p.Value;p.Key.forceRenderingOff=forced[p.Key];}
             foreach(var p in muted)if(p.Key)p.Key.enabled=p.Value;

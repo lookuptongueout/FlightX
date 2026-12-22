@@ -3,6 +3,19 @@ namespace DriftFlight
 {
     public static class FlightTuning
     {
+        // Specific force at the centre of mass along the aircraft normal.
+        // Remove gravity before normalization so steady level flight reads +1 G.
+        public static float NormalG(float deltaSpeed,float gravityAlongUp,float gravity,float dt){
+            if(dt<=0f||gravity<.001f)return 0f;
+            return (deltaSpeed/dt-gravityAlongUp)/gravity;
+        }
+        public static float SmoothG(float previous,float sample,float dt){
+            if(float.IsNaN(sample)||float.IsInfinity(sample)||dt<=0)return previous;
+            return previous+(sample-previous)*(1f-(float)Math.Exp(-dt/.145f));
+        }
+        public static bool ExcessiveG(float g)=>g>=7f||g<=-3f;
+        public static bool WarnG(float g)=>g>=4f||g<=-2f;
+        public static string FormatG(float g)=>g.ToString("+0.0;-0.0;0.0",System.Globalization.CultureInfo.InvariantCulture)+" G";
         public const float SensitivityMin=.15f,SensitivityMax=4f,LookMin=.25f,LookMax=6f;
         public static float Sensitivity(float value)=>Math.Max(SensitivityMin,Math.Min(SensitivityMax,value));
         public static float RateGain(float s)=>1f+.24f*Math.Max(0,Sensitivity(s)-1);

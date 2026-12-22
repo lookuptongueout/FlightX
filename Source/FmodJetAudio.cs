@@ -70,7 +70,7 @@ namespace DriftFlight.CarX {
             var c=a[3];Set(c,"setVolume",volume);Set(c,"setPitch",pitch);Set(c,"setPaused",false);return c;
         }
         public void Start(){
-            foreach(string name in propulsion=="prop"?new[]{"prop","wind"}:propulsion=="ufo"?new[]{"wind"}:new[]{"idle","roar","burner","wind"})loops[name]=Begin(name,true,0,1);
+            foreach(string name in propulsion=="rotor"?new[]{"rotor","idle","wind"}:propulsion=="prop"?new[]{"prop","wind"}:propulsion=="ufo"?new[]{"wind"}:new[]{"idle","roar","burner","wind"})loops[name]=Begin(name,true,0,1);
             if(propulsion=="jet"){Load("start",false);Load("stop",false);}
         }
         public void Update(float rpm,float speed,bool burner,bool paused,bool cockpit,int state,float distance=0){
@@ -83,6 +83,7 @@ namespace DriftFlight.CarX {
             float running=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.004f,.28f,rpm));
             float power=Mathf.InverseLerp(.28f,1,rpm);
             float interior=cockpit?.65f:1f;
+            Layer("rotor",att*running*(.46f+.22f*power)*interior,.36f+.58f*running+.08f*power);
             Layer("prop",att*running*(.22f+.25f*power)*interior,.56f+.68f*rpm);
             Layer("idle",att*running*(state==1?.30f:1f)*(.11f*(1-power)+.025f)*interior,.76f+.24f*Mathf.Clamp01(rpm/.28f)+.08f*power);
             Layer("roar",att*running*(.025f+.34f*power)*interior,.85f+.18f*rpm);
@@ -112,7 +113,7 @@ namespace DriftFlight.CarX {
             passCooldown=Time.time+2.4f;
             try{
                 oneShots.RemoveAll(c=>!Playing(c));
-                pass=Begin(propulsion=="prop"?"prop_pass":"pass",false,.15f+.83f*amount,.94f+amount*.14f);
+                pass=Begin(propulsion=="prop"||propulsion=="rotor"?"prop_pass":"pass",false,.15f+.83f*amount,.94f+amount*.14f);
                 oneShots.Add(pass);
             }catch(Exception ex){Debug.LogWarning("[FlightX] Flyby sound: "+ex.Message);}
         }

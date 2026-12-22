@@ -35,6 +35,16 @@ namespace DriftFlight
         }
     }
     // Different event kinds can arrive out of send order on the same channel.
+    internal static class DamageRules {
+        // Engine, port, starboard, tail, body. Coordinates normalized by half-extents.
+        internal static int Zone(float x,float z,bool rotor,bool ufo){
+            if(ufo)return 4;
+            if(rotor)return z<-.37f?3:z<.44f?0:4;
+            if(z<-.54f&&Math.Abs(x)>.135f&&Math.Abs(x)<.55f)return 3;
+            if(Math.Abs(x)>.39f)return x<0?1:2;
+            return z<.08f?0:4;
+        }
+    }
     public sealed class CombatHistory {
         readonly uint[] seq=new uint[5];
         readonly bool[] seen=new bool[5];

@@ -14,3 +14,5 @@ continuous synthetic UI tone, not a real aircraft lock recording.
 Tools/refine_audio_v12.py shows the revision; run on the original v1.1
 embedded clips, not repeatedly on the derived v1.2 clips. Gun and flare WAVs
 are unchanged from 1.1. All clips are subject to live game mix verification.
+
+FlightX 1.8.2 adds an original synthesized rotor loop. Tools/rotor_sound.py regenerates the sample.

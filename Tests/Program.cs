@@ -226,8 +226,8 @@ Require(FlightPacket.TryDecode(mirrorPacket.Encode(),out var mp)&&mp.NativeId==1
 mirrorPacket.NativeId=-1;Require(!FlightPacket.TryDecode(mirrorPacket.Encode(),out _),"Reject unassociated native mirror flag.");
 
 // FlightX v1.5: stable aircraft identities and performance profiles.
-Require(FleetCatalog.All.Length==23,"23 selectable aircraft profiles.");
-Require(FleetCatalog.All.Select(p=>p.Key).Distinct().Count()==23,"Unique fleet keys.");
+Require(FleetCatalog.All.Length==28,"28 selectable aircraft profiles.");
+Require(FleetCatalog.All.Select(p=>p.Key).Distinct().Count()==28,"Unique fleet keys.");
 foreach(var p in FleetCatalog.All){
     Require(FleetCatalog.Valid(p.Id)&&ReferenceEquals(FleetCatalog.Get(p.Id),p)&&p.Dimension>0&&p.Thrust>0&&p.Turn>0&&p.Lift>0&&p.Dry>0,"Valid fleet profile: "+p.Name);
     var fp=new FlightPacket{Channel=channel,Sender=17,Flags=FlightPacket.Flying,AircraftId=(ushort)p.Id};
@@ -235,7 +235,7 @@ foreach(var p in FleetCatalog.All){
     Require(FlightPacket.TryDecode(fp.Encode(),out var rx)&&rx.AircraftId==p.Id,"Aircraft identity roundtrip: "+p.Name);
     if(p.Id!=0)Require(p.Governor(0,false)==1&&p.Governor(p.Dry,false)==0&&p.Governor(p.Boost,true)==0,"Map-sized speed envelope: "+p.Name);
 }
-var badFleet=new FlightPacket{Channel=channel,Sender=17,Flags=FlightPacket.Flying,AircraftId=24};badFleet.V[6]=1;
+var badFleet=new FlightPacket{Channel=channel,Sender=17,Flags=FlightPacket.Flying,AircraftId=28};badFleet.V[6]=1;
 Require(!FlightPacket.TryDecode(badFleet.Encode(),out _),"Unknown fleet ID is rejected.");
 Require(FleetCatalog.Get(0).Governor(280,true)==FlightTuning.Governor(280,true),"Original F-35 governor preserved.");
 
@@ -272,6 +272,7 @@ if(args.Length==2&&args[0]=="--packed"){
     string packPath=Path.Combine(root,DriftFlight.CarX.AssetPackIdentity.FileName);
     var pack=new DriftFlight.CarX.AssetPack(packPath);
     DriftFlight.CarX.PackedAsset.Sidecar=pack;
+    Release182.Run(asm,Require);
     var military=new DriftFlight.CarX.PilotData(DriftFlight.CarX.PackedAsset.Open(asm,"DriftFlight.Pilot.bin"));
     Require(military.Parts.Count==25&&military.Fabric.All(t=>t.Length==512*512*3),"Decoded articulated pilot and flight-suit textures");
     foreach(bool period in new[]{true,false}){
@@ -281,7 +282,7 @@ if(args.Length==2&&args[0]=="--packed"){
         Require(first.Count==11&&first.Any(p=>p.Name=="Pilot-Body")&&first.Count(p=>p.Name.EndsWith("Arm"))==4,"First-person suit with moving arms only below head");
         Require(first.All(p=>Enumerable.Range(0,p.Points.Length/5).All(i=>p.Points[5*i+1]<-.13f)),"Military pilot in rest pose clears forward view");
     }
-    Require(pack.Count==43,"All 43 external asset records are present.");
+    Require(pack.Count==76,"All 76 external asset records are present.");
     Require(resourceNames.Length==1&&resourceNames[0]=="DriftFlight.Logo.png","Only the icon is embedded in the DLL.");
     Require(new FileInfo(args[1]).Length<1024*1024,"Maykr DLL is less than 1 MB.");
     string temp=Path.Combine(Path.GetTempPath(),"FlightXPackTest-"+Guid.NewGuid().ToString("N"));
@@ -348,7 +349,7 @@ Require(history18.Fresh(CombatEvent.Flare,0),"Handle per-kind packet sequence wr
 Require(TractorRules.Vertical(0,false,0)==0,"No climb or descent at neutral.");
 Require(TractorRules.Vertical(-1,false,500)==-26&&TractorRules.Vertical(1,false,500)==26,"Independent vertical command.");
 Require(TractorRules.Vertical(0,true,1601)==0&&TractorRules.Vertical(0,true,0)>120,"Warp climb tapers off at ceiling.");
-Require(TractorRules.InTransit(45)&&!TractorRules.InTransit(69)&&!TractorRules.InTransit(float.NaN),"Bounded accepted travel range.");
+Require(TractorRules.InTransit(45)&&!TractorRules.InTransit(156)&&!TractorRules.InTransit(float.NaN),"Bounded accepted travel range.");
 Require(!TractorRules.InBeam(45,0)&&!TractorRules.InBeam(8,12),"Travel tolerance does not loosen acquisition.");
 Require(TractorRules.Follow(0,0)==0&&TractorRules.Follow(200,80)==92,"Bounded follower acceleration.");
 foreach(int delay in new[]{0,5,10}){

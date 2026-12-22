@@ -8,6 +8,7 @@ namespace DriftFlight {
    Id=id;Key=key;Name=name;Group=group;Dimension=dimension;Thrust=thrust;Turn=turn;Dry=dry;Boost=boost;Lift=lift;Burner=burner;FixedGear=fixedGear;Propulsion=propulsion;Armed=armed;
   }
   public bool Bomber=>Key=="b1"||Key=="b2"; public bool Countermeasures=>Armed||Bomber;
+  public bool Rotor=>Propulsion=="rotor";public bool Hover=>Rotor||Ufo;
   public bool Prop=>Propulsion=="prop";public bool Ufo=>Propulsion=="ufo";
   public float Governor(float speed,bool boost){
    if(Id==0)return FlightTuning.Governor(speed,boost);
@@ -41,6 +42,11 @@ namespace DriftFlight {
    new AircraftProfile(20,"c208","Cessna 208 Caravan","Light aircraft",12,0.58f,0.68f,155,155,65,false,true,"prop",false),
    new AircraftProfile(21,"spitfire","Supermarine Spitfire Mk Vb","Light aircraft",11,0.69f,1.08f,185,185,65,false,false,"prop",false),
    new AircraftProfile(22,"ufo","UFO • Flying Saucer","Experimental",11,0.95f,1.2f,260,260,70,false,true,"ufo",false),
+   new AircraftProfile(23,"ah1s","AH-1S Cobra","Helicopters",13.5f,1,1,239,239,1,false,true,"rotor",true),
+   new AircraftProfile(24,"mi24","Mi-24 Hind","Helicopters",17.2f,.84f,.79f,268,268,1,false,false,"rotor",true),
+   new AircraftProfile(25,"ah6","AH-6 Little Bird","Helicopters",8.4f,1.21f,1.31f,214,214,1,false,true,"rotor",true),
+   new AircraftProfile(26,"mh6","MH-6 Little Bird","Helicopters",8.4f,1.24f,1.32f,211,211,1,false,true,"rotor",false),
+   new AircraftProfile(27,"ka52","Ka-52 Alligator","Helicopters",14.5f,1.08f,1.04f,257,257,1,false,false,"rotor",true),
   };
   public static bool Valid(int id)=>id>=0&&id<All.Length;
   public static AircraftProfile Get(int id)=>Valid(id)?All[id]:All[0];
