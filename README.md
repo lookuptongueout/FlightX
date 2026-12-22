@@ -2,9 +2,9 @@
 
 FlightX is a flight mod for CarX Drift Racing Online, built for Kino/KSL. It brings a diverse fleet of military and civilian aircraft to Freeride.
 
-**Current release — 1.8.2 (public test release)**
+**Current release — 1.8.3 (public test release)**
 
-[Download FlightX 1.8.2](https://github.com/lookuptongueout/FlightX/releases/tag/v1.8.2) and follow the installation instructions below.
+[Download FlightX 1.8.3](https://github.com/lookuptongueout/FlightX/releases/tag/v1.8.3) and follow the installation instructions below.
 
 ![FlightX logo](Previews/FlightX_Logo.png)
 
@@ -14,12 +14,30 @@ This project is independent of the developers of CarX Drift Racing Online. Fligh
 
 Close CarX. Move the old FlightX folder outside `kino/mods` and keep it as a backup. Extract the install ZIP into `CarX Drift Racing Online/kino/mods/`. The only two files in the new FlightX folder should be
 
-- `FlightX.CarX.v1.8.2.ksm`
-- `FlightX.v1.8.2.assets`
+- `FlightX.CarX.v1.8.3.ksm`
+- `FlightX.v1.8.3.assets`
 
-Keep the files together. The asset file includes the helicopter, cockpit, audio and effect data. The old pack will fail verification. Start CarX, verify that Kino reports version 1.8.2, select the aircraft, park upright in Freeride and press Ctrl+F9. To roll back, close CarX and replace the whole folder with the backup.
+Keep the files together. The asset file includes the helicopter, cockpit, audio and effect data. Start CarX, verify that Kino reports version 1.8.3, select the aircraft, park upright in Freeride and press Ctrl+F9. To roll back, close CarX and replace the whole folder with the backup.
 
-## Flying the new aircraft
+## Audio settings
+
+Open **Kino > FlightX > Audio settings** to change the volume of FlightX sounds. Each player controls their own mix. Changes take effect as you adjust the sliders and save locally.
+
+| Level | Default |
+|---|---:|
+| Master FlightX volume | 100% |
+| Your engine | 80% |
+| Other players' engines | 100% |
+| Flybys | 100% |
+| Weapons and explosions | 85% |
+| Wind and aerodynamic effects | 65% |
+| Cockpit warnings | 80% |
+
+For quieter engines without losing the sound of a fast pass, lower **Other players' engines** and leave **Flybys** up. Engine levels also cover propellers and helicopter rotors. **Cockpit warnings** controls target lock and incoming missile tones.
+
+Use **Sound effects** to mute FlightX while keeping your levels. **Reset audio levels** restores all seven defaults. The sliders leave CarX's own audio settings alone.
+
+## Flying the aircraft
 
 Choose the AH-1S Cobra, Mi-24 Hind, AH-6 or MH-6 Little Bird, or Ka-52 Alligator from Helicopters. The MH-6 is the utility variant. All five use assisted flight. The Ka-52 has counter-rotating main rotors.
 
@@ -37,7 +55,7 @@ Release hover hold to maneuver. Use the FlightX menu during flight to switch nav
 
 ## Multiplayer
 
-The flight packet changed. Use 1.8.2 on both clients, enable sync, and join the same room with matching group codes. Keep native position mirroring on. Each client checks native vehicle identity and motion, including a repeated pose match when identity is unavailable. Ambiguous matches stay visible to avoid hiding unrelated drivers. A client without FlightX will still see the native car.
+The 1.8.2 flight packet is unchanged. For testing, use 1.8.3 on both clients, enable sync, and join the same room with matching group codes. Keep native position mirroring on. Each client checks native vehicle identity and motion, including a repeated pose match when identity is unavailable. Ambiguous matches stay visible to avoid hiding unrelated drivers. A client without FlightX will still see the native car.
 
 - **B-1B and B-2** — K opens the bay. Wait for OPEN, then L drops up to 12 bombs from a load of 24. Peers receive release position and velocity, simulate the fall against their own map and render blast effects. The bomb event includes a duplicate send with sequence filtering. Ground drivers need no aircraft to see it. Map differences, latency and lost packets can affect timing.
 - **Ground cars** — Enabling aircraft sync includes combat and tractor beams automatically, including when driving. Turn sync off to leave both systems. The local client checks distance, obstruction and cooldown. The impulse sends it up and outward with falloff to 56 m. There is no car health bar, disable state or remote hit command. Aircraft use the existing combat damage system.
@@ -62,7 +80,7 @@ The flight packet changed. Use 1.8.2 on both clients, enable sync, and join the 
 
 ## Verification
 
-Maykr generated the KSM. The build passed 1,025 engine and asset checks and 20 simulated input checks. The offline suite checks the packet format, rotor assemblies, landing supports, packed volume data, cockpit geometry, signed loads and simulated input. The F-35 retains its original interior. All 26 converted crewed aircraft cleared 36 sampled forward rays apiece in the static clear view. Blender renders show the design and asset geometry. Appearance in CarX depends on its lighting and compatible transparent shaders.
+Maykr generated the KSM. The build passed 1,025 engine and asset checks, 20 simulated input checks and 51 simulated audio checks. The offline suite checks the packet format, rotor assemblies, landing supports, packed volume data, cockpit geometry, signed loads and simulated input. The F-35 retains its original interior. All 26 converted crewed aircraft cleared 36 sampled forward rays apiece in the static clear view. Blender renders show the design and asset geometry. Appearance in CarX depends on its lighting and compatible transparent shaders.
 
 Live CarX rendering, camera restoration, controller hardware, FMOD playback, performance during multiple salvos and two-client behavior remain unverified. The repository includes the test checklist, source, build instructions and original asset credits.
 

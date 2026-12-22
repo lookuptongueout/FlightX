@@ -1,10 +1,10 @@
-# Building FlightX 1.8.2
+# Building FlightX 1.8.3
 
-This repository contains the source snapshot. The working tree combines the 1.7.1 developer source, the 1.7.2 patch and the 1.7.3 Source_Patch files, followed by 1.8.2 edits. The earlier downloads are left intact. The supplied converted assets are sufficient to build. Model conversion may require the original upstream files and Python dependencies.
+This repository contains the source snapshot. The working tree combines the 1.7.1 developer source, the 1.7.2 patch and the 1.7.3 Source_Patch files, followed by 1.8.3 edits. The earlier downloads are left intact. The supplied converted assets are sufficient to build. Model conversion may require the original upstream files and Python dependencies.
 
 ## Compile and test
 
-Use Build-Offline.ps1 from the extracted project directory with the Unity editor Data directory, KSL API DLL and CarX Managed directory indicated in the script. It uses Unity's bundled .NET SDK 8 and Mono reference assemblies for .NET Framework 4.7.2. The script builds locally and runs both suites without invoking Maykr. It writes EngineResults.log and InputResults.log. External SDK, game binaries and signing profiles are excluded.
+Use Build-Offline.ps1 from the extracted project directory with the Unity editor Data directory, KSL API DLL and CarX Managed directory indicated in the script. It uses Unity's bundled .NET SDK 8 and Mono reference assemblies for .NET Framework 4.7.2. The script builds locally and runs all three suites without invoking Maykr. It writes EngineResults.log, InputResults.log and AudioResults.log. External SDK, game binaries and signing profiles are excluded.
 
 For a standard .NET SDK 8 environment with NuGet access, use PowerShell from the source root with KslApi and GameManaged variables pointing to those files.
 
@@ -13,13 +13,14 @@ dotnet build Source/DriftFlight.CarX.csproj -c Release "-p:KslApi=$KslApi" "-p:G
 $dll=(Resolve-Path Source/bin/Release/net472/FlightX.CarX.dll).Path
 dotnet run -c Release --project Tests/EngineTest.csproj -- --packed $dll
 dotnet run -c Release --project InputTests/InputTests.csproj
+dotnet run -c Release --project AudioTests/AudioTests.csproj
 ```
 
-The engine tests resolve the manifest, geometry and sidecar relative to the DLL in the build tree. The packaged asset pack has 43 entries. Only Logo.png is embedded. To regenerate after editing assets, run Tools/pack_resources.py then Tools/make_asset_pack.py and rebuild the DLL with the regenerated AssetPackIdentity.cs. Rerun both suites.
+The engine tests resolve the manifest, geometry and sidecar relative to the DLL in the build tree. The packaged asset pack has 76 entries. Only Logo.png is embedded. To regenerate after editing assets, run Tools/pack_resources.py then Tools/make_asset_pack.py and rebuild the DLL with the regenerated AssetPackIdentity.cs. Rerun all three suites.
 
 ## Package
 
-Use a fresh staging directory. Copy the Release DLL there as FlightX.CarX.v1.8.2.dll. Run the official local maykr.exe with the DLL path, -c pointing to the existing FlightX_maykr.kmc, -o pointing to the destination folder and -np. Maykr handles validation. Pair the resulting KSM with FlightX.v1.8.2.assets. Keep private KMC files separate. The exact submitted DLL remains in the maintainer's local build evidence.
+Use a fresh staging directory. Copy the Release DLL there as FlightX.CarX.v1.8.3.dll. Run the official local maykr.exe with the DLL path, -c pointing to the existing FlightX_maykr.kmc, -o pointing to the destination folder and -np. Maykr handles validation. Pair the resulting KSM with FlightX.v1.8.3.assets. Keep private KMC files separate. The exact submitted DLL remains in the maintainer's local build evidence.
 
 ## Source map
 
@@ -27,11 +28,11 @@ Use a fresh staging directory. Copy the Release DLL there as FlightX.CarX.v1.8.2
 - FlightSession controls physics. UfoAbduction and UfoState implement automatic capture, voluntary release and carry behavior.
 - FlightSync matches network peers. CombatEvent, ArcadeCombat and CombatFx separate transport, simulation and visual effects.
 - FleetAsset loads FLX geometry. CrewStation holds model-specific offsets. FlightPresentation, FleetCockpit, PanelFace, MilitaryPilot, NativePilot, SoftFx, VaporFx and UfoBeamFx own presentation.
-- Tests runs offline gameplay and packed-resource checks. InputTests uses test doubles for Rewired-style devices, Unity input and Kino preferences. Neither suite starts CarX.
+- Tests runs offline gameplay and packed-resource checks. InputTests uses test doubles for Rewired-style devices, Unity input and Kino preferences. AudioTests exercises FlightAudioMix and FmodJetAudio with simulated Kino settings, Unity timing and FMOD channels. The suites run without starting CarX.
 
 ## Rebuilding the data file
 
-Download the matching KSM and asset pack from [GitHub Releases](https://github.com/lookuptongueout/FlightX/releases/tag/v1.8.2). Extract FlightX.v1.8.2.assets into the project root before running the offline tests. To regenerate it from the supplied sources, use Python 3 with NumPy. Run Tools/pack_resources.py and Tools/make_asset_pack.py from the project root in that order. The prebuilt geometry in Source/Assets is sufficient. To edit the new 1.8.2 art, use Blender 5.3 in background mode before packing.
+Download the matching KSM and asset pack from [GitHub Releases](https://github.com/lookuptongueout/FlightX/releases/tag/v1.8.3). Extract FlightX.v1.8.3.assets into the project root before running the offline tests. To regenerate it from the supplied sources, use Python 3 with NumPy. Run Tools/pack_resources.py and Tools/make_asset_pack.py from the project root in that order. The prebuilt geometry in Source/Assets is sufficient. To edit the 1.8.2 art, use Blender 5.3 in background mode before packing.
 
 ```text
 blender -b --factory-startup -P Tools/airframes182.py -- deck rotor preview

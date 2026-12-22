@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.3
+
+Added seven saved volume sliders to FlightX. You can now turn down your engine, keep other aircraft audible, and adjust flybys, combat effects, wind and warnings separately. The master level scales all FlightX sounds. The existing mute switch preserves your settings, and Reset audio levels restores the defaults.
+
+Added 51 offline checks for the mixer, live channel updates and saved settings. Aircraft sync uses the same packet format as 1.8.2.
+
 ## 1.8.2
 
 FlightX 1.8.2 adds five helicopters, 26 modeled cockpit layouts, smoother pilot movement and a live G-force gauge. Look for amber at +4 or −2 G and red at +7 or −3 G.

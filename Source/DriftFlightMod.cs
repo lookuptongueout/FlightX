@@ -7,7 +7,7 @@ using UnityEngine;
 namespace DriftFlight.CarX
 {
     [DefaultExecutionOrder(10000)]
-    [KSLMeta("FlightX", "1.8.2", "DriftFlight")]
+    [KSLMeta("FlightX", "1.8.3", "DriftFlight")]
     public sealed class DriftFlightMod : BaseMod
     {
         FlightSession flight;
@@ -21,7 +21,7 @@ namespace DriftFlight.CarX
         readonly FlightKeys keys=new FlightKeys();
         readonly PadInput pad=new PadInput();
         readonly AirCourse course=new AirCourse();
-        bool soundsEnabled=true,nativeMirror=true;
+        bool soundsEnabled=true,nativeMirror=true,showAudio;
         bool assetsReady;
         Texture2D icon;
         public override Texture2D GetIcon(){if(!icon)icon=Kino.Utils.LoadEmbeddedTexture(Assembly.GetExecutingAssembly(),"DriftFlight.Logo.png");return icon;}
@@ -47,7 +47,7 @@ namespace DriftFlight.CarX
                 string flat=Path.Combine(mods,AssetPackIdentity.FileName);
                 string path=beside!=null&&File.Exists(beside)?beside:File.Exists(fallback)?fallback:File.Exists(flat)?flat:beside??fallback;
                 PackedAsset.Sidecar=new AssetPack(path);assetsReady=true;
-                Say("FlightX 1.8.2 ready • Aircraft asset pack verified.");return true;
+                Say("FlightX 1.8.3 ready • Aircraft asset pack verified.");return true;
             }catch(Exception e){
                 PackedAsset.Sidecar=null;assetsReady=false;
                 Say("FlightX asset pack unavailable: "+CarXBinding.Root(e)+" Put "+AssetPackIdentity.FileName+" next to the FlightX .ksm, then reload assets.");
@@ -64,6 +64,7 @@ namespace DriftFlight.CarX
             TryAssets();
             ClearKeys();
             pad.Load();
+            FlightAudioMix.Load();
             selector=new GarageSelector(aircraftAssets);
             sync=new FlightSync(aircraftAssets);combat=new ArcadeCombat(sync,aircraftAssets);tractor=new UfoAbduction(sync,keys,pad);
             try{invertKeyboard=Kino.Prefs.Get("v05_kb_invert",false);keyboardSensitivity=FlightTuning.Sensitivity(Kino.Prefs.Get("v05_kb_sensitivity",1f));
@@ -93,7 +94,7 @@ namespace DriftFlight.CarX
             BindHold(KeyCode.E,YawRight,"Yaw right"); BindHold(KeyCode.Q,YawLeft,"Yaw left");
             BindHold(KeyCode.W,ThrottleUp,"Increase throttle"); BindHold(KeyCode.S,ThrottleDown,"Decrease throttle");
             BindHold(KeyCode.Space,Brake,"Wheel brakes"); keys.Bind(KeyCode.LeftShift,()=>WhenFlight(ToggleBoost),"FlightX: Afterburner toggle",ActionType.Pressed);
-            if(assetsReady)Say("FlightX v1.8.2 loaded. Choose aircraft in the garage or press Ctrl+F9 in Freeride.");
+            if(assetsReady)Say("FlightX v1.8.3 loaded. Choose aircraft in the garage or press Ctrl+F9 in Freeride.");
         }
 
         void BindHold(KeyCode key,int index,string label)
@@ -121,7 +122,7 @@ namespace DriftFlight.CarX
         bool InputAllowed()=>assetsReady&&!Kino.UI.IsVisible&&!RoomScope.Paused&&(flight==null||!flight.Paused)&&!InputFocus.Typing;
         public override void OnUIDraw()
         {
-            Kino.UI.Label("FlightX 1.8.2 — standalone aircraft");
+            Kino.UI.Label("FlightX 1.8.3 — standalone aircraft");
             if(!assetsReady){
                 Kino.UI.Label(status);
                 if(Kino.UI.Button("Retry aircraft asset pack"))TryAssets();
@@ -130,6 +131,8 @@ namespace DriftFlight.CarX
             if(Kino.UI.Toggle("Aviation HUD in first person",ref aviationHud))Kino.Prefs.Set("v16_aviationHud",aviationHud);
             Kino.UI.Label(status);
             if(Kino.UI.Toggle("Sound effects",ref soundsEnabled)){Kino.Prefs.Set("v12_sound",soundsEnabled);FmodJetAudio.SetEnabled(soundsEnabled);}
+            if(Kino.UI.Button(showAudio?"Hide audio settings":"Audio settings"))showAudio=!showAudio;
+            if(showAudio)FlightAudioMix.Draw();
             if(Kino.UI.Toggle("Invert keyboard pitch",ref invertKeyboard))Kino.Prefs.Set("v05_kb_invert",invertKeyboard);
             if(Kino.UI.Slider(ref keyboardSensitivity,FlightTuning.SensitivityMin,FlightTuning.SensitivityMax,"Keyboard sensitivity "+keyboardSensitivity.ToString("0.00")))Kino.Prefs.Set("v05_kb_sensitivity",keyboardSensitivity);
             if(Kino.UI.Toggle("Clear first-person frames and propellers",ref clearCockpit))Kino.Prefs.Set("v11_clearCockpit",clearCockpit);
@@ -337,7 +340,7 @@ namespace DriftFlight.CarX
             GUI.Box(new Rect(20,20,Mathf.Min(480,Screen.width-40),height),"");
             var text=new GUIStyle(GUI.skin.label){fontSize=Mathf.Clamp((int)(height/(showHelp?31f:18f)),10,15)};
             GUILayout.BeginArea(new Rect(32,27,Mathf.Min(455,Screen.width-64),height-12));
-            GUILayout.Label("FLIGHTX 1.8.2   |   "+flight.View,text);
+            GUILayout.Label("FLIGHTX 1.8.3   |   "+flight.View,text);
             GUILayout.Label(flight.Profile.Name,text);
             GUILayout.Label("Engine "+flight.Engine.Mode+"   RPM "+(flight.Engine.Rpm*100f).ToString("0")+"%",text);
             if(flight.Engine.Mode==EngineSpool.State.Starting)

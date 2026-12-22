@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Source/FlightAudioMix.cs" />
+    <Compile Include="../Source/FmodJetAudio.cs" />
+    <Compile Include="../Source/FlybySound.cs" />
+    <Compile Include="../Source/SyncRules.cs" />
+  </ItemGroup>
+</Project>

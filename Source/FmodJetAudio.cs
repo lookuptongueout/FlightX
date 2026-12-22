@@ -9,21 +9,52 @@ namespace DriftFlight.CarX {
     internal sealed class FmodJetAudio:IDisposable {
         object core;MethodInfo create,play;
         readonly Dictionary<string,object> sounds=new Dictionary<string,object>();
-        readonly Dictionary<string,object> loops=new Dictionary<string,object>();
-        readonly List<object> oneShots=new List<object>();
+        // Store the unscaled level so repeated slider changes never compound,
+        // and a channel can be brought back up from zero mid-sound.
+        sealed class Voice {
+            internal readonly object Channel;
+            readonly AudioBus bus;
+            internal float Level { get; private set; }
+            internal Voice(object channel,AudioBus bus,float level) {
+                Channel=channel;
+                this.bus=bus;
+                SetLevel(level);
+            }
+            internal void SetLevel(float level) {
+                Level=level;
+                Set(Channel,"setVolume",Enabled?FlightAudioMix.Apply(bus,level):0f);
+            }
+            internal void Refresh() {
+                try{SetLevel(Level);}catch{} // FMOD can reclaim a channel between frames.
+            }
+        }
+        readonly Dictionary<string,Voice> loops=new Dictionary<string,Voice>();
+        readonly List<Voice> oneShots=new List<Voice>();
         readonly List<string> temporary=new List<string>();
-        object transition,lockChannel;int previousState=-1;
+        Voice transition,lockChannel;int previousState=-1;
         static readonly HashSet<FmodJetAudio> instances=new HashSet<FmodJetAudio>();
         public static bool Enabled{get;private set;}=true;
-        readonly Dictionary<string,float> levels=new Dictionary<string,float>();
+        readonly AudioBus engineBus;
+        public static void RefreshMix(){
+            foreach(var audio in instances){
+                foreach(var loop in audio.loops.Values)loop.Refresh();
+                audio.transition?.Refresh();
+                audio.lockChannel?.Refresh();
+                foreach(var shot in audio.oneShots)if(Playing(shot))shot.Refresh();
+            }
+        }
         readonly string propulsion;
-        public FmodJetAudio(string propulsion="jet"){this.propulsion=propulsion;instances.Add(this);}
+        public FmodJetAudio(string propulsion="jet",bool remote=false){
+            this.propulsion=propulsion;
+            engineBus=remote?AudioBus.OtherEngines:AudioBus.OwnEngine;
+            instances.Add(this);
+        }
         public static void SetEnabled(bool enabled){
             Enabled=enabled;
             if(!enabled)foreach(var a in instances){
                 Stop(a.transition);a.transition=null;foreach(var c in a.oneShots)Stop(c);a.oneShots.Clear();a.SetLock(false);
-                foreach(var pair in a.loops)try{Set(pair.Value,"setVolume",0f);}catch{}
-                a.levels.Clear();
+                a.pass=null;
+                foreach(var loop in a.loops.Values)try{loop.SetLevel(0);}catch{}
             }
         }
         public void SetLock(bool active){
@@ -63,11 +94,22 @@ namespace DriftFlight.CarX {
             Confirm(create.Invoke(core,a),"createSound("+name+")");sounds[name]=a[2];return a[2];
         }
         static void Set(object channel,string n,object v){if(channel!=null)Confirm(channel.GetType().GetMethod(n,new[]{v.GetType()})?.Invoke(channel,new[]{v}),n);}
-        object Begin(string name,bool loop,float volume,float pitch){
+        AudioBus Route(string name){
+            switch(name){
+                case "wind":return AudioBus.Wind;
+                case "pass":case "prop_pass":return AudioBus.Flybys;
+                case "lock":case "warning":return AudioBus.Warnings;
+                case "gun":case "impact":case "crash":case "missile":case "flare":return AudioBus.Weapons;
+                default:return engineBus;
+            }
+        }
+        Voice Begin(string name,bool loop,float volume,float pitch){
             var s=Load(name,loop);
             var group=Activator.CreateInstance(play.GetParameters()[1].ParameterType);
             object[] a={s,group,true,null};Confirm(play.Invoke(core,a),"playSound("+name+")");
-            var c=a[3];Set(c,"setVolume",volume);Set(c,"setPitch",pitch);Set(c,"setPaused",false);return c;
+            var c=a[3];
+            var voice=new Voice(c,Route(name),volume);
+            Set(c,"setPitch",pitch);Set(c,"setPaused",false);return voice;
         }
         public void Start(){
             foreach(string name in propulsion=="rotor"?new[]{"rotor","idle","wind"}:propulsion=="prop"?new[]{"prop","wind"}:propulsion=="ufo"?new[]{"wind"}:new[]{"idle","roar","burner","wind"})loops[name]=Begin(name,true,0,1);
@@ -79,7 +121,7 @@ namespace DriftFlight.CarX {
                 Stop(transition);transition=null;previousState=state;
                 if(propulsion=="jet"&&Enabled&&(state==1||state==3))transition=Begin(state==1?"start":"stop",false,att*.55f,1);
             }
-            if(transition!=null&&Playing(transition)){Set(transition,"setVolume",att*(cockpit?.48f:.65f));Set(transition,"setPaused",paused);}
+            if(transition!=null&&Playing(transition)){transition.SetLevel(att*(cockpit?.48f:.65f));Set(transition.Channel,"setPaused",paused);}
             float running=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.004f,.28f,rpm));
             float power=Mathf.InverseLerp(.28f,1,rpm);
             float interior=cockpit?.65f:1f;
@@ -91,16 +133,16 @@ namespace DriftFlight.CarX {
             Layer("wind",att*Mathf.Clamp01((speed-36f)/250f)*(cockpit?.22f:.34f),.7f+Mathf.Clamp01(speed/350f)*.55f);
         }
         void Layer(string name,float volume,float pitch){if(loops.TryGetValue(name,out var ch)){
-            levels.TryGetValue(name,out float old);float value=Enabled?Mathf.Lerp(old,Mathf.Clamp01(volume),1-Mathf.Exp(-Time.unscaledDeltaTime*5f)):0;
-            levels[name]=value;Set(ch,"setVolume",value);Set(ch,"setPitch",pitch);
+            float value=Enabled?Mathf.Lerp(ch.Level,Mathf.Clamp01(volume),1-Mathf.Exp(-Time.unscaledDeltaTime*5f)):0;
+            ch.SetLevel(value);Set(ch.Channel,"setPitch",pitch);
         }}
-        static bool Playing(object c){try{object[] a={false};return Convert.ToInt32(c.GetType().GetMethod("isPlaying")?.Invoke(c,a))==0&&a[0] is bool b&&b;}catch{return false;}}
-        object pass;
+        static bool Playing(Voice voice){try{var c=voice.Channel;object[] a={false};return Convert.ToInt32(c.GetType().GetMethod("isPlaying")?.Invoke(c,a))==0&&a[0] is bool b&&b;}catch{return false;}}
+        Voice pass;
         float lastRange=-1,closest,approach,passCooldown;
         public void Pass(float distance,float speed,float pan){
             if(!Enabled||propulsion=="ufo"||Time.deltaTime<=0){lastRange=-1;return;}
             if(pass!=null&&Playing(pass)){
-                try{Set(pass,"setPan",Mathf.Clamp(pan,-.95f,.95f));}catch{}
+                try{Set(pass.Channel,"setPan",Mathf.Clamp(pan,-.95f,.95f));}catch{}
             }
             float previous=lastRange;lastRange=distance;
             if(previous<0||distance>120||Mathf.Abs(distance-previous)>24){approach=0;closest=distance;return;}
@@ -121,7 +163,7 @@ namespace DriftFlight.CarX {
             if(!Enabled)return;oneShots.RemoveAll(c=>!Playing(c));if(oneShots.Count>=32)return;
             oneShots.Add(Begin(name,false,Mathf.Clamp01(volume),pitch));
         }
-        static void Stop(object c){try{c?.GetType().GetMethod("stop",Type.EmptyTypes)?.Invoke(c,null);}catch{}}
+        static void Stop(Voice voice){try{var c=voice?.Channel;c?.GetType().GetMethod("stop",Type.EmptyTypes)?.Invoke(c,null);}catch{}}
         public void Dispose(){
             SetLock(false);instances.Remove(this);Stop(transition);transition=null;previousState=-1;foreach(var ch in loops.Values)Stop(ch);foreach(var ch in oneShots)Stop(ch);
             foreach(var s in sounds.Values)try{s?.GetType().GetMethod("release",Type.EmptyTypes)?.Invoke(s,null);}catch{}

@@ -90,7 +90,7 @@ namespace DriftFlight.CarX
             Attempt("Glazing",Glazing);
             Attempt("Car visuals",HideDonor);
             Attempt("Car sound",MuteDonor);
-            Attempt("Jet audio",CreateAudio);
+            Attempt("Jet audio",()=>CreateAudio(false));
             Attempt("Exhaust",CreatePlume);
             Attempt("Surfaces",PrepareMesh);if(!link.Profile.Ufo)Attempt("Wing vapor",()=>vapor.Build(link));
         }
@@ -124,8 +124,8 @@ namespace DriftFlight.CarX
             }
             if(muted.Count==0)throw new InvalidOperationException("No matching local FMOD car audio components.");
         }
-        void CreateAudio(){
-            fmod=new FmodJetAudio(link.Profile.Propulsion);
+        void CreateAudio(bool remote){
+            fmod=new FmodJetAudio(link.Profile.Propulsion,remote);
             try{fmod.Start();Status+=(Status.Length>0?" | ":"")+"Aircraft audio (FMOD)";}
             catch{fmod.Dispose();fmod=null;throw;}
         }
@@ -290,7 +290,7 @@ namespace DriftFlight.CarX
         {
             var audioCam=Camera.main;
             float audioDistance=audioCam?Vector3.Distance(audioCam.transform.position,link.Body.position):1000;
-            if(audioDistance<125&&fmod==null&&!remoteAudioFailed){try{CreateAudio();}catch{remoteAudioFailed=true;}}
+            if(audioDistance<125&&fmod==null&&!remoteAudioFailed){try{CreateAudio(true);}catch{remoteAudioFailed=true;}}
             if(audioDistance>165&&fmod!=null){fmod.Dispose();fmod=null;}
             if(fmod!=null)try{fmod.Update(rpm,speed,burner,false,false,engineState,audioDistance);}catch{fmod.Dispose();fmod=null;remoteAudioFailed=true;}
             Exhaust(rpm,burner,engineState==(int)EngineSpool.State.Ready);

@@ -31,6 +31,10 @@ if($LASTEXITCODE){throw "Test failed"}
 if($LASTEXITCODE){throw 'Input tests did not build'}
 & "$sdk\dotnet.exe" InputTests\bin\Release\net8.0\InputTests.dll | Tee-Object -FilePath InputResults.log
 if($LASTEXITCODE){throw 'Input test failed'}
+& "$sdk\dotnet.exe" build AudioTests\AudioTests.csproj -c Release --configfile Tools\offline.config -p:UseSharedCompilation=false -v:q
+if($LASTEXITCODE){throw 'Audio tests did not build'}
+& "$sdk\dotnet.exe" AudioTests\bin\Release\net8.0\AudioTests.dll | Tee-Object -FilePath AudioResults.log
+if($LASTEXITCODE){throw 'Audio test failed'}
 }finally{
     Pop-Location
     $env:APPDATA=$oldApp
