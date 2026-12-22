@@ -9,7 +9,7 @@ namespace DriftFlight.CarX {
         public int Layout{get;private set;}
         public void SelectLayout(int layout){
             if(Layout==layout)return;
-            Cancel();feedback="";Layout=layout;
+            Cancel();CenterLook();feedback="";Layout=layout;
             Array.Clear(values,0,values.Length);Array.Clear(pressed,0,pressed.Length);
             Array.Clear(held,0,held.Length);
             combo=modeHeld=solo=false;
@@ -82,13 +82,18 @@ namespace DriftFlight.CarX {
             }
             string[] analogNames={"Right Stick X|Right Stick Horizontal","Right Stick Y|Right Stick Vertical","Left Stick X|Left Stick Horizontal","Left Stick Y|Left Stick Vertical","R2|Right Trigger|RT","L2|Left Trigger|LT"};
             int[] standard={2,3,0,1,5,4};
-            if(Layout==1){
-                standard=new[]{0,1,2,3,5,4};
-                analogNames=new[]{analogNames[2],analogNames[3],analogNames[0],analogNames[1],analogNames[4],analogNames[5]};
-            }
+            int[] defaults=new int[axes.Length];
             for(int i=0;i<axes.Length;i++){
-                int mapped=sony||xbox?Find(sticks,analogNames[i],standard[i]):standard[i];
-                axes[i]=reset?mapped:LoadSlot(true,i,mapped);
+                defaults[i]=sony||xbox?Find(sticks,analogNames[i],standard[i]):standard[i];
+                axes[i]=reset?defaults[i]:LoadSlot(true,i,defaults[i]);
+            }
+            lookHorizontal=defaults[0];lookVertical=defaults[1];
+            // 1.8.5 saved the whole pad on any change, including deadzone changes. Only migrate an exact old default stick quartet.
+            if(Layout==1&&!Kino.Prefs.Get(Prefix+"rightCyclic",false)){
+                bool old=true;
+                for(int i=0;i<4;i++)old&=axes[i]==defaults[i^2]&&axes[i]>=0;
+                if(old)for(int i=0;i<4;i++){axes[i]=defaults[i];StoreSlot(true,i,axes[i]);}
+                Kino.Prefs.Set(Prefix+"rightCyclic",true);
             }
             int[] raw={0,1,2,3,5,-1,12,13,10,14,9,4,11,6,-1,-1};
             // Shared positional defaults. Resolve the current controller's actual Rewired order.

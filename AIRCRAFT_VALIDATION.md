@@ -1,4 +1,18 @@
-# 1.8.5 verification
+# 1.8.6 verification
+
+The input suite exercises the shipping mouse controller using a CPU rotation model. Checks cover commands 90° and 180° off the nose, motion through vertical, camera lag, steering at 0°, 165°, 180° and 195° roll, cursor capture and release, the default stick migration, RB freelook, peripheral shading, version comparison and simulated GitHub responses. These checks do not run the Unity renderer or the CarX flight solver.
+
+### Live checks for this build
+
+- Point left, right, up and down while upright and inverted. In chase, let the camera settle on a distant landmark and compare the circle with the aircraft heading. Repeat at zoom. Check the cockpit retains its own orientation.
+- Test menu, chat, F free camera, focus loss, respawn, switching to a controller and returning to the car. Check pointer visibility after each transition.
+- Tap RB and move the right stick. Test the toggle with yaw and power on the left stick. Try R1 on DualSense. Middle-click during freelook and check the forward view and steering reset. On an armed helicopter, check LB + RB changes firing mode without panning.
+- Hold a high-G turn, ease off and check that the center, controls and sights remain usable. Confirm negative G adds no shading.
+- Check the GitHub status online and offline. Toggle daily checks off and restart. Verify no automatic install.
+
+The camera design draws on the separation between screen-relative aim and a following orbit camera described in [Mouse Flight](https://github.com/brihernandez/MouseFlight). FlightX uses independent steering and camera logic.
+
+## Earlier regression checks
 
 The vertical model at full collective and a fixed 165 km/h predicts 59–85 m lost in a roll and 101–141 m in a flip. It integrates one axis at the commanded rate. The fighter test checks a commanded 8.5–8.9 G turn at 320 km/h before stall, drag and control response. Neither test measures live telemetry.
 

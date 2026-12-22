@@ -44,10 +44,24 @@ Check(keys.Name(KeyCode.G)=="T","Guide displays active FlightX override");
 Kino.Input.current[(int)KeyCode.I].Keys=Array.Empty<KeyCode>();
 Check(keys.Name(KeyCode.I)=="Unbound","Cleared Kino binding reflected immediately");
 var xbox=new Device{name="Xbox Controller"};
-pad.TestDevice(xbox);pad.SelectLayout(1);
+pad.TestDevice(xbox);
+for(int i=0;i<4;i++)Kino.Prefs.Set("fx185.1.pad.axis_"+i,i);
+pad.SelectLayout(1);
+Check(pad.AxisName(0)=="RS X"&&pad.AxisName(1)=="RS Y"&&pad.AxisName(2)=="LS X"&&pad.AxisName(3)=="LS Y","Migrate saved 1.8.5 plane sticks");
 Check(pad.Button(8)=="RS click"&&pad.Button(12)=="LB"&&pad.Button(9)=="D-pad Left","Plane engine, flares, target");
-xbox.axis[0]=1;xbox.axis[1]=1;xbox.axis[3]=1;xbox.axis[5]=1;
-pad.Poll(true);Check(pad.Roll>.95&&pad.Pitch<-.95&&pad.Throttle>.95&&pad.Gun&&!pad.Zoom,"Plane LS flight, RS throttle, RT cannon");
+xbox.axis[2]=1;xbox.axis[3]=1;xbox.axis[1]=1;xbox.axis[5]=1;
+pad.Poll(true);Check(pad.Roll>.95&&pad.Pitch<-.95&&pad.Throttle>.95&&pad.Yaw==0&&pad.Gun&&!pad.Zoom,"Plane RS flight, LS throttle, RT cannon");
+xbox.button[5]=true;xbox.axis[0]=1;
+foreach(int layout in new[]{1,2,3}){
+    pad.SelectLayout(layout);pad.Poll(true);
+    Check(pad.Freelook&&pad.LookX>.95&&pad.LookY>.95&&pad.Pitch==0&&pad.Roll==0,"RB and physical RS look without attitude input "+layout);
+    Check(pad.Yaw>.95&&pad.Throttle>.95,"LS stays active in freelook "+layout);
+}
+xbox.button[5]=false;pad.Poll(true);
+Check(pad.Freelook&&pad.Roll==0,"Release RB keeps freelook active");
+xbox.button[5]=true;pad.Poll(true);
+Check(!pad.Freelook&&pad.Roll>.95&&pad.Pitch<-.95,"Second RB press restores cyclic");
+xbox.button[5]=false;pad.Poll(true);
 Array.Clear(xbox.axis);pad.SelectLayout(2);
 Check(pad.Button(8)=="D-pad Right"&&pad.Button(14)=="RS click"&&pad.Button(3)=="D-pad Down","Independent helicopter engine, zoom, hover");
 xbox.axis[0]=1;xbox.axis[1]=1;xbox.axis[3]=1;xbox.axis[4]=1;
@@ -58,8 +72,23 @@ xbox.button[0]=false;pad.Poll(true);xbox.button[9]=false;pad.Poll(true);Check(!p
 xbox.button[9]=true;pad.Poll(true);xbox.button[9]=false;pad.Poll(true);Check(pad.Take(9)&&!pad.Take(9),"Solo LS toggles lock once");
 xbox.button[4]=xbox.button[5]=true;pad.Poll(true);Check(pad.ModePressed&&!pad.Freelook,"LB plus RB changes mode once");
 pad.Poll(true);Check(!pad.ModePressed,"Holding both bumpers does not repeat");
+xbox.button[4]=xbox.button[5]=false;pad.Poll(true);
+Check(!pad.Freelook,"Firing mode chord leaves freelook off");
+xbox.button[5]=true;pad.Poll(true);xbox.button[4]=true;pad.Poll(true);
+xbox.button[4]=xbox.button[5]=false;pad.Poll(true);
+Check(!pad.Freelook,"Staggered bumper chord consumes toggle");
 pad.SelectLayout(3);Check(pad.Button(5)=="Y"&&pad.Button(10)=="LB","Saucer warp and beam");
-pad.TestDevice(ps);pad.SelectLayout(2);
+pad.TestDevice(ps);pad.SelectLayout(1);
+Check(pad.AxisName(0)=="RS X"&&pad.AxisName(1)=="RS Y"&&pad.AxisName(2)=="LS X"&&pad.AxisName(3)=="LS Y","DualSense right stick pitch and roll");
+ps.button[5]=true;ps.axis[2]=1;ps.axis[5]=-1;pad.Poll(true);
+Check(pad.Freelook&&pad.LookX>.95&&pad.LookY<-.95&&pad.Pitch==0&&pad.Roll==0,"DualSense R1 plus RS");
+ps.button[5]=false;Array.Clear(ps.axis);
+pad.SelectLayout(2);
+Kino.Prefs.Set("fx185.1.ps.axis_0",0);Kino.Prefs.Set("fx185.1.ps.axis_2",2);
+Kino.Prefs.Set("fx185.1.ps.rightCyclic",false);
+pad.SelectLayout(1);
+Check(pad.AxisName(0)=="LS X"&&pad.AxisName(1)=="RS Y"&&pad.AxisName(2)=="RS X","Keep customized stick axes");
+pad.SelectLayout(2);
 Check(pad.Button(14)=="R3"&&pad.Button(9)=="L3"&&pad.Button(8)=="D-pad Right"&&pad.AxisName(4)=="R2","DualSense matches helicopter positions");
 pad.SelectLayout(0);Check(pad.Button(2)=="Touchpad","Custom classic layout retained");
 keys.Bind(KeyCode.UpArrow,()=>{},"Pitch down",ActionType.Hold);
@@ -68,6 +97,16 @@ keys.Bind(KeyCode.W,()=>{},"Power",ActionType.Hold);
 keys.SelectLayout(1);Check(keys.Name(KeyCode.J)=="LMB"&&keys.Name(KeyCode.UpArrow)=="W"&&keys.Name(KeyCode.W)=="Shift","Mouse aim defaults");
 keys.SelectLayout(2);Check(keys.Name(KeyCode.J)=="J"&&keys.Name(KeyCode.W)=="W","Independent keyboard defaults");
 keys.SelectLayout(0);Check(keys.Name(KeyCode.G)=="T","Custom legacy keyboard retained");
+int centers=0;
+keys.Bind(KeyCode.Mouse2,()=>{centers++;pad.CenterLook();},"Center camera",ActionType.Pressed);
+keys.Bind(KeyCode.C,pad.ToggleLook,"Freelook",ActionType.Pressed);
+keys.SelectLayout(1);Input.key=KeyCode.C;keys.Tick(true);
+Input.key=KeyCode.None;keys.Tick(true);Check(pad.Freelook,"C toggles freelook until next press");
+Input.key=KeyCode.Mouse2;keys.Tick(true);
+Check(!pad.Freelook&&centers==1&&keys.Name(KeyCode.Mouse2)=="MMB","Middle click centers and leaves freelook");
+keys.SelectLayout(0);keys.Tick(true);Check(centers==2,"Center works in classic layout");
+Input.key=KeyCode.None;
+Release186.Run(Check);
 class Device{
  public string name;
  public float[] axis=new float[6];public bool[] button=new bool[18];
@@ -86,9 +125,9 @@ namespace DriftFlight.CarX {
  }
 }
 namespace UnityEngine {
- public enum KeyCode {None,G,T,I,Escape,F9,LeftControl,LeftShift,UpArrow,DownArrow,LeftArrow,RightArrow,W,S,A,D,H,J,K,L,X,Space,LeftAlt,Z,C,Mouse0,Mouse1}
- public static class Mathf {public static float Abs(float v)=>Math.Abs(v);public static float Clamp(float v,float a,float b)=>Math.Clamp(v,a,b);public static float Clamp01(float v)=>Math.Clamp(v,0,1);}
- public static class Time{public static float unscaledTime=1;public static int frameCount;}
+ public enum KeyCode {None,G,T,I,Escape,F9,LeftControl,LeftShift,UpArrow,DownArrow,LeftArrow,RightArrow,W,S,A,D,H,J,K,L,X,Space,LeftAlt,Z,C,Mouse0,Mouse1,Mouse2}
+ public static partial class Mathf {public static float Abs(float v)=>Math.Abs(v);public static float Clamp(float v,float a,float b)=>Math.Clamp(v,a,b);public static float Clamp01(float v)=>Math.Clamp(v,0,1);}
+ public static class Time{public static float realtimeSinceStartup=1,unscaledTime=1;public static int frameCount;}
  public static class Input{public static KeyCode key;public static bool anyKeyDown=>key!=KeyCode.None;public static bool GetKeyDown(KeyCode k)=>key==k;public static bool GetKey(KeyCode k)=>key==k;}
 }
 namespace KSL.API {
@@ -104,11 +143,11 @@ namespace KSL.API {
   public static BindInfo GetBind(int id)=>current[id];
   public static int Bind(KeyCode key,Action a,string label,ActionType t){bound[key]=a;current[(int)key]=new(){Keys=new[]{key}};return (int)key;}}
   public static class UI{
-   public static bool IsVisible;public static string Next;
+   public static bool IsVisible;public static string Next,LastLabel;
    public static bool Button(string label){if(Next!=null&&label.StartsWith(Next)){Next=null;return true;}return false;}
    public static bool Toggle(string s,ref bool b)=>false;
    public static bool Slider(ref float f,float min,float max,string label)=>false;
-   public static void Label(string label){}
+   public static void Label(string label){LastLabel=label;}
   }
  }
 }

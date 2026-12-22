@@ -33,6 +33,9 @@ namespace DriftFlight.CarX
         public bool ContextPaused {get;private set;}
         public RoomScope Scope;
         public bool Paused=>RoomScope.Paused||ContextPaused;
+        public bool FreeCamera{
+            get{try{return Scope!=null&&RoomScope.Flag(Scope.State,"isFreeCamActive");}catch{return false;}}
+        }
         public string Failure{get;private set;}
         public Func<Rigidbody,bool> Mirrored;
         readonly List<Collider> nativeContacts=new List<Collider>();

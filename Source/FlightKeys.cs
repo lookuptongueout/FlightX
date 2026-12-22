@@ -58,11 +58,11 @@ namespace DriftFlight.CarX {
             var entry=new Binding{Original=key,Key=key,Action=action,Label=label.Replace("FlightX: ",""),Hold=type==ActionType.Hold};
             try{entry.Key=(KeyCode)Kino.Prefs.Get("fx18.key."+key,(int)key);}catch{}
             entries.Add(entry);
-            if(key==KeyCode.Mouse1||key==KeyCode.C||key==KeyCode.Z)return;
+            if(key==KeyCode.Mouse1||key==KeyCode.Mouse2||key==KeyCode.C||key==KeyCode.Z)return;
             // Keep Kino's original bindings live until specifically overridden.
             entry.Id=Kino.Input.Bind(key,()=>{if(layout==0&&Visible(entry)&&entry.Key==key&&!Recording)action();},label,type);
         }
-        static string Label(KeyCode key)=>key==KeyCode.Mouse0?"LMB":key==KeyCode.Mouse1?"RMB":key==KeyCode.LeftControl?"Ctrl":key==KeyCode.LeftAlt?"Alt":key==KeyCode.LeftShift?"Shift":key.ToString().Replace("Arrow","").Replace("Alpha","");
+        static string Label(KeyCode key)=>key==KeyCode.Mouse2?"MMB":key==KeyCode.Mouse0?"LMB":key==KeyCode.Mouse1?"RMB":key==KeyCode.LeftControl?"Ctrl":key==KeyCode.LeftAlt?"Alt":key==KeyCode.LeftShift?"Shift":key.ToString().Replace("Arrow","").Replace("Alpha","");
         public static string LiveName(int id,string fallback){
             try{
                 var bind=Kino.Input.GetBind(id);
@@ -74,7 +74,7 @@ namespace DriftFlight.CarX {
         public string Name(KeyCode original){
             var entry=entries.Find(b=>b.Original==original);
             var key=entry==null?original:entry.Key;
-            return layout==0&&entry!=null&&entry.Key==original?LiveName(entry.Id,Label(key)):Label(key);
+            return layout==0&&original!=KeyCode.Mouse2&&entry!=null&&entry.Key==original?LiveName(entry.Id,Label(key)):Label(key);
         }
         public void Tick(bool allowed){
             if(!Kino.UI.IsVisible)Cancel();
@@ -82,7 +82,7 @@ namespace DriftFlight.CarX {
                 if(Input.GetKeyDown(KeyCode.Escape)){Cancel();return;}
                 if(!Input.anyKeyDown)return;
                 foreach(var key in codes){
-                    if(key==KeyCode.None||key>KeyCode.Mouse1||!Input.GetKeyDown(key))continue;
+                    if(key==KeyCode.None||key>KeyCode.Mouse2||!Input.GetKeyDown(key))continue;
                     if(key==KeyCode.F9||layout==0&&key==KeyCode.LeftControl){note="Ctrl+F9 is reserved for flight mode";return;}
                     var conflict=entries.Find(b=>Visible(b)&&b!=recording&&Name(b.Original)==Label(key));
                     if(conflict!=null){note="Already used by "+conflict.Label+". Choose another key.";return;}
@@ -92,7 +92,7 @@ namespace DriftFlight.CarX {
                 }
             }
             if(!allowed||Recording)return;
-            foreach(var b in entries)if(Visible(b)&&(layout!=0||b.Key!=b.Original)&&(b.Hold?Input.GetKey(b.Key):Input.GetKeyDown(b.Key)))b.Action();
+            foreach(var b in entries)if(Visible(b)&&(layout!=0||b.Original==KeyCode.Mouse2||b.Key!=b.Original)&&(b.Hold?Input.GetKey(b.Key):Input.GetKeyDown(b.Key)))b.Action();
         }
         public void Draw(PadInput pad){
             Kino.UI.Label(layout==0?"Keyboard  •  FlightX rebinds take priority over Kino defaults":"Keyboard and mouse");

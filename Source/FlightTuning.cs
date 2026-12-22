@@ -21,6 +21,14 @@ namespace DriftFlight
             (ufo?.047f:.023f)+(ufo?7f:9f)*speed/(limit*limit);
         public static float FighterRate(float speed,float sensitivity)=>
             Math.Min(82f*RateGain(sensitivity),57.29578f*83f/Math.Max(1,speed/3.6f));
+        public static float CameraBlend(float dt,float speed)=>1-(float)Math.Exp(-Math.Max(0,dt)*speed);
+        // Keep screen travel proportional when zooming in.
+        public static float MouseGain(float sensitivity,float fov)=>
+            1.40f*sensitivity*(float)(Math.Tan(fov*Math.PI/360)/Math.Tan(75*Math.PI/360));
+        public static float AimBank(float lateral,float forward,float side){
+            if(forward<0&&Math.Abs(lateral)<.025f)lateral=side*.025f;
+            return Math.Max(-1.23f,Math.Min(1.23f,(float)Math.Atan2(lateral,forward)*2.25f));
+        }
         public static float SightBlend(float dt)=>1-(float)Math.Exp(-Math.Max(0,dt)*34);
         // Match sparse boundary curtains by the shipped tile suffix and mesh bounds.
         public static bool MapCurtain(string name,float height,int vertices){
@@ -50,6 +58,18 @@ namespace DriftFlight
         public static float SmoothG(float previous,float sample,float dt){
             if(float.IsNaN(sample)||float.IsInfinity(sample)||dt<=0)return previous;
             return previous+(sample-previous)*(1f-(float)Math.Exp(-dt/.145f));
+        }
+        // Peripheral shading is independent of control authority and pilot state.
+        public static float PeripheralMask(float x,float y){
+            float t=Math.Max(0,Math.Min(1,((float)Math.Sqrt(x*x+y*y)-.38f)/.84f));
+            return t*t*(3-2*t);
+        }
+        public static float VisionStep(float prior,float g,float dt){
+            if(float.IsNaN(g)||float.IsInfinity(g))return 0;
+            float level=Math.Max(0,Math.Min(1,(g-4)/4));
+            float target=.75f*level*level*(3-2*level);
+            float next=prior+(target-prior)*CameraBlend(dt,target>prior?3f:4.4f);
+            return Math.Max(0,Math.Min(.75f,next));
         }
         public static bool ExcessiveG(float g)=>g>=7f||g<=-3f;
         public static bool WarnG(float g)=>g>=4f||g<=-2f;

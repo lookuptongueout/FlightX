@@ -4,6 +4,10 @@
     <Compile Include="../Source/PadInput.cs" />
     <Compile Include="../Source/PadBindings.cs" />
     <Compile Include="../Source/FlightKeys.cs" />
+    <Compile Include="../Source/FlightCursor.cs" />
+    <Compile Include="../Source/ReleaseRules.cs" />
+    <Compile Include="../Source/UpdateChecker.cs" />
+    <Compile Include="../Source/MousePilot.cs" />
     <Compile Include="../Source/FlightTuning.cs" />
   </ItemGroup>
 </Project>

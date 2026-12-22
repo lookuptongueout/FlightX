@@ -6,7 +6,7 @@ namespace DriftFlight.CarX {
         static readonly Type chat=RoomScope.GameType("Chat.Overlay.UI.InputField.ChatInputFieldElement");
         static readonly Type events=Type.GetType("UnityEngine.EventSystems.EventSystem, UnityEngine.UI",false);
         static readonly Type input=Type.GetType("UnityEngine.Input, UnityEngine.InputLegacyModule",false);
-        static readonly MethodInfo axis=input?.GetMethod("GetAxisRaw",new[]{typeof(string)}),mouse=input?.GetMethod("GetMouseButton",new[]{typeof(int)});
+        static readonly MethodInfo axis=input?.GetMethod("GetAxisRaw",new[]{typeof(string)});
         static Component[] chatFields=Array.Empty<Component>();
         static float nextScan;
         static bool selected;
@@ -30,10 +30,9 @@ namespace DriftFlight.CarX {
                 return selected;
             }
         }
-        public static void Mouse(out float x,out float y,out float zoom,out bool looking){
-            x=y=zoom=0;looking=false;
+        public static void Mouse(out float x,out float y,out float zoom){
+            x=y=zoom=0;
             try{
-                looking=mouse?.Invoke(null,new object[]{1}) is bool held&&held;
                 if(axis!=null){
                     x=(float)axis.Invoke(null,new object[]{"Mouse X"});y=(float)axis.Invoke(null,new object[]{"Mouse Y"});
                 }

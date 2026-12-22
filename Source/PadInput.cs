@@ -12,7 +12,7 @@ namespace DriftFlight.CarX
         // Raw Rewired IDs are device dependent. All are editable in the mod panel.
         readonly string[] axisNames={"Roll (right X)","Pitch (right Y)","Yaw (left X)","Left stick vertical (spare)","Throttle up","Throttle down"};
         readonly int[] axes={2,3,0,1,5,4};
-        readonly string[] buttonNames={"Brake","Parking","Gear","Afterburner toggle","Freelook (hold)","Unassigned","Camera","Reset","Engine","Target / release","Missile / bomb / beam","Gun (hold)","Flares","Flight mode","Unused","Summon/remove air course"};
+        readonly string[] buttonNames={"Brake","Parking","Gear","Afterburner toggle","Freelook toggle (+ RS)","Unassigned","Camera","Reset","Engine","Target / release","Missile / bomb / beam","Gun (hold)","Flares","Flight mode","Unused","Summon/remove air course"};
         readonly int[] buttons={0,1,2,3,5,-1,12,13,10,14,9,4,11,6,-1,-1};
         readonly bool[] held=new bool[16],pressed=new bool[16];
         readonly float[] values=new float[6];
@@ -25,20 +25,27 @@ namespace DriftFlight.CarX
         public string Button(int i)=>Display(buttons[i],false);
         public string AxisName(int i)=>Display(axes[i],true);
         float nextScan;
+        int lookHorizontal=-1,lookVertical=-1;
+        float lookX,lookY;
+        float Relative(int index)=>index>=0&&index<neutral.Length?Mathf.Clamp(ReadAxis(index)-neutral[index],-1,1):0;
+        bool LookingWith(int slot)=>Freelook&&(axes[slot]==lookHorizontal||axes[slot]==lookVertical);
         bool combo,modeHeld,solo;
         public bool FindPressed{get;private set;}
         public bool ModePressed{get;private set;}
         bool Trigger(int i)=>axes[4]==axes[5]?values[4]*(InvertCombinedThrottle?-1:1)*(i==4?1:-1)>.28f:Mathf.Abs(values[i])>.28f;
         public bool Fire=>Layout!=0&&Trigger(4);
         public bool Zoom=>Layout==1&&Trigger(5);
-        public bool Freelook=>held[4]&&!modeHeld;
-        public float Roll=>Freelook?0:DriftFlight.FlightTuning.Axis(values[0]*(InvertRoll?-1:1),Deadzone,Sensitivity);
+        bool looking,lookBeforeBumper,bumperPending;
+        public bool Freelook=>looking&&!modeHeld;
+        public void ToggleLook(){looking=!looking;}
+        public void CenterLook(){looking=bumperPending=false;lookX=lookY=0;}
+        public float Roll=>LookingWith(0)?0:DriftFlight.FlightTuning.Axis(values[0]*(InvertRoll?-1:1),Deadzone,Sensitivity);
         // Standard axis +Y means up (nose down). Calibration/inversion accommodates hardware.
-        public float Pitch=>Freelook?0:DriftFlight.FlightTuning.Axis(values[1]*(InvertPitch?1:-1),Deadzone,Sensitivity);
-        public float LookX=>DriftFlight.FlightTuning.Axis(values[0],Deadzone,1);
-        public float LookY=>DriftFlight.FlightTuning.Axis(values[1]*(InvertLookY?-1:1),Deadzone,1);
-        public float Throttle=>Layout!=0?DriftFlight.FlightTuning.Axis(values[3],Deadzone,1):axes[4]>=0&&axes[4]==axes[5]?DriftFlight.FlightTuning.Axis(values[4]*(InvertCombinedThrottle?-1:1),.08f,1f):Mathf.Clamp01((Mathf.Abs(values[4])-.08f)/.92f)-Mathf.Clamp01((Mathf.Abs(values[5])-.08f)/.92f);
-        public float Yaw=>Freelook?0:DriftFlight.FlightTuning.Axis(values[2],Deadzone,Sensitivity);
+        public float Pitch=>LookingWith(1)?0:DriftFlight.FlightTuning.Axis(values[1]*(InvertPitch?1:-1),Deadzone,Sensitivity);
+        public float LookX=>DriftFlight.FlightTuning.Axis(lookX,Deadzone,1);
+        public float LookY=>DriftFlight.FlightTuning.Axis(lookY*(InvertLookY?-1:1),Deadzone,1);
+        public float Throttle=>LookingWith(3)?0:Layout!=0?DriftFlight.FlightTuning.Axis(values[3],Deadzone,1):axes[4]>=0&&axes[4]==axes[5]?DriftFlight.FlightTuning.Axis(values[4]*(InvertCombinedThrottle?-1:1),.08f,1f):Mathf.Clamp01((Mathf.Abs(values[4])-.08f)/.92f)-Mathf.Clamp01((Mathf.Abs(values[5])-.08f)/.92f);
+        public float Yaw=>LookingWith(2)?0:DriftFlight.FlightTuning.Axis(values[2],Deadzone,Sensitivity);
         public bool Brake=>held[0]&&!(Layout==2&&(held[9]||combo));public bool Burner=>held[3];public bool Gun=>Layout==0?held[11]:Layout==1&&Fire;public bool FlareHeld=>Layout==2?Trigger(5):Layout!=3&&held[12];
         public bool Take(int i){bool p=pressed[i];pressed[i]=false;return p;}
         public void Load()
@@ -86,7 +93,7 @@ namespace DriftFlight.CarX
         void Recenter(){if(device==null)return;neutral=new float[axisCount];for(int i=0;i<axisCount;i++)neutral[i]=ReadAxis(i);}
         public void Poll(bool active)
         {
-            Activity=FindPressed=ModePressed=false;
+            Activity=FindPressed=ModePressed=false;lookX=lookY=0;
             try{
                 if(Time.unscaledTime>=nextScan){nextScan=Time.unscaledTime+1f;Connect();}
                 if(!Kino.UI.IsVisible)Cancel();
@@ -94,14 +101,19 @@ namespace DriftFlight.CarX
                 Record();
                 for(int i=0;i<axes.Length;i++)
                 {
-                    int a=axes[i];float raw=ReadAxis(a);
-                    values[i]=active&&a>=0&&a<neutral.Length?Mathf.Clamp(raw-neutral[a],-1,1):0;
+                    values[i]=active?Relative(axes[i]):0;
                 }
                 for(int i=0;i<buttons.Length;i++){
                     bool b=ReadButton(buttons[i]);pressed[i]=active&&b&&!held[i];held[i]=b;}
+                if(!active)CenterLook();
+                if(pressed[4]){
+                    lookBeforeBumper=looking;bumperPending=true;ToggleLook();
+                }
+                if(!held[4])bumperPending=false;
                 if(Layout==2&&active){
                     bool both=held[10]&&held[4];
                     ModePressed=both&&!modeHeld;modeHeld=both;
+                    if(both&&bumperPending){looking=lookBeforeBumper;bumperPending=false;}
                     if(pressed[9])solo=true;
                     FindPressed=held[9]&&held[0]&&!combo;
                     if(FindPressed){combo=true;solo=false;}
@@ -109,8 +121,9 @@ namespace DriftFlight.CarX
                     if(!held[9])solo=false;
                     if(!held[0]&&!held[9])combo=false;
                 }else combo=modeHeld=solo=false;
+                if(active&&Freelook){lookX=Relative(lookHorizontal);lookY=Relative(lookVertical);}
                 if(!active)Array.Clear(pressed,0,pressed.Length);
-                if(active){foreach(bool b in pressed)Activity|=b;Activity|=Mathf.Abs(Pitch)>.15f||Mathf.Abs(Roll)>.15f||Mathf.Abs(Yaw)>.15f||Mathf.Abs(Throttle)>.15f||Freelook||Brake||Gun||Fire||Zoom||FlareHeld;}
+                if(active){foreach(bool b in pressed)Activity|=b;Activity|=Mathf.Abs(Pitch)>.15f||Mathf.Abs(Roll)>.15f||Mathf.Abs(Yaw)>.15f||Mathf.Abs(Throttle)>.15f||Mathf.Abs(LookX)>.15f||Mathf.Abs(LookY)>.15f||Brake||Gun||Fire||Zoom||FlareHeld;}
             }catch(Exception e){device=null;Array.Clear(values,0,values.Length);Array.Clear(held,0,held.Length);Array.Clear(pressed,0,pressed.Length);Status="Controller unavailable: "+CarXBinding.Root(e);}
         }
         public void Draw(FlightKeys keys)

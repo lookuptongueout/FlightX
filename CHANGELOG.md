@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.8.6
+
+- The plane chase camera follows the mouse circle independently of the aircraft. The 35° limit is removed. Mouse input follows the screen, with separate aim sensitivity and gentler response when zoomed. Starting a command inverted preserves the inverted attitude.
+- FlightX hides the normal pointer while flying. It releases the cursor for menus, chat, native free camera and focus changes. F retains its normal function.
+- Use the right stick for pitch and roll, and the left stick for yaw and power. Tap RB or R1 to toggle right-stick freelook. On the keyboard tap C. Middle-click centers the view on the aircraft and clears the mouse command. The previous default plane layout migrates automatically.
+- High positive G darkens the edges progressively from +4 to +8 G, with a clear center and full control throughout.
+- The FlightX menu checks for newer GitHub releases. Daily checks start enabled and can be turned off. Downloads and installation stay manual.
+
 ## 1.8.5
 
 - Fly planes with mouse steering, manual keyboard overrides and smooth sight zoom. Use Z to switch steering on or off. The classic plane preset keeps earlier bindings available.

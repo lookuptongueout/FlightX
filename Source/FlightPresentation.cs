@@ -36,6 +36,8 @@ namespace DriftFlight.CarX
         Vector3 oldPosition,flightPosition;
         Quaternion oldRotation,flightRotation;
         public bool SightZoom;
+        public MousePilot Mouse;
+        public float GroundClearance;
         float flightFov,flightNear,sightBlend;
         public float SpeedFov=12;
         public void EndRender(){
@@ -213,7 +215,7 @@ namespace DriftFlight.CarX
         }
         void PositionCamera()
         {
-            if(view==0){if(crashHidden.Count==0)pilot?.SetCockpit(false);return;}
+            if(view==0||link.FreeCamera){if(crashHidden.Count==0)pilot?.SetCockpit(false);return;}
             Camera c=Camera.main;
             if(!c)return;
             RestoreCamera();camera=c;oldFov=c.fieldOfView;oldNear=c.nearClipPlane;
@@ -247,15 +249,19 @@ namespace DriftFlight.CarX
                 c.fieldOfView=Mathf.Clamp(CockpitFov,75f,105f)+extraFov*.42f;c.nearClipPlane=.025f;
             }else{
                 var target=t.TransformPoint(b.center+Vector3.forward*b.size.z*.08f);
-                Quaternion heading=t.rotation;
-                var pos=target+(heading*Quaternion.Euler(orbitPitch,orbitYaw,0f))*new Vector3(0,0,-b.size.z*1.28f*zoomFactor);
-                c.transform.SetPositionAndRotation(pos,Quaternion.LookRotation(target-pos,t.up));
+                var heading=Mouse!=null?Mouse.Chase(t.rotation,Time.unscaledDeltaTime):t.rotation;
+                var rotation=heading*look;
+                var pos=target-(rotation*Vector3.forward)*(b.size.z*1.28f*zoomFactor);
+                if(Mouse!=null&&Mouse.Tracking&&GroundClearance>=0)
+                    pos.y=Mathf.Max(pos.y,link.Body.worldCenterOfMass.y-GroundClearance+1.1f);
+                c.transform.SetPositionAndRotation(pos,rotation);
                 c.fieldOfView=75f+extraFov;c.nearClipPlane=.15f;
             }
             flightPosition=c.transform.position;flightRotation=c.transform.rotation;
             sightBlend=Mathf.Lerp(sightBlend,SightZoom?1:0,1-Mathf.Exp(-10*Time.unscaledDeltaTime));
             c.fieldOfView*=Mathf.Lerp(1,.56f,sightBlend);
             flightFov=c.fieldOfView;flightNear=c.nearClipPlane;
+            Mouse?.RecordView(flightRotation,flightFov);
         }
         Vector3 crew;float power;
         void SmoothCrew(ref float pitch,ref float roll,ref float yaw,float throttle){

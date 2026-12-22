@@ -50,8 +50,10 @@ namespace DriftFlight.CarX
             if(Crashed){Engine.Fail();ParkingBrake=true;}
         }
         public bool Paused => link.Paused;
+        public bool FreeCamera=>link.FreeCamera;
         public string View => presentation.View;
         public void CycleView(){presentation.CycleView();}
+        public void CenterView(){presentation.Recenter();}
         public void SetLook(float x,float y,bool held=false){presentation.LookX=x;presentation.LookY=y;presentation.Freelook=held;}
         public void SetMouseLook(float x,float y,float zoom,bool held){presentation.Freelook|=held;presentation.Orbit(x,y,zoom); }
         public bool ShowHelp=true;
@@ -71,6 +73,7 @@ namespace DriftFlight.CarX
         Vector3 lastVelocity;
         bool sampled;
         public float NormalG{get;private set;}=1;
+        public float EdgeDim{get;private set;}
         void SampleLoad(float dt){
             Vector3 current=body.velocity,up=body.rotation*Vector3.up;
             var gravity=Physics.gravity;
@@ -185,7 +188,7 @@ namespace DriftFlight.CarX
         public void Reset()
         {
             if(disposed || !body || Paused)return;
-            body.isKinematic=false;body.detectCollisions=true;ResetGeneration++;NormalG=1;sampled=false;Health=1f;Damage=0;Array.Clear(wounds,0,wounds.Length);lastImpact=Time.time;gearProgress=1f;GearDown=true;
+            body.isKinematic=false;body.detectCollisions=true;ResetGeneration++;NormalG=1;EdgeDim=0;sampled=false;Health=1f;Damage=0;Array.Clear(wounds,0,wounds.Length);lastImpact=Time.time;gearProgress=1f;GearDown=true;
             ParkingBrake=true;Grounded=true;airBlend=0;Collective=0;HoverHold=SaucerHold=false;Engine.CutThrottle();Warp=false;BeingCarried=false; if(link.FleetVisual!=null)link.FleetVisual.BayCommand=false;
             if(Engine.Mode!=EngineSpool.State.Ready){Engine.Fail();}
             body.velocity=Vector3.zero;body.angularVelocity=Vector3.zero;
@@ -348,6 +351,7 @@ namespace DriftFlight.CarX
             if(Crashed){Warp=false;BeingCarried=false;Burner=false;pitchCommand=rollCommand=yawCommand=0;body.velocity=Vector3.zero;body.angularVelocity=Vector3.zero;return;}
             barriers.Check(body);
             SampleLoad(dt);
+            EdgeDim=Grounded||BeingCarried||Warp?0:FlightTuning.VisionStep(EdgeDim,NormalG,dt);
             pitchCommand=pitch; rollCommand=roll; yawCommand=yaw;
             if(Profile.Hover){
                 // A governor holds rotor RPM independently of the lever.
@@ -453,11 +457,12 @@ namespace DriftFlight.CarX
             presentation.ShowAircraft(false);
             if(body){body.velocity=Vector3.zero;body.angularVelocity=Vector3.zero;body.isKinematic=true;body.detectCollisions=false;}
         }
-        public void UpdateVisuals()
+        public void UpdateVisuals(MousePilot mouse)
         {
             if(disposed || !body)return;
             link.RefreshMirror();
             gear.Update(gearProgress);
+            presentation.Mouse=mouse;presentation.GroundClearance=Altitude;
             presentation.Systems(Damage,Lights,Warp);
             presentation.Update(Engine,Speed,Burner,pitchCommand,rollCommand,yawCommand,Paused,Vapor,gearProgress,Airbrake,Lever);
         }
