@@ -1,8 +1,8 @@
-# FlightX – CarX Drift Racing Online Flight Mod
+# FlightX CarX Mod — Planes and Helicopters for CarX Drift Racing Online
 
-FlightX by [lookuptongueout](https://github.com/lookuptongueout) adds military and civilian planes and helicopters to Freeride in CarX Drift Racing Online. The mod runs on PC with Kino and KSL.
+The **FlightX CarX mod** by [lookuptongueout](https://github.com/lookuptongueout) adds 22 planes and five helicopters to CarX Drift Racing Online on PC. Fly solo in Freeride, join friends in formation or try synced multiplayer combat with guns, missiles, bombs and flares. FlightX runs with Kino and KSL.
 
-[FlightX download page](https://lookuptongueout.github.io/FlightX/) · [Plane controls](#plane-controls) · [Helicopter controls](#helicopter-controls)
+[Download FlightX and learn to fly in CarX](https://lookuptongueout.github.io/FlightX/) · [Plane controls](#plane-controls) · [Helicopter controls](#helicopter-controls)
 
 **Current release — 1.8.8 (public test release)**
 
@@ -10,7 +10,7 @@ FlightX by [lookuptongueout](https://github.com/lookuptongueout) adds military a
 
 ![FlightX logo](Previews/FlightX_Logo.png)
 
-This project is independent of the developers of CarX Drift Racing Online. FlightX is publicly available through Kino.
+This is an independent mod. You can install **FlightX** by **lookuptongueout** from the KSL Mod DB or use the manual download below.
 
 ## Install and roll back
 
