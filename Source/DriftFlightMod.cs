@@ -7,7 +7,7 @@ using UnityEngine;
 namespace DriftFlight.CarX
 {
     [DefaultExecutionOrder(10000)]
-    [KSLMeta("FlightX", "1.8.9", "DriftFlight")]
+    [KSLMeta("FlightX", "1.8.10", "DriftFlight")]
     public sealed class DriftFlightMod : BaseMod
     {
         FlightSession flight;
@@ -72,7 +72,7 @@ namespace DriftFlight.CarX
                 string flat=Path.Combine(mods,AssetPackIdentity.FileName);
                 string path=beside!=null&&File.Exists(beside)?beside:File.Exists(fallback)?fallback:File.Exists(flat)?flat:beside??fallback;
                 PackedAsset.Sidecar=new AssetPack(path);assetsReady=true;
-                Say("FlightX 1.8.9 ready • Aircraft asset pack verified.");return true;
+                Say("FlightX 1.8.10 ready • Aircraft asset pack verified.");return true;
             }catch(Exception e){
                 PackedAsset.Sidecar=null;assetsReady=false;
                 Say("FlightX asset pack unavailable: "+CarXBinding.Root(e)+" Checking for automatic repair.");
@@ -138,7 +138,7 @@ namespace DriftFlight.CarX
             keys.Bind(KeyCode.C,()=>WhenFlight(pad.ToggleLook),"FlightX: Toggle freelook",ActionType.Pressed);
             keys.Bind(KeyCode.Mouse2,()=>WhenFlight(CenterView),"FlightX: Center camera",ActionType.Pressed);
             keys.Bind(KeyCode.Mouse1,()=>{},"FlightX: Zoom",ActionType.Hold);
-            if(assetsReady)Say("FlightX v1.8.9 loaded. Choose an aircraft in FlightX or press "+FlightKey+" in Freeride.");
+            if(assetsReady)Say("FlightX v1.8.10 loaded. Choose an aircraft in FlightX or press "+FlightKey+" in Freeride.");
         }
 
         void BindHold(KeyCode key,int index,string label)
@@ -166,7 +166,7 @@ namespace DriftFlight.CarX
         bool InputAllowed()=>Application.isFocused&&assetsReady&&!Kino.UI.IsVisible&&!RoomScope.Paused&&(flight==null||!flight.Paused&&!flight.FreeCamera)&&!InputFocus.Typing;
         public override void OnUIDraw()
         {
-            Kino.UI.Label("FlightX 1.8.9 — standalone aircraft");
+            Kino.UI.Label("FlightX 1.8.10 — standalone aircraft");
             updates.Draw();
             if(!assetsReady){
                 Kino.UI.Label(status);
@@ -445,7 +445,7 @@ namespace DriftFlight.CarX
             GUI.Box(new Rect(20,20,Mathf.Min(480,Screen.width-40),height),"");
             var text=new GUIStyle(GUI.skin.label){fontSize=Mathf.Clamp((int)(height/(showHelp?31f:18f)),10,15)};
             GUILayout.BeginArea(new Rect(32,27,Mathf.Min(455,Screen.width-64),height-12));
-            GUILayout.Label("FLIGHTX 1.8.9   |   "+flight.View,text);
+            GUILayout.Label("FLIGHTX 1.8.10   |   "+flight.View,text);
             GUILayout.Label(flight.Profile.Name+(flight.Profile.Rotor&&flight.Profile.Armed&&combat!=null?"   "+combat.Selector:""),text);
             GUILayout.Label("Engine "+flight.Engine.Mode+"   RPM "+(flight.Engine.Rpm*100f).ToString("0")+"%",text);
             if(flight.Engine.Mode==EngineSpool.State.Starting)

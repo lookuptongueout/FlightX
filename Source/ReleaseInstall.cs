@@ -10,7 +10,9 @@ namespace DriftFlight.CarX {
         public const int Limit=128*1024*1024;
         readonly string directory,module,original;
         public static string ZipName(Version v)=>"FlightX_v"+v+"_Install.zip";
-        static string Ksm(Version v)=>"FlightX.CarX.v"+v+".ksm";
+        // KSL unpacks next to the installed KSM and reopens that exact path.
+        // Keep this historic filename fixed. KSLMeta carries the real version.
+        public const string ModuleName="FlightX.CarX.v1.8.8.ksm";
         static string Pack(Version v)=>"FlightX.v"+v+".assets";
         public ReleaseInstall(string mods,string location){
             string root=Path.GetFullPath(mods).TrimEnd(Path.DirectorySeparatorChar);
@@ -19,10 +21,10 @@ namespace DriftFlight.CarX {
             string dir=Directory.Exists(path)?path:Path.GetDirectoryName(path);
             dir=dir.TrimEnd(Path.DirectorySeparatorChar);
             if(!Same(dir,root)&&!Same(dir,folder))dir=folder;
-            if(!File.Exists(Path.Combine(dir,Ksm(ReleaseRules.Current)))&&!File.Exists(path)
-                &&File.Exists(Path.Combine(root,Ksm(ReleaseRules.Current))))dir=root;
+            if(!File.Exists(Path.Combine(dir,ModuleName))&&!File.Exists(path)
+                &&File.Exists(Path.Combine(root,ModuleName)))dir=root;
             directory=dir;
-            string known=Path.Combine(dir,Ksm(ReleaseRules.Current));
+            string known=Path.Combine(dir,ModuleName);
             if(File.Exists(path)&&Same(Path.GetDirectoryName(path),dir)&&
                 (Same(Path.GetFileName(path),"FlightX.ksm")||Same(Path.GetFileName(path),"FlightX.CarX.ksm")||Same(path,known)))module=path;
             else if(!File.Exists(path)&&File.Exists(known))module=known;
@@ -55,14 +57,24 @@ namespace DriftFlight.CarX {
             if((File.GetAttributes(path)&FileAttributes.ReparsePoint)!=0)throw new IOException();
             File.Replace(tmp,path,null);
         }
+        System.Collections.Generic.IEnumerable<string> Candidates(){
+            // A failed 1.8.8 -> 1.8.9 KSL update left a second FlightX
+            // folder. Reuse only identical data, never load its nested code.
+            string nested=Path.Combine(directory,"FlightX");
+            if(Directory.Exists(nested)&&(File.GetAttributes(nested)&FileAttributes.ReparsePoint)==0){
+                string old=Path.Combine(nested,"FlightX.v1.8.9.assets");
+                if(File.Exists(old))yield return old;
+            }
+            foreach(string file in Directory.EnumerateFiles(directory,"FlightX.v*.assets"))yield return file;
+        }
         public bool ReusePrevious(){
             // Model data is often identical across code-only releases.
             if(!Directory.Exists(directory)||(File.GetAttributes(directory)&FileAttributes.ReparsePoint)!=0)return false;
             string dest=Path.Combine(directory,AssetPackIdentity.FileName);
             string tmp=dest+"."+Guid.NewGuid().ToString("N")+".part";
             int count=0;
-            foreach(string file in Directory.EnumerateFiles(directory,"FlightX.v*.assets")){
-                if(Same(file,dest)||new FileInfo(file).Length!=AssetPackIdentity.ByteCount)continue;
+            foreach(string file in Candidates()){
+                if(Same(file,dest)||(File.GetAttributes(file)&FileAttributes.ReparsePoint)!=0||new FileInfo(file).Length!=AssetPackIdentity.ByteCount)continue;
                 if(++count>5)break;
                 if(Fingerprint(file)!="sha256:"+AssetPackIdentity.Sha256)continue;
                 try{
@@ -80,19 +92,18 @@ namespace DriftFlight.CarX {
                 if(Digest(input)!=digest)throw new InvalidDataException();
                 input.Position=0;
                 using(var zip=new ZipArchive(input,ZipArchiveMode.Read)){
-                    var data=zip.GetEntry("FlightX/"+Pack(v));
-                    var code=zip.GetEntry("FlightX/"+Ksm(v));
+                    var data=zip.GetEntry(Pack(v));
+                    var code=zip.GetEntry(ModuleName);
                     if(zip.Entries.Count!=2||data==null||code==null)throw new InvalidDataException();
                     Directory.CreateDirectory(directory);
                     if((File.GetAttributes(directory)&FileAttributes.ReparsePoint)!=0)throw new IOException();
                     string temp=Path.Combine(directory,"FlightX-"+Guid.NewGuid().ToString("N"));
                     string pack=Path.Combine(directory,Pack(v));
-                    string next=Path.Combine(directory,Ksm(v));
                     try{
                         string hash=Stage(data,temp+".data",Limit);
                         if(!upgrade&&hash!="sha256:"+AssetPackIdentity.Sha256)throw new InvalidDataException();
                         if(upgrade){
-                            if(module==null||Fingerprint(module)!=original||File.Exists(next))throw new IOException();
+                            if(module==null||Fingerprint(module)!=original)throw new IOException();
                             using(var dataFile=File.OpenRead(temp+".data"))
                             using(var reader=new BinaryReader(dataFile)){
                                 if(new string(reader.ReadChars(5))!="FLXA1"||reader.ReadInt32()<1)throw new InvalidDataException();
@@ -104,9 +115,6 @@ namespace DriftFlight.CarX {
                             if(Fingerprint(module)!=original)throw new IOException();
                             // Preserve the old module until the matching data has landed.
                             File.Replace(temp+".module",module,null);
-                            if(Same(Path.GetFileName(module),Ksm(ReleaseRules.Current))){
-                                try{File.Move(module,next);}catch(IOException){} // Still loadable at its original name.
-                            }
                         }
                         return upgrade;
                     }finally{

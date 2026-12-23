@@ -11,8 +11,8 @@ static class Release189 {
         using var buf=new MemoryStream();
         using(var z=new ZipArchive(buf,ZipArchiveMode.Create,true)){
             void Put(string name,byte[] b){using var s=z.CreateEntry(name,CompressionLevel.NoCompression).Open();s.Write(b);}
-            Put("FlightX/FlightX.CarX.v"+v+".ksm",new byte[]{4,5,6});
-            Put("FlightX/FlightX.v"+v+".assets",data);
+            Put("FlightX.CarX.v1.8.8.ksm",new byte[]{4,5,6});
+            Put("FlightX.v"+v+".assets",data);
             if(bad)Put("../escape",data);
         }
         return buf.ToArray();
@@ -42,7 +42,7 @@ static class Release189 {
             File.WriteAllText(ini,"type=plane");
             File.AppendAllText(obj,"\nf 1 2 100");check(Invalid(),"Reject invalid face reference");
             string v=ReleaseRules.Current.ToString();
-            string module=Path.Combine(dir.FullName,"FlightX.CarX.v"+v+".ksm");
+            string module=Path.Combine(dir.FullName,"FlightX.CarX.v1.8.8.ksm");
             string pack=Path.Combine(dir.FullName,AssetPackIdentity.FileName);
             File.WriteAllText(module,"original");
             var disk=new ReleaseInstall(dir.FullName,module);
@@ -60,20 +60,33 @@ static class Release189 {
             File.Move(pack,Path.Combine(dir.FullName,"FlightX.v1.8.8.assets"));
             File.WriteAllText(pack,"damaged");
             check(disk.ReusePrevious()&&new AssetPack(pack).Count==78,"Recover corrupt pack offline from byte-identical old data");
+            string outer=Directory.CreateDirectory(Path.Combine(dir.FullName,"FlightX")).FullName;
+            string nested=Directory.CreateDirectory(Path.Combine(outer,"FlightX")).FullName;
+            string original=Path.Combine(outer,"FlightX.CarX.v1.8.8.ksm");
+            string old=Path.Combine(nested,"FlightX.CarX.v1.8.9.ksm");
+            File.WriteAllText(original,"hotfix");
+            File.WriteAllText(old,"old module");
+            File.Copy(pack,Path.Combine(nested,"FlightX.v1.8.9.assets"));
+            var repair=new ReleaseInstall(dir.FullName,original);
+            check(repair.ReusePrevious()&&new AssetPack(Path.Combine(outer,AssetPackIdentity.FileName)).Count==78,"Recover known nested data for a KSM-only upgrade");
+            check(File.ReadAllText(original)=="hotfix"&&File.ReadAllText(old)=="old module","Never load or copy nested code");
             var data=new byte[]{70,76,88,65,49,1,0,0,0,1,2,3};
             bool Reject(byte[] b,string digest,Version version){
                 try{disk.Install(b,digest,version);return false;}catch(InvalidDataException){return true;}
             }
-            var newer=new Version(1,8,10);
+            var newer=new Version(ReleaseRules.Current.Major,ReleaseRules.Current.Minor,ReleaseRules.Current.Build+1);
             var zip=Archive(newer.ToString(),data);
             var bad=Archive(newer.ToString(),data,true);
             check(Reject(zip,"wrong",newer)&&Reject(bad,Hash(bad),newer),"Reject wrong archive digest and unexpected paths");
             bad=Archive(v,data);
             check(Reject(bad,Hash(bad),ReleaseRules.Current)&&new FileInfo(pack).Length==AssetPackIdentity.ByteCount,"Refuse mismatched pack even with valid ZIP digest");
+            File.WriteAllText(original,"changed concurrently");
+            try{repair.Install(zip,Hash(zip),newer);check(false,"Expected changed module refusal");}
+            catch(IOException){check(File.ReadAllText(original)=="changed concurrently","Preserve concurrent KSL changes");}
             Time.realtimeSinceStartup+=31;checker.Tick(false);
             check(UnityWebRequest.Last.url.EndsWith("/latest"),"Check latest after repair");
             Offer(checker,newer.ToString(),zip);
-            check(File.Exists(module.Replace(v,newer.ToString()))&&!File.Exists(module)&&File.ReadAllBytes(pack.Replace(v,newer.ToString())).SequenceEqual(data)&&File.Exists(pack),"Upgrade both files and retain current session pack");
+            check(File.ReadAllBytes(module).SequenceEqual(new byte[]{4,5,6})&&Directory.GetFiles(dir.FullName,"*.ksm").Length==1&&File.ReadAllBytes(pack.Replace(v,newer.ToString())).SequenceEqual(data)&&File.Exists(pack),"Update the exact KSM path KSL reopens and retain current session pack");
             check(Kino.UI.LastLabel.Contains("Restart"),"KSM upgrade requests restart");
         }finally{dir.Delete(true);}
     }

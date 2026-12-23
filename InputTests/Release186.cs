@@ -55,7 +55,7 @@ static class Release186 {
             }
         }
         check(FlightTuning.MouseGain(1,42)<.74f&&FlightTuning.MouseGain(1,75)==1.4f,"Scale mouse gain for sight zoom");
-        check(ReleaseRules.Parse("v1.8.10")>ReleaseRules.Current&&ReleaseRules.Parse("1.8.5")<ReleaseRules.Current,"Compare versions numerically");
+        check(ReleaseRules.Parse("v1.8.10")>ReleaseRules.Parse("v1.8.9")&&ReleaseRules.Parse("1.8.5")<ReleaseRules.Current,"Compare versions numerically");
         check(ReleaseRules.Parse("v1.8.9-beta")==null&&ReleaseRules.Parse("http://other")==null&&ReleaseRules.Parse(null)==null,"Reject unknown release tags");
         long now=DateTime.UtcNow.Ticks;
         check(!ReleaseRules.Due(now-1,now)&&ReleaseRules.Due(now-TimeSpan.TicksPerDay,now),"Daily check interval");

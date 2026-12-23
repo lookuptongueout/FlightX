@@ -1,7 +1,7 @@
 using System;
 namespace DriftFlight.CarX {
     internal static class ReleaseRules {
-        public static readonly Version Current=new Version(1,8,9);
+        public static readonly Version Current=new Version(1,8,10);
         public static Version Parse(string tag){
             if(string.IsNullOrEmpty(tag)||tag.Length>32)return null;
             string text=tag[0]=='v'?tag.Substring(1):tag;

@@ -1,4 +1,14 @@
-# 1.8.9 verification
+# 1.8.10 verification
+
+The offline tests passed 1,163 engine and asset checks, 318 input and integration checks and 51 audio checks. The 1.8.9 gameplay code is unchanged.
+
+- `Tools/package_release.py` checks the ZIP structure and simulates two consecutive extractions for clean, flat, single-folder and previously nested layouts.
+- In an isolated copy of the reported layout, the 1.8.8 KSM path contained the exact new Maykr output after extraction. The nested 1.8.9 KSM was untouched. Only one KSM was visible at the two supported search depths.
+- KSM-only tests recovered the matching pack both from nested 1.8.9 data and from the new install ZIP. The updater also refuses to replace a module changed concurrently by KSL.
+
+**Live check pending** — Start CarX with KSL automatic updates enabled and the original 1.8.8 KSM in `kino/mods/FlightX`. Confirm that the log shows FlightX 1.8.10 loading and that the roster works. Repeat on a second start. The simulations do not execute KSL.
+
+## 1.8.9 verification
 
 The offline suites passed 1,163 engine and asset checks, 315 input and integration checks and 51 audio checks. Tests use substitute Unity and Kino services. They do not run CarX.
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.10
+
+- Fixes the nested folder that left KSL loading 1.8.8 after downloading 1.8.9. The ZIP now puts both files directly beside the installed module.
+- The filename **FlightX.CarX.v1.8.8.ksm** stays fixed so KSL can reopen it. Check **FlightX 1.8.10** in Kino to confirm the update.
+- A KSM-only install can recover byte-identical data left in the nested 1.8.9 folder. The updater ignores the nested KSM.
+
 ## 1.8.9
 
 - A KSM-only Mod DB installation now checks for missing or damaged aircraft data at startup. FlightX reuses identical local data when possible or downloads the matching release ZIP from GitHub. Future stable updates install the KSM and asset pack together. Restart CarX to activate a new KSM.
