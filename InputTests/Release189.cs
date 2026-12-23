@@ -54,17 +54,18 @@ static class Release189 {
             checker.Load(disk,()=>ready,p=>ready=p.Count==78,diagnostics.Add);
             checker.Tick(true);check(UnityWebRequest.Last==null,"No checks in flight");
             checker.Tick(false);var req=UnityWebRequest.Last;
-            string direct="https://github.com/lookuptongueout/FlightX/releases/download/v"+v+"/"+AssetPackIdentity.FileName;
+            string direct="https://github.com/lookuptongueout/FlightX/releases/download/v"+v+"/"+ReleaseInstall.ZipName(ReleaseRules.Current);
+            string backup="https://github.com/lookuptongueout/FlightX/releases/download/v1.8.11/FlightX.v1.8.11.assets";
             check(req.url==direct&&req.redirectLimit>0,"KSM-only startup requests the exact pack without an API lookup");
             req.responseCode=403;req.isDone=true;checker.Tick(false);
-            check(req.disposed&&UnityWebRequest.Last.url==direct.Replace(AssetPackIdentity.FileName,ReleaseInstall.ZipName(ReleaseRules.Current)),"Direct HTTP failure falls back to pinned ZIP");
+            check(req.disposed&&UnityWebRequest.Last.url==backup,"HTTP failure falls back to pinned data");
             req=UnityWebRequest.Last;
             req.responseCode=502;req.isDone=true;checker.Tick(false);checker.Draw();
             check(!checker.Busy&&Kino.UI.LastLabel.Contains("HTTP 502")&&diagnostics[0].Contains("HTTP 403"),"Report failing stage and HTTP response");
             checker.Retry();req=UnityWebRequest.Last;
             check(req.url==direct&&checker.Busy,"Manual retry makes a new request immediately");
             var bytes=File.ReadAllBytes(AssetPackIdentity.FileName);
-            req.data=bytes;req.isDone=true;checker.Tick(false);
+            req.data=Archive(v,bytes);req.isDone=true;checker.Tick(false);
             module=Path.Combine(folder,ReleaseInstall.ModuleName);
             check(ready&&new AssetPack(pack).Count==78&&File.ReadAllText(module)=="original","Restore valid assets and preserve KSM bytes");
             check(!File.Exists(loose)&&disk.InPlace&&Directory.GetFiles(folder).Length==2,"Mod DB loose KSM and downloaded data finish together in mods/FlightX");
@@ -73,16 +74,16 @@ static class Release189 {
             check(again.InPlace&&!Directory.Exists(Path.Combine(folder,"FlightX")),"Second startup never creates FlightX/FlightX");
             File.Delete(pack);ready=false;
             checker.Retry();req=UnityWebRequest.Last;
-            req.data=(byte[])bytes.Clone();req.data[10]^=1;req.isDone=true;checker.Tick(false);
-            check(!ready&&!File.Exists(pack)&&req.disposed,"Decline corrupt direct data before saving or mounting");
+            var tampered=(byte[])bytes.Clone();tampered[10]^=1;req.data=Archive(v,tampered);req.isDone=true;checker.Tick(false);
+            check(!ready&&!File.Exists(pack)&&req.disposed,"Decline corrupt ZIP data before saving or mounting");
             req=UnityWebRequest.Last;
-            req.data=Archive(v,bytes);req.isDone=true;checker.Tick(false);
-            check(ready&&new AssetPack(pack).Count==78&&File.ReadAllText(module)=="original","Load and cache the ZIP data without installing any code");
+            req.data=bytes;req.isDone=true;checker.Tick(false);
+            check(ready&&new AssetPack(pack).Count==78&&File.ReadAllText(module)=="original","Load and cache the backup data without installing any code");
             var session=new UpdateChecker();
             bool mounted=false;
             session.Load(null,()=>mounted,p=>mounted=p.Count==78,diagnostics.Add);
             session.Tick(false);req=UnityWebRequest.Last;
-            req.data=bytes;req.isDone=true;session.Tick(false);session.Draw();
+            req.data=Archive(v,bytes);req.isDone=true;session.Tick(false);session.Draw();
             check(mounted&&Kino.UI.LastLabel.Contains("this session"),"Allow play even if installation storage is unavailable");
             File.Move(pack,Path.Combine(dir.FullName,"FlightX.v1.8.8.assets"));
             File.WriteAllText(pack,"damaged");
@@ -115,6 +116,16 @@ static class Release189 {
             File.Delete(conflict);
             staged.FinishLayout();
             check(staged.InPlace&&Directory.GetFiles(flat).Length==0&&Directory.GetFiles(Path.GetDirectoryName(conflict)).Length==2,"Move both flat files and leave a single active KSM");
+            check(Path.GetFileName(module)=="FlightX.CarX.v"+v+".ksm","Normalize old transport filename to the running version");
+            var alias=Path.Combine(folder,ReleaseInstall.TransportName);
+            File.Move(module,alias);
+            var inside=new ReleaseInstall(dir.FullName,alias);
+            inside.FinishLayout();
+            check(inside.InPlace&&File.Exists(module)&&!File.Exists(alias),"Rename KSL extraction inside an existing FlightX folder");
+            File.Copy(module,loose);
+            var dupe=new ReleaseInstall(dir.FullName,loose);
+            dupe.FinishLayout();
+            check(dupe.InPlace&&Directory.GetFiles(folder,"*.ksm").Length==1&&!File.Exists(loose),"Consolidate a duplicate copy without two active modules");
             var newer=new Version(ReleaseRules.Current.Major,ReleaseRules.Current.Minor,ReleaseRules.Current.Build+1);
             var zip=Archive(newer.ToString(),data);
             var bad=Archive(newer.ToString(),data,true);
@@ -129,6 +140,8 @@ static class Release189 {
             Offer(checker,newer.ToString(),zip);
             check(File.ReadAllBytes(module).SequenceEqual(new byte[]{4,5,6})&&Directory.GetFiles(folder,"*.ksm").Length==1&&File.ReadAllBytes(pack.Replace(v,newer.ToString())).SequenceEqual(data)&&File.Exists(pack),"Update the exact KSM path KSL reopens and retain current session pack");
             check(Kino.UI.LastLabel.Contains("Restart"),"KSM upgrade requests restart");
+            File.WriteAllBytes(Path.Combine(flat,"FlightX",ReleaseInstall.TransportName),new byte[]{4,5,6});
+            check(staged.Install(zip,Hash(zip),newer)&&!File.Exists(conflict)&&Directory.GetFiles(Path.GetDirectoryName(conflict),"*.ksm").Length==1,"KSL already unpacked the confirmed update, keep a single active module");
         }finally{dir.Delete(true);}
     }
 }

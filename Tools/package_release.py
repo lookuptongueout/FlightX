@@ -70,7 +70,7 @@ def main():
     require(code.is_file() and 0 < code.stat().st_size <= 8*1024*1024, "Check signed module")
     require(f'[KSLMeta("FlightX", "{version}",' in (source / "DriftFlightMod.cs").read_text("utf-8"), "KSL version mismatch")
     require(f'new Version({version.replace(".", ",")})' in (source / "ReleaseRules.cs").read_text("utf-8"), "Updater version mismatch")
-    require(f'ModuleName="{MODULE}"' in (source / "ReleaseInstall.cs").read_text("utf-8"), "KSM path mismatch")
+    require(f'TransportName="{MODULE}"' in (source / "ReleaseInstall.cs").read_text("utf-8"), "KSM path mismatch")
     identity = (source / "AssetPackIdentity.cs").read_text("utf-8")
     require(data.name in identity and digest(data) in identity, "Pack identity mismatch")
     args.output.mkdir(exist_ok=True, parents=True)
@@ -80,8 +80,7 @@ def main():
         z.write(data, data.name)
     require(archive.stat().st_size <= 128*1024*1024, "Archive exceeds updater limit")
     simulate(archive, code, data)
-    # Mod DB may install just the KSM. Publish its data independently so a
-    # clean install does not need release metadata or a working ZIP reader.
+    # Keep the pack and checksums local. Only the installer ZIP is attached to the release.
     standalone = args.output / data.name
     if standalone.resolve() != data.resolve():
         shutil.copyfile(data, standalone)

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.8.12
+
+FlightX 1.8.12 addresses the KSL “bad zip” update error and Mod DB installs that supply only a KSM.
+
+- KSL gets a single uncompressed ZIP. No separate download is required.
+- If the aircraft pack is missing, FlightX retrieves and verifies it at startup. The module and pack finish together in `kino/mods/FlightX/`.
+- A fresh signed KSM takes the installed name `FlightX.CarX.v1.8.12.ksm` after asset verification. The ZIP retains the older transport name so existing updaters can replace the file they know.
+
 ## 1.8.11
 
 - Fixes aircraft pack recovery after a KSM-only Mod DB install. FlightX requests the matching data directly and tries the release ZIP if necessary. Both paths verify the pack against the running module.

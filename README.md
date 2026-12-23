@@ -4,9 +4,9 @@ The **FlightX CarX mod** by [lookuptongueout](https://github.com/lookuptongueout
 
 [Download FlightX and learn to fly in CarX](https://lookuptongueout.github.io/FlightX/) · [Plane controls](#plane-controls) · [Helicopter controls](#helicopter-controls)
 
-**Current release — 1.8.11 (public test release)**
+**Current release — 1.8.12 (public test release)**
 
-[Download FlightX 1.8.11](https://github.com/lookuptongueout/FlightX/releases/tag/v1.8.11) and follow the installation instructions below.
+[Download FlightX 1.8.12](https://github.com/lookuptongueout/FlightX/releases/tag/v1.8.12) and follow the installation instructions below.
 
 ![FlightX logo](Previews/FlightX_Logo.png)
 
@@ -14,26 +14,26 @@ This is an independent mod. You can install **FlightX** by **lookuptongueout** f
 
 ## Install and roll back
 
-**Updating from an earlier version?** Restart CarX with KSL automatic updates enabled. Confirm **FlightX 1.8.11** in Kino. The old nested `FlightX/FlightX` copy is outside KSL's search depth and can stay in place. The filename ending in `v1.8.8.ksm` is intentional. KSL reopens that exact filename after extracting an update. The version in Kino identifies the installed build.
+**Mod DB installs and updates** — Restart CarX with KSL automatic updates on. Look for **FlightX 1.8.12** in Kino. A single KSM in `kino/mods` is a supported starting point. If the pack is missing, leave the game at the menu while FlightX downloads and verifies it. Both files belong in `kino/mods/FlightX/` after startup. If KSL shows “bad zip” on an older version, check for updates again and use the manual steps below if it persists.
 
 **Manual installation and recovery** — Use these steps for a clean install, a renamed module, a separately installed 1.8.9 KSM, duplicate entries or a stuck update.
 
 1. Close CarX. Back up the old `FlightX` folder and any loose FlightX KSMs by moving them outside `kino/mods`. Leave `FlightXAircraft` and your Kino preferences in place.
-2. Create `CarX Drift Racing Online/kino/mods/FlightX`. Extract **FlightX_v1.8.11_Install.zip** directly into it. The archive contains two files at its root.
-3. Check these paths. Only one FlightX KSM should be visible to KSL.
+2. Create `CarX Drift Racing Online/kino/mods/FlightX`. Extract **FlightX_v1.8.12_Install.zip** directly into it. The archive contains two files at its root.
+3. Start CarX. The ZIP uses a compatibility filename ending in `v1.8.8.ksm` so older updaters can replace their existing file. Leave it as extracted. The new module renames itself once the data is verified. Check these paths after startup.
 
 ```text
-kino/mods/FlightX/FlightX.CarX.v1.8.8.ksm
-kino/mods/FlightX/FlightX.v1.8.11.assets
+kino/mods/FlightX/FlightX.CarX.v1.8.12.ksm
+kino/mods/FlightX/FlightX.v1.8.12.assets
 ```
 
-Start CarX, verify **1.8.11** in Kino, select an aircraft, park upright in Freeride and press Ctrl+F9. To roll back, close CarX and restore the backup. Automatic updates may apply again on startup.
+Verify **1.8.12** in Kino, select an aircraft, park upright in Freeride and press Ctrl+F9. To roll back, close CarX and restore the backup. Automatic updates may apply again on startup.
 
 ## Updates
 
-After installing through Mod DB, restart CarX and open **Kino > FlightX**. FlightX collects a loose module and matching data in `kino/mods/FlightX/`. If the installed KSM has no data, FlightX looks for an identical local pack first. It then tries the matching standalone data file on GitHub and, if needed, the release ZIP. Neither repair needs a release API lookup. Only the data matching the size, SHA-256 and record checks built into your KSM will load.
+After installing through Mod DB, restart CarX and open **Kino > FlightX**. FlightX collects a loose module and matching data in `kino/mods/FlightX/`. If the installed KSM has no data, FlightX looks for an identical local pack first. It then requests the matching release ZIP from GitHub and reads just the data. If that fails, this build can use the identical aircraft data published with 1.8.11. Neither repair needs a release API lookup. Only the data matching the size, SHA-256 and record checks built into your KSM will load.
 
-**Retry aircraft asset pack** checks disk and restarts a failed download. Report the stage and error shown in Kino if it fails again. If saving is blocked, verified data can still load for that session. If a different KSM already occupies the folder, follow the backup and manual installation steps above. The standalone `.assets` download is for repairing the matching version only. The install ZIP already includes it.
+**Retry aircraft asset pack** checks disk and restarts a failed download. Report the stage and error shown in Kino if it fails again. If saving is blocked, verified data can still load for that session. If a different KSM already occupies the folder, follow the backup and manual installation steps above.
 
 Automatic downloads are enabled in this build. FlightX checks GitHub for the latest stable version outside flight at startup and daily in longer sessions. It installs the matching pair in a standard FlightX installation. Restart CarX when prompted. Players on 1.8.8 or earlier need KSL or the full ZIP once to get this updater. The built-in 1.8.9 updater only understands the previous archive layout. If KSL does not complete that upgrade, use the manual steps above. Use the ZIP for renamed or nonstandard installations. Backups of older packs may remain on disk. GitHub receives standard connection details, including your IP address. The updater sends no account credentials or player IDs.
 
@@ -110,7 +110,7 @@ Use J or RT for twin lasers and N or LT for the barrier. The shield lasts 2.5 se
 
 ## Multiplayer
 
-The 1.8.2 flight packet is unchanged. For testing, use 1.8.11 on both clients, enable sync, and join the same room with matching group codes. Keep native position mirroring on. Each client checks native vehicle identity and motion, including a repeated pose match when identity is unavailable. Ambiguous matches stay visible to avoid hiding unrelated drivers. A client without FlightX will still see the native car.
+The 1.8.2 flight packet is unchanged. For testing, use 1.8.12 on both clients, enable sync, and join the same room with matching group codes. Keep native position mirroring on. Each client checks native vehicle identity and motion, including a repeated pose match when identity is unavailable. Ambiguous matches stay visible to avoid hiding unrelated drivers. A client without FlightX will still see the native car.
 
 - **B-1B and B-2** — X opens the bay. Wait for OPEN, then Space drops up to 12 bombs from a load of 24. Peers receive release position and velocity, simulate the fall against their own map and render blast effects. The bomb event includes a duplicate send with sequence filtering. Ground drivers need no aircraft to see it. Map differences, latency and lost packets can affect timing.
 - **Ground cars** — Enabling aircraft sync includes combat and tractor beams automatically, including when driving. Turn sync off to leave both systems. The local client checks distance, obstruction and cooldown. The impulse sends it up and outward with falloff to 56 m. There is no car health bar, disable state or remote hit command. Aircraft use the existing combat damage system.

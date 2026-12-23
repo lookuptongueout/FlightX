@@ -1,4 +1,12 @@
-# 1.8.11 verification
+# 1.8.12 verification
+
+The offline suites passed 1,163 engine and asset checks, 332 input and integration checks and 51 audio checks.
+
+- Simulated ZIP extraction over the signed 1.8.8, 1.8.10 and 1.8.11 modules in the mods root and in FlightX. Ran the 1.8.10 installer code separately in both locations. Checked signed bytes and exactly two files after two simulated starts.
+- Tested KSM-only startup using the updater with a substitute for Unity networking. Verified the release ZIP and forced a damaged ZIP to exercise the identical backup data. Both paths mounted all 78 records.
+- Live KSL 1.0.14 download and CarX restart remain unverified. Check the version in Kino, the two versioned files in `kino/mods/FlightX/` and aircraft selection after another restart.
+
+## 1.8.11 verification
 
 The offline suites passed 1,163 engine and asset checks, 328 input and integration checks and 51 audio checks. No gameplay changes in this patch.
 

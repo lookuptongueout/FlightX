@@ -14,10 +14,19 @@ namespace DriftFlight.CarX {
         string ModulePath=>Path.Combine(directory,ModuleName);
         public bool InPlace=>module!=null&&Same(module,ModulePath);
         public static string ZipName(Version v)=>"FlightX_v"+v+"_Install.zip";
-        // KSL unpacks next to the installed KSM and reopens that exact path.
-        // Keep this historic filename fixed. KSLMeta carries the real version.
-        public const string ModuleName="FlightX.CarX.v1.8.8.ksm";
+        // Existing KSL installations extract over this path before our code runs.
+        // Only the transport uses this alias. The installed name follows KSLMeta.
+        public const string TransportName="FlightX.CarX.v1.8.8.ksm";
+        public static string ModuleName=>Module(ReleaseRules.Current);
+        static string Module(Version v)=>"FlightX.CarX.v"+v+".ksm";
         static string Pack(Version v)=>"FlightX.v"+v+".assets";
+        static bool ModuleFile(string name){
+            if(Same(name,"FlightX.ksm")||Same(name,"FlightX.CarX.ksm"))return true;
+            const string prefix="FlightX.CarX.v";
+            if(!name.StartsWith(prefix,StringComparison.OrdinalIgnoreCase)||!name.EndsWith(".ksm",StringComparison.OrdinalIgnoreCase)||name.Length<=prefix.Length+4)return false;
+            var version=ReleaseRules.Parse(name.Substring(prefix.Length,name.Length-prefix.Length-4));
+            return version!=null&&Same(name,Module(version))&&version<=ReleaseRules.Current;
+        }
         public ReleaseInstall(string mods,string location){
             root=Path.GetFullPath(mods).TrimEnd(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar);
             if(Same(Path.GetFileName(root),"FlightX"))root=Path.GetDirectoryName(root);
@@ -25,12 +34,18 @@ namespace DriftFlight.CarX {
             string path=string.IsNullOrEmpty(location)?null:Path.GetFullPath(location);
             if(File.Exists(path)){
                 string parent=Path.GetDirectoryName(path);
-                string name=Path.GetFileName(path);
-                if((Same(parent,root)||Same(parent,directory))&&
-                    (Same(name,ModuleName)||Same(name,"FlightX.ksm")||Same(name,"FlightX.CarX.ksm")))module=path;
+                if((Same(parent,root)||Same(parent,directory))&&ModuleFile(Path.GetFileName(path)))module=path;
             }else{
-                string flat=Path.Combine(root,ModuleName);
-                if(File.Exists(flat)!=File.Exists(ModulePath))module=File.Exists(flat)?flat:ModulePath;
+                // A missing Location is safe only when there is one unambiguous candidate.
+                foreach(string dir in new[]{root,directory}){
+                    if(!Directory.Exists(dir)||(File.GetAttributes(dir)&FileAttributes.ReparsePoint)!=0)continue;
+                    foreach(string name in new[]{ModuleName,TransportName,"FlightX.ksm","FlightX.CarX.ksm"}){
+                        string candidate=Path.Combine(dir,name);
+                        if(!File.Exists(candidate))continue;
+                        if(module!=null){module=null;return;}
+                        module=candidate;
+                    }
+                }
             }
             if(module!=null)original=Fingerprint(module);
         }
@@ -45,11 +60,30 @@ namespace DriftFlight.CarX {
             PrepareDirectory();
             if(module==null||Fingerprint(module)!=original||Fingerprint(AssetPath)!="sha256:"+AssetPackIdentity.Sha256)
                 throw new IOException();
-            foreach(string other in Directory.EnumerateFiles(directory,"*.ksm"))
-                if(!Same(other,module))throw new InvalidOperationException("Conflicting module");
-            File.Move(module,ModulePath);
+            // Only retire a proven duplicate or a known older official build.
+            // Never overwrite an unknown KSM, even when its filename looks familiar.
+            string prior=null;
+            foreach(string other in Directory.EnumerateFiles(directory,"*.ksm")){
+                if(Same(other,module))continue;
+                if(prior!=null||!ModuleFile(Path.GetFileName(other)))throw new InvalidOperationException("Conflicting module");
+                string hash=Fingerprint(other);
+                if(hash!=original&&!PreviousBuild(hash))throw new InvalidOperationException("Conflicting module");
+                prior=other;
+            }
+            if(prior==null)File.Move(module,ModulePath);
+            else{
+                string backup=prior+"."+Guid.NewGuid().ToString("N")+".bak";
+                File.Move(prior,backup);
+                try{File.Move(module,ModulePath);}
+                catch{File.Move(backup,prior);throw;}
+            }
             module=ModulePath;
         }
+        // Previous published KSMs, including the ones distributed under the transport alias.
+        static bool PreviousBuild(string hash)=>
+            hash=="sha256:c2af689692bce022ead8c83f44f0b7b4e66bbfd550e50289cd316be95f6739fc"||
+            hash=="sha256:63f1d8ef95ad13674166a60ecc394cdafdae9a151bb5541a8461023b300a55da"||
+            hash=="sha256:c7fd77afca9417c8ea2928a4a0bc4c93c8da5635c28e089d56cba512b8fd525e";
         static bool Same(string a,string b)=>string.Equals(a,b,StringComparison.OrdinalIgnoreCase);
         static string Digest(Stream stream){
             using(var sha=SHA256.Create())return "sha256:"+BitConverter.ToString(sha.ComputeHash(stream)).Replace("-","").ToLowerInvariant();
@@ -119,7 +153,7 @@ namespace DriftFlight.CarX {
             using(var stream=new MemoryStream(bytes,false))
             using(var zip=new ZipArchive(stream,ZipArchiveMode.Read)){
                 var data=zip.GetEntry(AssetPackIdentity.FileName);
-                if(zip.Entries.Count!=2||zip.GetEntry(ModuleName)==null||data==null||
+                if(zip.Entries.Count!=2||zip.GetEntry(TransportName)==null||data==null||
                    data.Length!=AssetPackIdentity.ByteCount||data.CompressedLength!=data.Length)
                     throw new InvalidDataException("Unexpected FlightX installer");
                 using(var source=data.Open())
@@ -146,7 +180,7 @@ namespace DriftFlight.CarX {
                 input.Position=0;
                 using(var zip=new ZipArchive(input,ZipArchiveMode.Read)){
                     var data=zip.GetEntry(Pack(v));
-                    var code=zip.GetEntry(ModuleName);
+                    var code=zip.GetEntry(TransportName);
                     if(zip.Entries.Count!=2||data==null||code==null)throw new InvalidDataException();
                     PrepareDirectory();
                     string temp=Path.Combine(directory,"FlightX-"+Guid.NewGuid().ToString("N"));
@@ -160,13 +194,23 @@ namespace DriftFlight.CarX {
                             using(var reader=new BinaryReader(dataFile)){
                                 if(new string(reader.ReadChars(5))!="FLXA1"||reader.ReadInt32()<1)throw new InvalidDataException();
                             }
-                            Stage(code,temp+".module",8*1024*1024);
+                            string incoming=Stage(code,temp+".module",8*1024*1024);
+                            // KSL may already have unpacked the same release beside us.
+                            string alias=Path.Combine(directory,TransportName);
+                            if(File.Exists(alias)&&Fingerprint(alias)!=incoming)throw new InvalidOperationException("Conflicting module");
                         }
                         if(!File.Exists(pack)||Fingerprint(pack)!=hash)Commit(temp+".data",pack);
                         if(upgrade){
                             if(Fingerprint(module)!=original)throw new IOException();
                             // Preserve the old module until the matching data has landed.
-                            File.Replace(temp+".module",module,null);
+                            string alias=Path.Combine(directory,TransportName);
+                            if(File.Exists(alias)){
+                                if(Fingerprint(alias)!=Fingerprint(temp+".module"))throw new IOException();
+                                File.Move(module,module+"."+Guid.NewGuid().ToString("N")+".bak");
+                            }else{
+                                // Next boot normalizes the filename to the new running version.
+                                File.Replace(temp+".module",module,null);
+                            }
                         }
                         return upgrade;
                     }finally{

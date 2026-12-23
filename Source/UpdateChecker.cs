@@ -61,9 +61,9 @@ namespace DriftFlight.CarX {
             failed=false;file=null;
             try{
                 if(!ready()){
-                    // Mod DB can deliver just the KSM. Its compiled SHA-256
-                    // pins the data, so repair needs no release API or JSON.
-                    Get(Step.Pack,Download(ReleaseRules.Current,AssetPackIdentity.FileName));
+                    // Mod DB can deliver just the KSM. Fetch only this version's
+                    // installer and mount only the data pinned by the signed KSM.
+                    Get(Step.RepairZip,Download(ReleaseRules.Current,ReleaseInstall.ZipName(ReleaseRules.Current)));
                     status="Downloading aircraft pack…";
                 }else{
                     Get(Step.Metadata,Endpoint);
@@ -79,13 +79,16 @@ namespace DriftFlight.CarX {
             string details=step+" failed ("+reason+")";
             log?.Invoke(details);
             Close();
-            if(step==Step.Pack&&!ready()){
+            // This previously published pack is byte-identical. Never use it
+            // after a data change, even if a future ZIP download fails.
+            if(step==Step.RepairZip&&!ready()&&string.Equals(AssetPackIdentity.Sha256,
+               "76a2dda10dcae69022128a25c0a44ac0d6ead30e962e46c585e14389f37728ad",StringComparison.Ordinal)){
                 try{
-                    Get(Step.RepairZip,Download(ReleaseRules.Current,ReleaseInstall.ZipName(ReleaseRules.Current)));
-                    status="Trying the matching release ZIP…";
+                    Get(Step.Pack,Download(new Version(1,8,11),"FlightX.v1.8.11.assets"));
+                    status="Trying verified backup data…";
                     return;
                 }catch(Exception ex){
-                    details="RepairZip failed ("+ex.GetType().Name+")";
+                    details="Pack failed ("+ex.GetType().Name+")";
                     log?.Invoke(details);
                 }
             }
