@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.11
+
+- Fixes aircraft pack recovery after a KSM-only Mod DB install. FlightX requests the matching data directly and tries the release ZIP if necessary. Both paths verify the pack against the running module.
+- FlightX now keeps both files in `kino/mods/FlightX/`. A loose KSM moves into that folder after the data is safely stored. Existing folders stay at the same depth.
+- **Retry aircraft asset pack** starts another download when local data is missing. The menu identifies the failed step. A verified download can still run for the session if saving fails.
+
 ## 1.8.10
 
 - Fixes the nested folder that left KSL loading 1.8.8 after downloading 1.8.9. The ZIP now puts both files directly beside the installed module.

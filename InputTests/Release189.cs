@@ -43,37 +43,78 @@ static class Release189 {
             File.AppendAllText(obj,"\nf 1 2 100");check(Invalid(),"Reject invalid face reference");
             string v=ReleaseRules.Current.ToString();
             string module=Path.Combine(dir.FullName,"FlightX.CarX.v1.8.8.ksm");
-            string pack=Path.Combine(dir.FullName,AssetPackIdentity.FileName);
+            string folder=Path.Combine(dir.FullName,"FlightX");
+            string pack=Path.Combine(folder,AssetPackIdentity.FileName);
+            string loose=module;
             File.WriteAllText(module,"original");
             var disk=new ReleaseInstall(dir.FullName,module);
             bool ready=false;
+            var diagnostics=new List<string>();
             var checker=new UpdateChecker();
-            checker.Load(disk,()=>ready,()=>ready=new AssetPack(pack).Count==78);
+            checker.Load(disk,()=>ready,p=>ready=p.Count==78,diagnostics.Add);
             checker.Tick(true);check(UnityWebRequest.Last==null,"No checks in flight");
             checker.Tick(false);var req=UnityWebRequest.Last;
-            check(req.url.EndsWith("tags/v"+v)&&req.redirectLimit==0,"Fetch pinned version for KSM-only startup");
-            req.responseCode=403;req.isDone=true;checker.Tick(false);checker.Draw();
-            check(req.disposed&&Kino.UI.LastLabel.Contains("failed"),"HTTP failure is recoverable");
-            Time.realtimeSinceStartup+=31;Kino.UI.Next="Check for updates";checker.Draw();
-            Offer(checker,v,Archive(v,File.ReadAllBytes(AssetPackIdentity.FileName)));
-            check(ready&&File.ReadAllText(module)=="original","Recover exact pack without touching running KSM");
+            string direct="https://github.com/lookuptongueout/FlightX/releases/download/v"+v+"/"+AssetPackIdentity.FileName;
+            check(req.url==direct&&req.redirectLimit>0,"KSM-only startup requests the exact pack without an API lookup");
+            req.responseCode=403;req.isDone=true;checker.Tick(false);
+            check(req.disposed&&UnityWebRequest.Last.url==direct.Replace(AssetPackIdentity.FileName,ReleaseInstall.ZipName(ReleaseRules.Current)),"Direct HTTP failure falls back to pinned ZIP");
+            req=UnityWebRequest.Last;
+            req.responseCode=502;req.isDone=true;checker.Tick(false);checker.Draw();
+            check(!checker.Busy&&Kino.UI.LastLabel.Contains("HTTP 502")&&diagnostics[0].Contains("HTTP 403"),"Report failing stage and HTTP response");
+            checker.Retry();req=UnityWebRequest.Last;
+            check(req.url==direct&&checker.Busy,"Manual retry makes a new request immediately");
+            var bytes=File.ReadAllBytes(AssetPackIdentity.FileName);
+            req.data=bytes;req.isDone=true;checker.Tick(false);
+            module=Path.Combine(folder,ReleaseInstall.ModuleName);
+            check(ready&&new AssetPack(pack).Count==78&&File.ReadAllText(module)=="original","Restore valid assets and preserve KSM bytes");
+            check(!File.Exists(loose)&&disk.InPlace&&Directory.GetFiles(folder).Length==2,"Mod DB loose KSM and downloaded data finish together in mods/FlightX");
+            var again=new ReleaseInstall(dir.FullName,module);
+            again.FinishLayout();
+            check(again.InPlace&&!Directory.Exists(Path.Combine(folder,"FlightX")),"Second startup never creates FlightX/FlightX");
+            File.Delete(pack);ready=false;
+            checker.Retry();req=UnityWebRequest.Last;
+            req.data=(byte[])bytes.Clone();req.data[10]^=1;req.isDone=true;checker.Tick(false);
+            check(!ready&&!File.Exists(pack)&&req.disposed,"Decline corrupt direct data before saving or mounting");
+            req=UnityWebRequest.Last;
+            req.data=Archive(v,bytes);req.isDone=true;checker.Tick(false);
+            check(ready&&new AssetPack(pack).Count==78&&File.ReadAllText(module)=="original","Load and cache the ZIP data without installing any code");
+            var session=new UpdateChecker();
+            bool mounted=false;
+            session.Load(null,()=>mounted,p=>mounted=p.Count==78,diagnostics.Add);
+            session.Tick(false);req=UnityWebRequest.Last;
+            req.data=bytes;req.isDone=true;session.Tick(false);session.Draw();
+            check(mounted&&Kino.UI.LastLabel.Contains("this session"),"Allow play even if installation storage is unavailable");
             File.Move(pack,Path.Combine(dir.FullName,"FlightX.v1.8.8.assets"));
             File.WriteAllText(pack,"damaged");
             check(disk.ReusePrevious()&&new AssetPack(pack).Count==78,"Recover corrupt pack offline from byte-identical old data");
-            string outer=Directory.CreateDirectory(Path.Combine(dir.FullName,"FlightX")).FullName;
+            string mods=Directory.CreateDirectory(Path.Combine(dir.FullName,"other","mods")).FullName;
+            string outer=Directory.CreateDirectory(Path.Combine(mods,"FlightX")).FullName;
             string nested=Directory.CreateDirectory(Path.Combine(outer,"FlightX")).FullName;
             string original=Path.Combine(outer,"FlightX.CarX.v1.8.8.ksm");
             string old=Path.Combine(nested,"FlightX.CarX.v1.8.9.ksm");
             File.WriteAllText(original,"hotfix");
             File.WriteAllText(old,"old module");
             File.Copy(pack,Path.Combine(nested,"FlightX.v1.8.9.assets"));
-            var repair=new ReleaseInstall(dir.FullName,original);
+            var repair=new ReleaseInstall(mods,original);
             check(repair.ReusePrevious()&&new AssetPack(Path.Combine(outer,AssetPackIdentity.FileName)).Count==78,"Recover known nested data for a KSM-only upgrade");
             check(File.ReadAllText(original)=="hotfix"&&File.ReadAllText(old)=="old module","Never load or copy nested code");
             var data=new byte[]{70,76,88,65,49,1,0,0,0,1,2,3};
             bool Reject(byte[] b,string digest,Version version){
                 try{disk.Install(b,digest,version);return false;}catch(InvalidDataException){return true;}
             }
+            var flat=Directory.CreateDirectory(Path.Combine(dir.FullName,"fresh","mods")).FullName;
+            string raw=Path.Combine(flat,ReleaseInstall.ModuleName);
+            File.WriteAllText(raw,"current");
+            File.Copy(pack,Path.Combine(flat,AssetPackIdentity.FileName));
+            var staged=new ReleaseInstall(flat,raw);
+            check(staged.ReusePrevious()&&new AssetPack(staged.AssetPath).Count==78,"Normalize KSL extraction of a flat ZIP");
+            var conflict=Path.Combine(flat,"FlightX",ReleaseInstall.ModuleName);
+            File.WriteAllText(conflict,"other");
+            try{staged.FinishLayout();check(false,"Expected conflicting KSM refusal");}
+            catch(InvalidOperationException){check(File.ReadAllText(conflict)=="other"&&File.ReadAllText(raw)=="current","Do not overwrite a different KSM");}
+            File.Delete(conflict);
+            staged.FinishLayout();
+            check(staged.InPlace&&Directory.GetFiles(flat).Length==0&&Directory.GetFiles(Path.GetDirectoryName(conflict)).Length==2,"Move both flat files and leave a single active KSM");
             var newer=new Version(ReleaseRules.Current.Major,ReleaseRules.Current.Minor,ReleaseRules.Current.Build+1);
             var zip=Archive(newer.ToString(),data);
             var bad=Archive(newer.ToString(),data,true);
@@ -86,7 +127,7 @@ static class Release189 {
             Time.realtimeSinceStartup+=31;checker.Tick(false);
             check(UnityWebRequest.Last.url.EndsWith("/latest"),"Check latest after repair");
             Offer(checker,newer.ToString(),zip);
-            check(File.ReadAllBytes(module).SequenceEqual(new byte[]{4,5,6})&&Directory.GetFiles(dir.FullName,"*.ksm").Length==1&&File.ReadAllBytes(pack.Replace(v,newer.ToString())).SequenceEqual(data)&&File.Exists(pack),"Update the exact KSM path KSL reopens and retain current session pack");
+            check(File.ReadAllBytes(module).SequenceEqual(new byte[]{4,5,6})&&Directory.GetFiles(folder,"*.ksm").Length==1&&File.ReadAllBytes(pack.Replace(v,newer.ToString())).SequenceEqual(data)&&File.Exists(pack),"Update the exact KSM path KSL reopens and retain current session pack");
             check(Kino.UI.LastLabel.Contains("Restart"),"KSM upgrade requests restart");
         }finally{dir.Delete(true);}
     }

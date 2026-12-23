@@ -1,4 +1,13 @@
-# 1.8.10 verification
+# 1.8.11 verification
+
+The offline suites passed 1,163 engine and asset checks, 328 input and integration checks and 51 audio checks. No gameplay changes in this patch.
+
+- Test a KSM-only start with a direct download, a denied request, a bad hash, a ZIP fallback, immediate retry and unavailable storage.
+- Verify a loose KSM is preserved until a verified pack exists in `mods/FlightX`. Confirm both files move into the expected layout, a second start keeps the same depth, and a conflicting module is left untouched.
+- A separate Mono harness exercised the shipping repair logic with the signed KSM, standalone pack and actual ZIP, using a substitute for Unity networking. It mounted all 78 records on both paths.
+- Live check pending. Install from Mod DB, restart CarX, confirm Kino reports 1.8.11 and select an aircraft. Check the KSM and pack are together in `kino/mods/FlightX/` and the next restart uses those files.
+
+## 1.8.10 verification
 
 The offline tests passed 1,163 engine and asset checks, 318 input and integration checks and 51 audio checks. The 1.8.9 gameplay code is unchanged.
 

@@ -7,7 +7,7 @@ using UnityEngine;
 namespace DriftFlight.CarX
 {
     [DefaultExecutionOrder(10000)]
-    [KSLMeta("FlightX", "1.8.10", "DriftFlight")]
+    [KSLMeta("FlightX", "1.8.11", "DriftFlight")]
     public sealed class DriftFlightMod : BaseMod
     {
         FlightSession flight;
@@ -23,6 +23,7 @@ namespace DriftFlight.CarX
         readonly AirCourse course=new AirCourse();
         bool soundsEnabled=true,nativeMirror=true,showAudio;
         bool assetsReady;
+        ReleaseInstall installer;
         Texture2D icon;
         public override Texture2D GetIcon(){if(!icon)icon=Kino.Utils.LoadEmbeddedTexture(Assembly.GetExecutingAssembly(),"DriftFlight.Logo.png");return icon;}
         bool clearCockpit=true;float cockpitFov=93f,speedFov=12f;
@@ -58,24 +59,25 @@ namespace DriftFlight.CarX
         float keyboardSensitivity=1f,mouseLookSensitivity=2f,padLookSensitivity=2f;
         bool controllerGuide;float keyboardActivity=-100;float crashTime=-1;bool crashReset;
 
+        void MountPack(AssetPack pack){
+            PackedAsset.Sidecar=pack;
+            assetsReady=true;
+            Say("FlightX "+ReleaseRules.Current+" ready • Aircraft asset pack verified.");
+        }
         bool TryAssets(){
             try{
-                // KSL exposes the loaded mod file location and the mods directory.
-                // Only the matching, checksum-verified data pack is accepted.
-                string beside=null, location=Location;
-                if(!string.IsNullOrEmpty(location)){
-                    var dir=Directory.Exists(location)?location:Path.GetDirectoryName(location);
-                    if(!string.IsNullOrEmpty(dir))beside=Path.Combine(dir,AssetPackIdentity.FileName);
+                string path=installer?.AssetPath??Path.Combine(Kino.Paths.Mods,"FlightX",AssetPackIdentity.FileName);
+                if(installer!=null&&!File.Exists(path))installer.ReusePrevious();
+                try{MountPack(new AssetPack(path));}
+                catch(InvalidDataException){
+                    if(installer==null||!installer.ReusePrevious())throw;
+                    MountPack(new AssetPack(path));
                 }
-                string mods=Kino.Paths.Mods;
-                string fallback=Path.Combine(mods,"FlightX",AssetPackIdentity.FileName);
-                string flat=Path.Combine(mods,AssetPackIdentity.FileName);
-                string path=beside!=null&&File.Exists(beside)?beside:File.Exists(fallback)?fallback:File.Exists(flat)?flat:beside??fallback;
-                PackedAsset.Sidecar=new AssetPack(path);assetsReady=true;
-                Say("FlightX 1.8.10 ready • Aircraft asset pack verified.");return true;
+                updates.FinishLayout();
+                return true;
             }catch(Exception e){
                 PackedAsset.Sidecar=null;assetsReady=false;
-                Say("FlightX asset pack unavailable: "+CarXBinding.Root(e)+" Checking for automatic repair.");
+                Say("Aircraft pack unavailable ("+e.GetType().Name+").");
                 return false;
             }
         }
@@ -86,15 +88,13 @@ namespace DriftFlight.CarX
         void Start()
         {
             StartCoroutine(ReleaseCamera());
-            ReleaseInstall installer=null;
-            try{installer=new ReleaseInstall(Kino.Paths.Mods,Location);}catch{}
-            updates.Load(installer,()=>assetsReady,TryAssets);
+            try{installer=new ReleaseInstall(Kino.Paths.Mods,Location);}
+            catch(Exception ex){Debug.LogWarning("[FlightX] Installer setup failed: "+ex.GetType().Name);}
+            updates.Load(installer,()=>assetsReady,MountPack,s=>Debug.LogWarning("[FlightX] "+s));
             try{RaceInput.Start(()=>flight!=null&&crashTime<0&&InputAllowed());}
             catch(Exception ex){Debug.LogWarning("[FlightX] Race input integration unavailable: "+CarXBinding.Root(ex));}
             aimSensitivity=Mathf.Clamp(Kino.Prefs.Get("fx186.mouseAim",1f),.15f,3f);
-            if(!TryAssets()){
-                try{if(installer!=null&&installer.ReusePrevious())TryAssets();}catch{}
-            }
+            TryAssets();
             ClearKeys();
             classicHeli=Kino.Prefs.Get("fx187.classicHeli",false);
             heliMouse=Kino.Prefs.Get("fx187.heliMouse",true);
@@ -138,7 +138,7 @@ namespace DriftFlight.CarX
             keys.Bind(KeyCode.C,()=>WhenFlight(pad.ToggleLook),"FlightX: Toggle freelook",ActionType.Pressed);
             keys.Bind(KeyCode.Mouse2,()=>WhenFlight(CenterView),"FlightX: Center camera",ActionType.Pressed);
             keys.Bind(KeyCode.Mouse1,()=>{},"FlightX: Zoom",ActionType.Hold);
-            if(assetsReady)Say("FlightX v1.8.10 loaded. Choose an aircraft in FlightX or press "+FlightKey+" in Freeride.");
+            if(assetsReady)Say("FlightX v1.8.11 loaded. Choose an aircraft in FlightX or press "+FlightKey+" in Freeride.");
         }
 
         void BindHold(KeyCode key,int index,string label)
@@ -166,11 +166,11 @@ namespace DriftFlight.CarX
         bool InputAllowed()=>Application.isFocused&&assetsReady&&!Kino.UI.IsVisible&&!RoomScope.Paused&&(flight==null||!flight.Paused&&!flight.FreeCamera)&&!InputFocus.Typing;
         public override void OnUIDraw()
         {
-            Kino.UI.Label("FlightX 1.8.10 — standalone aircraft");
+            Kino.UI.Label("FlightX 1.8.11 — standalone aircraft");
             updates.Draw();
             if(!assetsReady){
                 Kino.UI.Label(status);
-                if(Kino.UI.Button("Retry aircraft asset pack"))TryAssets();
+                if(!updates.Busy&&Kino.UI.Button("Retry aircraft asset pack")&&!TryAssets())updates.Retry();
                 return;
             }
             if(Kino.UI.Toggle("Show in garage",ref showGarage)){
@@ -445,7 +445,7 @@ namespace DriftFlight.CarX
             GUI.Box(new Rect(20,20,Mathf.Min(480,Screen.width-40),height),"");
             var text=new GUIStyle(GUI.skin.label){fontSize=Mathf.Clamp((int)(height/(showHelp?31f:18f)),10,15)};
             GUILayout.BeginArea(new Rect(32,27,Mathf.Min(455,Screen.width-64),height-12));
-            GUILayout.Label("FLIGHTX 1.8.10   |   "+flight.View,text);
+            GUILayout.Label("FLIGHTX 1.8.11   |   "+flight.View,text);
             GUILayout.Label(flight.Profile.Name+(flight.Profile.Rotor&&flight.Profile.Armed&&combat!=null?"   "+combat.Selector:""),text);
             GUILayout.Label("Engine "+flight.Engine.Mode+"   RPM "+(flight.Engine.Rpm*100f).ToString("0")+"%",text);
             if(flight.Engine.Mode==EngineSpool.State.Starting)

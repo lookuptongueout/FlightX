@@ -2,6 +2,7 @@
 from hashlib import sha256
 from pathlib import Path
 import argparse
+import shutil
 import re
 import tempfile
 import zipfile
@@ -79,8 +80,15 @@ def main():
         z.write(data, data.name)
     require(archive.stat().st_size <= 128*1024*1024, "Archive exceeds updater limit")
     simulate(archive, code, data)
+    # Mod DB may install just the KSM. Publish its data independently so a
+    # clean install does not need release metadata or a working ZIP reader.
+    standalone = args.output / data.name
+    if standalone.resolve() != data.resolve():
+        shutil.copyfile(data, standalone)
+    require(digest(standalone) == digest(data), "Standalone asset mismatch")
     checksum = digest(archive)
-    (args.output / "SHA256SUMS.txt").write_bytes(f"{checksum}  {archive.name}\n".encode("ascii"))
+    sums = f"{checksum}  {archive.name}\n{digest(data)}  {data.name}\n"
+    (args.output / "SHA256SUMS.txt").write_bytes(sums.encode("ascii"))
     print(checksum, archive.name)
 
 
