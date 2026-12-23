@@ -1,0 +1,35 @@
+using System;
+using System.Collections.Generic;
+
+namespace DriftFlight.CarX {
+    // SHA-256 identities from the original installers, including the pre-GitHub 1.8 build.
+    // Store one row per release even when the same pack was reused.
+    internal static class ReleaseHistory {
+        static readonly Dictionary<string,string> identities=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
+        static readonly HashSet<string> modules=new HashSet<string>(StringComparer.Ordinal);
+        static void Add(string version,string code,string pack){
+            modules.Add("sha256:"+code);
+            identities.Add("FlightX.CarX.v"+version+".ksm","sha256:"+code);
+            identities.Add("FlightX.v"+version+".assets","sha256:"+pack);
+        }
+        static ReleaseHistory(){
+            Add("1.8", "848712cb9063a71383e5428ef40124bfcd76716bb4add45076171795a207c14d", "b701f9907a9158449f638fec1e05a52356a658259cc067824ed14cbd2d02544b");
+            Add("1.8.1", "118b6b1c21a32bd9f1f70b75c2d8beff21f4dd590d446275e6db0ddc5da74c41", "417f42b3269d320f294ecb91eee9f9193de76ed8414e2d12e523ce148d527af6");
+            Add("1.8.2", "c27d58cf31204afab69c7da22b23baf32edfa414b66a27e4189329ebb3ef7649", "041b27f3f8a4205962c868e1fc37ab5c565cc03921c3350278d319a0e3d573ba");
+            Add("1.8.3", "eac4e64d658a74bfcb7a1e1a800d427a8972835662627282075384c88d85095c", "041b27f3f8a4205962c868e1fc37ab5c565cc03921c3350278d319a0e3d573ba");
+            Add("1.8.4", "50b31b3128e8ef47ad0bbe00f3c10e5d1f644d27b291fd12908db8785f1750d4", "a0a5e056f8df88b48e3b5a73368425961087b5dc4702ca8498577c8405a7d23f");
+            Add("1.8.5", "dbc4ef896d4b903a8fca5ef84c0a593ef03ed907301ee08e3c4d3ae878666d4f", "76a2dda10dcae69022128a25c0a44ac0d6ead30e962e46c585e14389f37728ad");
+            Add("1.8.6", "2e7645315a762a70e7b79daea2a860c3ef3a6e9c709deb65c4cee5dfcbb56d18", "76a2dda10dcae69022128a25c0a44ac0d6ead30e962e46c585e14389f37728ad");
+            Add("1.8.7", "502abd00e36c58798ac00fca5730098b5f2aaa60cb1dacfaf01727d9d3d553cf", "76a2dda10dcae69022128a25c0a44ac0d6ead30e962e46c585e14389f37728ad");
+            Add("1.8.8", "c2af689692bce022ead8c83f44f0b7b4e66bbfd550e50289cd316be95f6739fc", "76a2dda10dcae69022128a25c0a44ac0d6ead30e962e46c585e14389f37728ad");
+            Add("1.8.9", "056193b65ea9cf9cd415848a1ba4c9ce3c16af5b491febed0d686dcf178ec54e", "76a2dda10dcae69022128a25c0a44ac0d6ead30e962e46c585e14389f37728ad");
+            Add("1.8.10", "63f1d8ef95ad13674166a60ecc394cdafdae9a151bb5541a8461023b300a55da", "76a2dda10dcae69022128a25c0a44ac0d6ead30e962e46c585e14389f37728ad");
+            Add("1.8.11", "c7fd77afca9417c8ea2928a4a0bc4c93c8da5635c28e089d56cba512b8fd525e", "76a2dda10dcae69022128a25c0a44ac0d6ead30e962e46c585e14389f37728ad");
+            Add("1.8.12", "c0ec85a39ed52130de8cf24a41a7febe3f4bb3e137ddc9b1680532202eb1f9f0", "76a2dda10dcae69022128a25c0a44ac0d6ead30e962e46c585e14389f37728ad");
+        }
+        public static bool KnownName(string name)=>identities.ContainsKey(name);
+        public static bool KnownModule(string hash)=>modules.Contains(hash);
+        public static bool Matches(string name,string hash)=>
+            identities.TryGetValue(name,out string digest)&&digest==hash;
+    }
+}

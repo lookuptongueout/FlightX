@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.8.13
+
+FlightX 1.8.13 cleans up old FlightX files after an update.
+
+- Recognizes official modules and packs from 1.8 through 1.8.12, including mixed installations left by earlier KSL updates.
+- Moves verified leftovers to `kino/FlightX-backups/` after checking the new aircraft pack. Custom aircraft, modified data and preferences stay in place.
+- No gameplay or control changes.
+
 ## 1.8.12
 
 FlightX 1.8.12 addresses the KSL “bad zip” update error and Mod DB installs that supply only a KSM.

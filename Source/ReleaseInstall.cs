@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Collections.Generic;
 using System.IO.Compression;
 using System.Security.Cryptography;
 
@@ -21,7 +22,7 @@ namespace DriftFlight.CarX {
         static string Module(Version v)=>"FlightX.CarX.v"+v+".ksm";
         static string Pack(Version v)=>"FlightX.v"+v+".assets";
         static bool ModuleFile(string name){
-            if(Same(name,"FlightX.ksm")||Same(name,"FlightX.CarX.ksm"))return true;
+            if(Same(name,"FlightX.CarX.v1.8.ksm")||Same(name,"FlightX.ksm")||Same(name,"FlightX.CarX.ksm"))return true;
             const string prefix="FlightX.CarX.v";
             if(!name.StartsWith(prefix,StringComparison.OrdinalIgnoreCase)||!name.EndsWith(".ksm",StringComparison.OrdinalIgnoreCase)||name.Length<=prefix.Length+4)return false;
             var version=ReleaseRules.Parse(name.Substring(prefix.Length,name.Length-prefix.Length-4));
@@ -53,37 +54,69 @@ namespace DriftFlight.CarX {
             Directory.CreateDirectory(directory);
             if((File.GetAttributes(directory)&FileAttributes.ReparsePoint)!=0)throw new IOException();
         }
-        // Mod DB may drop the signed module directly in mods. Move only the
-        // loaded file, once the pack is safely stored and its hash matches.
-        public void FinishLayout(){
-            if(InPlace)return;
-            PrepareDirectory();
-            if(module==null||Fingerprint(module)!=original||Fingerprint(AssetPath)!="sha256:"+AssetPackIdentity.Sha256)
-                throw new IOException();
-            // Only retire a proven duplicate or a known older official build.
-            // Never overwrite an unknown KSM, even when its filename looks familiar.
-            string prior=null;
-            foreach(string other in Directory.EnumerateFiles(directory,"*.ksm")){
-                if(Same(other,module))continue;
-                if(prior!=null||!ModuleFile(Path.GetFileName(other)))throw new InvalidOperationException("Conflicting module");
-                string hash=Fingerprint(other);
-                if(hash!=original&&!PreviousBuild(hash))throw new InvalidOperationException("Conflicting module");
-                prior=other;
+        // Keep the scan bounded to KSL's two installation locations and the
+        // legacy nested FlightX directory. Never recurse through custom content.
+        IEnumerable<string> CandidatesForBackup(){
+            foreach(string dir in new[]{directory,root,Path.Combine(directory,"FlightX")}){
+                if(!Directory.Exists(dir)||(File.GetAttributes(dir)&FileAttributes.ReparsePoint)!=0)continue;
+                foreach(string path in Directory.EnumerateFiles(dir,"FlightX*")){
+                    if(Same(path,module)||Same(path,AssetPath))continue;
+                    string name=Path.GetFileName(path);
+                    bool code=ModuleFile(name);
+                    if(!code&&!ReleaseHistory.KnownName(name))continue;
+                    if((File.GetAttributes(path)&FileAttributes.ReparsePoint)!=0){
+                        if(code&&Same(dir,directory))throw new IOException();
+                        continue;
+                    }
+                    string hash=Fingerprint(path);
+                    // Previous updates used the 1.8.8 transport alias or replaced
+                    // an older module in place. Its signed bytes identify it.
+                    if(code){
+                        if(hash==original||ReleaseHistory.KnownModule(hash))yield return path;
+                        else if(Same(dir,directory)||Same(dir,root))
+                            throw new InvalidOperationException("Conflicting module");
+                    }else if(ReleaseHistory.Matches(name,hash))yield return path;
+                }
             }
-            if(prior==null)File.Move(module,ModulePath);
-            else{
-                string backup=prior+"."+Guid.NewGuid().ToString("N")+".bak";
-                File.Move(prior,backup);
-                try{File.Move(module,ModulePath);}
-                catch{File.Move(backup,prior);throw;}
-            }
-            module=ModulePath;
         }
-        // Previous published KSMs, including the ones distributed under the transport alias.
-        static bool PreviousBuild(string hash)=>
-            hash=="sha256:c2af689692bce022ead8c83f44f0b7b4e66bbfd550e50289cd316be95f6739fc"||
-            hash=="sha256:63f1d8ef95ad13674166a60ecc394cdafdae9a151bb5541a8461023b300a55da"||
-            hash=="sha256:c7fd77afca9417c8ea2928a4a0bc4c93c8da5635c28e089d56cba512b8fd525e";
+        string BackupFolder(){
+            string parent=Same(Path.GetFileName(root),"mods")?Path.GetDirectoryName(root):root;
+            string backups=Path.Combine(parent,"FlightX-backups");
+            Directory.CreateDirectory(backups);
+            if((File.GetAttributes(backups)&FileAttributes.ReparsePoint)!=0)throw new IOException();
+            string folder=Path.Combine(backups,Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(folder);
+            return folder;
+        }
+        public void FinishLayout(){
+            PrepareDirectory();
+            if(module==null||ReleaseHistory.KnownModule(original)||Fingerprint(module)!=original||
+               Fingerprint(AssetPath)!="sha256:"+AssetPackIdentity.Sha256)throw new IOException();
+            // Preflight all conflicts before moving anything. A rollback never
+            // overwrites a file that KSL or a player added while we were working.
+            var pending=new List<string>(CandidatesForBackup());
+            var moved=new Stack<KeyValuePair<string,string>>();
+            string backup=pending.Count==0?null:BackupFolder();
+            try{
+                foreach(string path in pending){
+                    string target=Path.Combine(backup,moved.Count+"-"+Path.GetFileName(path));
+                    File.Move(path,target);
+                    moved.Push(new KeyValuePair<string,string>(path,target));
+                    string hash=Fingerprint(target);
+                    if(ModuleFile(Path.GetFileName(path))?hash!=original&&!ReleaseHistory.KnownModule(hash):
+                       !ReleaseHistory.Matches(Path.GetFileName(path),hash))throw new IOException();
+                }
+                if(Fingerprint(module)!=original)throw new IOException();
+                if(!InPlace)File.Move(module,ModulePath);
+                module=ModulePath;
+            }catch{
+                foreach(var item in moved){
+                    try{if(!File.Exists(item.Key))File.Move(item.Value,item.Key);}
+                    catch(IOException){}catch(UnauthorizedAccessException){}
+                }
+                throw;
+            }
+        }
         static bool Same(string a,string b)=>string.Equals(a,b,StringComparison.OrdinalIgnoreCase);
         static string Digest(Stream stream){
             using(var sha=SHA256.Create())return "sha256:"+BitConverter.ToString(sha.ComputeHash(stream)).Replace("-","").ToLowerInvariant();
@@ -206,7 +239,7 @@ namespace DriftFlight.CarX {
                             string alias=Path.Combine(directory,TransportName);
                             if(File.Exists(alias)){
                                 if(Fingerprint(alias)!=Fingerprint(temp+".module"))throw new IOException();
-                                File.Move(module,module+"."+Guid.NewGuid().ToString("N")+".bak");
+                                File.Move(module,Path.Combine(BackupFolder(),Path.GetFileName(module)));
                             }else{
                                 // Next boot normalizes the filename to the new running version.
                                 File.Replace(temp+".module",module,null);

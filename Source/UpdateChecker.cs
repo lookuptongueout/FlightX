@@ -29,7 +29,7 @@ namespace DriftFlight.CarX {
         int layoutRetries;
         float retryLayout;
         public void FinishLayout(){
-            if(install==null||install.InPlace)return;
+            if(install==null)return;
             try{
                 install.FinishLayout();warning="";retryLayout=0;
             }catch(Exception ex){

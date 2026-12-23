@@ -126,6 +126,41 @@ static class Release189 {
             var dupe=new ReleaseInstall(dir.FullName,loose);
             dupe.FinishLayout();
             check(dupe.InPlace&&Directory.GetFiles(folder,"*.ksm").Length==1&&!File.Exists(loose),"Consolidate a duplicate copy without two active modules");
+            var isolated=Directory.CreateDirectory(Path.Combine(dir.FullName,"migration","mods")).FullName;
+            var home=Directory.CreateDirectory(Path.Combine(isolated,"FlightX")).FullName;
+            var backups=Path.Combine(dir.FullName,"migration","FlightX-backups");
+            var active=Path.Combine(home,ReleaseInstall.ModuleName);
+            File.Copy(module,active);
+            var currentPack=Path.Combine(home,AssetPackIdentity.FileName);
+            File.Copy(pack,currentPack);
+            var obsolete=Path.Combine(home,"FlightX.v1.8.12.assets");
+            File.Copy(pack,obsolete);
+            var oldKsm=Path.Combine(home,"FlightX.CarX.v1.8.3.ksm");
+            File.WriteAllText(oldKsm,"unverified");
+            var oldPack=Path.Combine(home,"FlightX.v1.8.3.assets");
+            File.WriteAllText(oldPack,"changed");
+            var custom=Path.Combine(Directory.CreateDirectory(Path.Combine(isolated,"FlightXAircraft")).FullName,"prototype.obj");
+            File.WriteAllText(custom,"custom");
+            var cleanup=new ReleaseInstall(isolated,active);
+            try{cleanup.FinishLayout();check(false,"Expected conflict");}
+            catch(InvalidOperationException){check(File.ReadAllText(oldKsm)=="unverified"&&File.Exists(obsolete)&&!Directory.Exists(backups),"An unknown KSM prevents partial cleanup");}
+            File.Delete(oldKsm);
+            File.Copy(active,Path.Combine(isolated,ReleaseInstall.TransportName));
+            File.Copy(active,oldKsm);
+            File.WriteAllText(currentPack,"incomplete");
+            try{cleanup.FinishLayout();check(false,"Expected no cleanup without a verified pack");}
+            catch(IOException){check(File.Exists(oldKsm)&&File.Exists(obsolete)&&!Directory.Exists(backups),"Missing or damaged data defers cleanup");}
+            File.Copy(pack,currentPack,true);
+            var monitor=new UpdateChecker();
+            monitor.Load(cleanup,()=>true,p=>{},diagnostics.Add);
+            monitor.FinishLayout();
+            check(File.Exists(active)&&!File.Exists(oldKsm)&&!File.Exists(obsolete)&&!File.Exists(Path.Combine(isolated,ReleaseInstall.TransportName)),"Already versioned KSM still clears multiple verified leftovers across both locations");
+            check(File.ReadAllText(custom)=="custom"&&File.ReadAllText(oldPack)=="changed","Keep custom models and unknown asset data");
+            check(Directory.GetFiles(backups,"*",SearchOption.AllDirectories).Length==3,"Backup is outside KSL discovery and contains all retired files");
+            monitor.FinishLayout();
+            check(Directory.GetDirectories(backups).Length==1&&File.Exists(active),"Second start leaves backup untouched");
+            check(ReleaseHistory.KnownModule("sha256:eac4e64d658a74bfcb7a1e1a800d427a8972835662627282075384c88d85095c")&&
+                ReleaseHistory.Matches("FlightX.v1.8.3.assets","sha256:041b27f3f8a4205962c868e1fc37ab5c565cc03921c3350278d319a0e3d573ba"),"Recognize both original 1.8.3 files");
             var newer=new Version(ReleaseRules.Current.Major,ReleaseRules.Current.Minor,ReleaseRules.Current.Build+1);
             var zip=Archive(newer.ToString(),data);
             var bad=Archive(newer.ToString(),data,true);

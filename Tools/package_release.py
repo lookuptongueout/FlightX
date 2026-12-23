@@ -71,6 +71,12 @@ def main():
     require(f'[KSLMeta("FlightX", "{version}",' in (source / "DriftFlightMod.cs").read_text("utf-8"), "KSL version mismatch")
     require(f'new Version({version.replace(".", ",")})' in (source / "ReleaseRules.cs").read_text("utf-8"), "Updater version mismatch")
     require(f'TransportName="{MODULE}"' in (source / "ReleaseInstall.cs").read_text("utf-8"), "KSM path mismatch")
+    history = (source / "ReleaseHistory.cs").read_text("utf-8")
+    major, minor, patch = map(int, version.split("."))
+    if patch > 0:
+        prior = f"{major}.{minor}.{patch-1}" if patch > 1 else f"{major}.{minor}"
+        require(f'Add("{prior}",' in history, "Record the previous signed module and pack before release")
+    require(f'Add("{version}",' not in history, "The running release must never be retired")
     identity = (source / "AssetPackIdentity.cs").read_text("utf-8")
     require(data.name in identity and digest(data) in identity, "Pack identity mismatch")
     args.output.mkdir(exist_ok=True, parents=True)

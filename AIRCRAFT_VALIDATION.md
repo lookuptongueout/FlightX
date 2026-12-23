@@ -1,4 +1,12 @@
-# 1.8.12 verification
+# 1.8.13 verification
+
+The offline suites passed 1,163 engine and asset checks, 339 input and integration checks and 51 audio checks.
+
+- Compared the local 1.8.1 through 1.8.12 installer ZIPs against GitHub release digests and verified their members. The original 1.8 pair came from the archived installer.
+- Simulated two starts after extraction over each original pair, a mixed 1.8.3 and 1.8.12 installation and a combination of loose, nested and single-folder installs. Checked all moved files by hash, the new signed module, the matching aircraft pack and repeat startup.
+- Tested KSM-only recovery with a substitute for Unity networking. Live KSL installation and a CarX restart remain unverified.
+
+## 1.8.12 verification
 
 The offline suites passed 1,163 engine and asset checks, 332 input and integration checks and 51 audio checks.
 
