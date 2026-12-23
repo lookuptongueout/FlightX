@@ -5,82 +5,96 @@ using UnityEngine.Networking;
 
 namespace DriftFlight.CarX {
     internal sealed class UpdateChecker {
-        const string Endpoint="https://api.github.com/repos/lookuptongueout/FlightX/releases/latest";
-        const string Page="https://github.com/lookuptongueout/FlightX/releases/latest";
-        const string Pref="fx186.updates.";
+        const string Endpoint="https://api.github.com/repos/lookuptongueout/FlightX/releases/";
+        const string Page="https://github.com/lookuptongueout/FlightX/releases/";
+        [Serializable] sealed class Asset {
+            public string name="",state="",digest="";
+            public int size=0;
+        }
         [Serializable] sealed class Release {
             public string tag_name="";
             public bool draft=false,prerelease=false;
+            public Asset[] assets=null;
         }
         UnityWebRequest request;
-        bool daily=true,available;
-        long last;
+        ReleaseInstall install;
+        Func<bool> ready,reload;
+        Version target;
+        Asset file;
+        bool restart,pinned,inFlight;
         float nextPoll,nextManual;
         string status="";
-        public void Load(){
-            try{
-                daily=Kino.Prefs.Get(Pref+"daily",true);
-                long.TryParse(Kino.Prefs.Get(Pref+"time","0"),out last);
-                string cache=Kino.Prefs.Get(Pref+"version","");
-                if(cache!="")Show(cache);
-            }catch{}
+        public void Load(ReleaseInstall installer,Func<bool> havePack,Func<bool> retry){
+            install=installer;ready=havePack;reload=retry;
         }
-        void Show(string tag){
-            var version=ReleaseRules.Parse(tag);
-            if(version==null)throw new FormatException();
-            available=version>ReleaseRules.Current;
-            status=available?"FlightX "+version+" available":"Up to date";
+        void Get(string url,bool archive){
+            request=UnityWebRequest.Get(url);
+            request.timeout=archive?180:12;request.redirectLimit=archive?4:0;
+            request.SetRequestHeader("Accept",archive?"application/octet-stream":"application/vnd.github+json");
+            request.SetRequestHeader("User-Agent","FlightX-Update-Checker");
+            request.SendWebRequest();
         }
         void Begin(){
-            if(request!=null||Time.realtimeSinceStartup<nextManual)return;
+            if(request!=null||restart||inFlight||Time.realtimeSinceStartup<nextManual)return;
             nextManual=Time.realtimeSinceStartup+30;
-            last=DateTime.UtcNow.Ticks;
             try{
-                Kino.Prefs.Set(Pref+"time",last.ToString());
-                Kino.Prefs.Set(Pref+"version","");
-                request=UnityWebRequest.Get(Endpoint);
-                request.timeout=10;request.redirectLimit=0;
-                request.SetRequestHeader("Accept","application/vnd.github+json");
-                request.SetRequestHeader("User-Agent","FlightX-Update-Checker");
-                request.SendWebRequest();
-                status="Checking GitHub…";available=false;
+                file=null;pinned=!ready();
+                Get(Endpoint+(pinned?"tags/v"+ReleaseRules.Current:"latest"),false);
+                status=pinned?"Looking for the matching aircraft pack…":"Checking GitHub…";
             }catch{Fail();}
         }
         void Fail(){
-            status="Could not check GitHub. Try again later.";
-            available=false;Close();
+            status="FlightX update failed. Retry or use the release ZIP.";
+            nextPoll=Time.realtimeSinceStartup+300;
+            Close();
         }
         public void Close(){
             if(request==null)return;
             var old=request;request=null;
             try{if(!old.isDone)old.Abort();old.Dispose();}catch{}
         }
-        public void Tick(bool inFlight){
+        void Metadata(){
+            var release=JsonUtility.FromJson<Release>(request.downloadHandler.text);
+            Close();
+            if(release==null||release.draft||release.prerelease)throw new FormatException();
+            target=ReleaseRules.Parse(release.tag_name);
+            if(target==null||release.tag_name!="v"+target||pinned&&target!=ReleaseRules.Current)throw new FormatException();
+            if(target<=ReleaseRules.Current&&ready()){
+                status="Up to date";nextPoll=Time.realtimeSinceStartup+86400;return;
+            }
+            if(target<ReleaseRules.Current||install==null)throw new FormatException();
+            file=Array.Find(release.assets,a=>a!=null&&a.name==ReleaseInstall.ZipName(target));
+            if(file==null||file.size<=0||file.size>ReleaseInstall.Limit||file.state!="uploaded"||
+                file.digest==null||file.digest.Length!=71||!file.digest.StartsWith("sha256:",StringComparison.Ordinal))throw new FormatException();
+            Get(Page+"download/v"+target+"/"+file.name,true);
+        }
+        public void Tick(bool flying){
+            inFlight=flying;
+            if(inFlight||restart||ready==null)return;
             if(request==null){
-                if(inFlight||!daily||Time.realtimeSinceStartup<nextPoll)return;
-                nextPoll=Time.realtimeSinceStartup+60;
-                if(ReleaseRules.Due(last,DateTime.UtcNow.Ticks))Begin();
+                if(Time.realtimeSinceStartup>=nextPoll)Begin();
                 return;
             }
             try{
-                if(request.downloadedBytes>524288){Fail();return;}
+                if(request.downloadedBytes>(ulong)(file==null?524288:file.size)){Fail();return;}
+                if(file!=null)status="Downloading FlightX "+target+" • "+(100*request.downloadedBytes/(ulong)file.size)+"%";
                 if(!request.isDone)return;
                 if(request.result!=UnityWebRequest.Result.Success||request.responseCode!=200){Fail();return;}
-                var release=JsonUtility.FromJson<Release>(request.downloadHandler.text);
-                if(release==null||release.draft||release.prerelease){Fail();return;}
-                Show(release.tag_name);
-                Kino.Prefs.Set(Pref+"version",release.tag_name);
-                Close();
+                if(file==null){Metadata();return;}
+                var bytes=request.downloadHandler.data;Close();
+                if(bytes==null||bytes.Length!=file.size)throw new FormatException();
+                restart=install.Install(bytes,file.digest,target);
+                if(restart)status="FlightX "+target+" installed. Restart CarX.";
+                else if(ready()||reload()){
+                    status="Aircraft pack restored";
+                    nextPoll=nextManual;
+                }else Fail();
             }catch{Fail();}
         }
         public void Draw(){
-            if(Kino.UI.Toggle("Check GitHub daily",ref daily)){
-                Kino.Prefs.Set(Pref+"daily",daily);nextPoll=0;
-                if(!daily&&request!=null){Close();status="";}
-            }
-            if(request==null&&Time.realtimeSinceStartup>=nextManual&&Kino.UI.Button("Check for updates"))Begin();
+            if(!inFlight&&!restart&&request==null&&Time.realtimeSinceStartup>=nextManual&&Kino.UI.Button("Check for updates"))Begin();
             if(status!="")Kino.UI.Label(status);
-            if(available&&Kino.UI.Button("View release"))Application.OpenURL(Page);
+            if(status.Contains("failed")&&Kino.UI.Button("View release"))Application.OpenURL(Page+"latest");
         }
     }
 }

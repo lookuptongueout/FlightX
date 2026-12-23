@@ -122,6 +122,7 @@ namespace DriftFlight.CarX {
         public void Cancel(){record=-1;ready=false;}
         string ActionName(bool axis,int i){
             if(Layout==0)return (axis?axisNames:buttonNames)[i];
+            if(axis&&Layout==3&&i>=4)return i==4?"Twin lasers":"Barrier shield";
             if(axis)return i==0?"Roll":i==1?"Pitch":i==2?"Yaw":i==3?(Layout==1?"Throttle":"Collective"):i==4?"Fire":Layout==1?"Sight zoom":"Flares";
             if(Layout==1&&i==5||Layout>=2&&i==11)return "Lights";
             if(Layout>=2){
@@ -161,7 +162,7 @@ namespace DriftFlight.CarX {
                 string label=ActionName(axis,i)+"   ["+(axis?AxisName(i):Button(i))+"]   Rebind";
                 if(Kino.UI.Button(label)){keys.Cancel();record=i;axisMode=axis;ready=false;feedback="";}
             }
-            for(int i=0;i<axes.Length;i++)if(Layout!=3||i<4)Row(true,i);
+            for(int i=0;i<axes.Length;i++)Row(true,i);
             for(int i=0;i<buttons.Length;i++)if(Layout==0?i!=5&&i!=14:Layout==1?i!=11&&i!=14:i!=7&&i!=12)Row(false,i);
         }
     }

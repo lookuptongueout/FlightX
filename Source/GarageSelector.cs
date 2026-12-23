@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Collections.Generic;
 using KSL.API;
 using UnityEngine;
@@ -17,24 +18,76 @@ namespace DriftFlight.CarX {
         float fallbackFloor;
         float PreviewScale=.39f;
         public int AircraftId{get;private set;}
-        public AircraftProfile Profile=>FleetCatalog.Get(AircraftId);
+        public CustomAircraft Custom{get;private set;}
+        public AircraftProfile Profile=>Custom?.Profile??FleetCatalog.Get(AircraftId);
+        readonly List<CustomAircraft> imports=new List<CustomAircraft>();
+        string importStatus="";
+        void ClearImports(){
+            Custom=null;
+            foreach(var item in imports)item.Dispose();
+            imports.Clear();
+        }
+        void Reload(){
+            Clear();ClearImports();nextCheck=0;
+            try{
+                string saved=Kino.Prefs.Get("fx189.custom","");
+                string path=Path.Combine(Kino.Paths.Mods,"FlightXAircraft");
+                importStatus="Place OBJ and INI pairs in kino/mods/FlightXAircraft";
+                if(Directory.Exists(path)){
+                    if((File.GetAttributes(path)&FileAttributes.ReparsePoint)!=0)throw new IOException();
+                    int count=0,errors=0;
+                    foreach(var file in Directory.EnumerateFiles(path,"*.ini")){
+                        if(++count>8)break;
+                        try{
+                            var item=new CustomAircraft(CustomModel.Load(file));
+                            imports.Add(item);
+                            if(saved==item.Stem){Custom=item;AircraftId=item.Profile.Id;}
+                        }catch(Exception e){
+                            if(errors++==0)importStatus="Skipped "+Path.GetFileName(file)+" • "+(e is InvalidDataException?e.Message:"Check model files");
+                        }
+                    }
+                    if(count>0&&errors==0)importStatus=imports.Count+" imported • handling overrides are solo only";
+                }
+                if(saved!=""&&Custom==null)Set(false);
+            }catch{importStatus="Could not read FlightXAircraft";}
+        }
         bool chooseOpen;Vector2 scroll;
         public bool Visible;
         public bool Selected{get;private set;}
         public string Status{get;private set;}="";
-        public GarageSelector(AircraftAsset a){assets=a;try{Selected=Kino.Prefs.Get("v09_selectF35",false);AircraftId=Kino.Prefs.Get("v15_aircraftId",0);if(!FleetCatalog.Valid(AircraftId))AircraftId=0;}catch{}}
+        public GarageSelector(AircraftAsset a){assets=a;try{Selected=Kino.Prefs.Get("v09_selectF35",false);AircraftId=Kino.Prefs.Get("v15_aircraftId",0);if(!FleetCatalog.Valid(AircraftId))AircraftId=0;}catch{}Reload();}
         public void Set(bool selected){
             if(Selected==selected)return;
             Selected=selected;try{Kino.Prefs.Set("v09_selectF35",selected);}catch{}
             if(!selected)Clear();else {Clear();nextCheck=0;Tick();}
         }
         public void Toggle()=>Set(!Selected);
-        public void Choose(int id){if(!FleetCatalog.Valid(id))return;bool changed=AircraftId!=id;AircraftId=id;try{Kino.Prefs.Set("v15_aircraftId",id);}catch{}if(changed){Clear();nextCheck=0;}if(!Selected)Set(true);else Tick();}
+        void Choose(int id,CustomAircraft item=null){
+            if(!FleetCatalog.Valid(id))return;
+            bool changed=AircraftId!=id||Custom!=item;
+            AircraftId=id;Custom=item;
+            try{Kino.Prefs.Set("v15_aircraftId",id);Kino.Prefs.Set("fx189.custom",item?.Stem??"");}catch{}
+            if(changed){Clear();nextCheck=0;}
+            if(!Selected)Set(true);else Tick();
+        }
+        void DrawImports(bool kino){
+            if(!chooseOpen||imports.Count==0)return;
+            if(kino)Kino.UI.Label("Custom aircraft");else GUILayout.Label("Custom aircraft");
+            foreach(var item in imports){
+                var label=(Custom==item&&Selected?"✓ ":"")+item.Profile.Name+" ("+(item.Profile.Rotor?"Helicopter":"Plane")+")";
+                if(kino?Kino.UI.Button(label):GUILayout.Button(label)){
+                    Choose(item.Profile.Id,item);chooseOpen=false;break;
+                }
+            }
+        }
         public void DrawKsl(){
+            if(Kino.UI.Button("Custom aircraft · Reload models"))Reload();
+            Kino.UI.Label(importStatus);
             Kino.UI.Label("Aircraft: "+Profile.Name);
-            if(Kino.UI.Button(chooseOpen?"Close aircraft roster":"Choose aircraft ("+FleetCatalog.All.Length+")"))chooseOpen=!chooseOpen;
+            if(Kino.UI.Button(chooseOpen?"Close aircraft roster":"Choose aircraft ("+(FleetCatalog.All.Length+imports.Count)+")"))chooseOpen=!chooseOpen;
+            DrawImports(true);
             if(chooseOpen){string group="";foreach(var p in FleetCatalog.All){if(group!=p.Group){group=p.Group;Kino.UI.Label(group);}
-                if(Kino.UI.Button((AircraftId==p.Id&&Selected?"✓ ":"")+p.Name)){Choose(p.Id);chooseOpen=false;break;}}}
+                if(Kino.UI.Button((Custom==null&&AircraftId==p.Id&&Selected?"✓ ":"")+p.Name)){Choose(p.Id);chooseOpen=false;break;}}}
         }
 
         static Component Active(string name){
@@ -87,6 +140,7 @@ namespace DriftFlight.CarX {
             if(tireFloors.Count>0){tireFloors.Sort();fallbackFloor=tireFloors[tireFloors.Count/2];}
             currentNative=native;
             preview=assets.Create(t.position,t.rotation,true,AircraftId);
+            Custom?.Apply(preview,true);
             preview.Body.detectCollisions=false;preview.Body.isKinematic=true;preview.Body.useGravity=false;preview.Body.interpolation=RigidbodyInterpolation.None;
             foreach(var c in preview.Body.GetComponentsInChildren<Collider>(true)){c.enabled=false;}
             gear=new OriginalGearAsset();gear.Build(preview);gear.Update(1f);
@@ -174,7 +228,8 @@ namespace DriftFlight.CarX {
             if(chooseOpen){
                 scroll=GUILayout.BeginScrollView(scroll);string group="";
                 foreach(var p in FleetCatalog.All){if(group!=p.Group){group=p.Group;GUILayout.Label(group,heading);}
-                    if(GUILayout.Button((AircraftId==p.Id&&Selected?"✓ ":"")+p.Name)){Choose(p.Id);chooseOpen=false;}}
+                    if(GUILayout.Button((Custom==null&&AircraftId==p.Id&&Selected?"✓ ":"")+p.Name)){Choose(p.Id);chooseOpen=false;}}
+                DrawImports(false);
                 GUILayout.EndScrollView();
             }else GUILayout.Label(Selected?"Enter Freeride to fly.":"Choose an aircraft, then enter Freeride.");
             GUILayout.EndArea();
@@ -183,6 +238,6 @@ namespace DriftFlight.CarX {
             foreach(var p in hidden)if(p.Key)p.Key.enabled=p.Value;hidden.Clear();
             try{gear?.Restore();}catch{}gear=null;preview?.DestroyAircraft();preview=null;currentNative=null;
         }
-        public void Dispose(){Clear();}
+        public void Dispose(){Clear();ClearImports();}
     }
 }

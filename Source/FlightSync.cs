@@ -164,7 +164,7 @@ namespace DriftFlight.CarX
             public ulong Id;
             public Vector3 Position,Velocity;
             public Rigidbody Body;
-            public bool Flaring,Eligible,Cosmetic;
+            public bool Flaring,Eligible,Cosmetic,Disc;
             public string Name=>Cosmetic?"CAR (COSMETIC)":"PILOT "+(Id&0xffff).ToString("X4");
         }
         public bool TryTarget(ulong who,out TargetInfo result){
@@ -267,7 +267,7 @@ namespace DriftFlight.CarX
                 if(f!=null&&f.FlightBody){
                     var b=f.FlightBody;var pos=b.position;var q=b.rotation;var vel=b.velocity;
                     p.AircraftId=(ushort)f.AircraftId;p.Damage=(byte)f.Damage;p.Lights=(byte)f.Lights;p.Warp=f.Warp;
-                    p.Flags=(byte)(FlightPacket.Flying|(f.Burner?FlightPacket.Burner:0)|(f.Crashed?FlightPacket.Crashed:0)|(CombatReady&&!f.Crashed?FlightPacket.Combat:0)|(CombatReady&&f.Profile.Countermeasures&&LocalFlaring&&!f.Crashed?FlightPacket.Flaring:0)|(LocalVapor?FlightPacket.Vapor:0));
+                    p.Flags=(byte)(FlightPacket.Flying|(f.Burner?FlightPacket.Burner:0)|(f.Crashed?FlightPacket.Crashed:0)|(CombatReady&&!f.Crashed?FlightPacket.Combat:0)|(CombatReady&&(f.Profile.Countermeasures||f.Profile.Ufo)&&LocalFlaring&&!f.Crashed?FlightPacket.Flaring:0)|(LocalVapor?FlightPacket.Vapor:0));
                     if(f.NativeMirrorActive){p.Flags|=FlightPacket.NativeMirror;p.NativeId=f.NativeId<0?int.MaxValue:f.NativeId;}
                     p.V[0]=pos.x;p.V[1]=pos.y;p.V[2]=pos.z;p.V[3]=q.x;p.V[4]=q.y;p.V[5]=q.z;p.V[6]=q.w;
                     p.V[7]=vel.x;p.V[8]=vel.y;p.V[9]=vel.z;p.V[10]=f.Engine.Rpm;p.V[11]=f.GearProgress;
@@ -384,13 +384,13 @@ namespace DriftFlight.CarX
             }
             public bool Solid=>Link?.Body&&packet!=null&&Time.unscaledTime-Last<.4f&&(packet.Flags&FlightPacket.Crashed)==0;
             public bool CanFight=>Link?.Body&&packet!=null&&Time.unscaledTime-Last<.9f&&(packet.Flags&FlightPacket.Combat)!=0&&(packet.Flags&FlightPacket.Crashed)==0;
-            public TargetInfo Info(ulong who)=>new TargetInfo{Id=who,Body=Link.Body,Position=Link.Body.position,Velocity=velocity,Eligible=CanFight,Flaring=(packet.Flags&FlightPacket.Flaring)!=0||Time.unscaledTime<flareUntil};
+            public TargetInfo Info(ulong who)=>new TargetInfo{Id=who,Body=Link.Body,Position=Link.Body.position,Velocity=velocity,Eligible=CanFight,Disc=Link.Profile.Ufo,Flaring=(packet.Flags&FlightPacket.Flaring)!=0||Time.unscaledTime<flareUntil};
             public bool AcceptCombat(CombatEvent e){
                 if(!history.Fresh(e.Kind,e.Sequence)||Link==null||!Link.Body)return false;
                 if(e.Kind==CombatEvent.Bomb){
                     if(!Link.Profile.Bomber||Time.unscaledTime-Last>.85f||(packet.Flags&FlightPacket.Crashed)!=0)return false;
                     if((new Vector3(e.V[3],e.V[4],e.V[5])-velocity).sqrMagnitude>35*35)return false;
-                }else if(!CanFight||(!Link.Profile.Armed&&e.Kind!=CombatEvent.Flare))return false;
+                }else if(!CanFight||(!Link.Profile.Armed&&e.Kind!=CombatEvent.Flare&&!(Link.Profile.Ufo&&e.Kind==CombatEvent.Gun)))return false;
                 float now=Time.unscaledTime;
                 var origin=new Vector3(e.V[0],e.V[1],e.V[2]);
                 var offset=origin-target;
@@ -399,7 +399,7 @@ namespace DriftFlight.CarX
                 if(e.Kind==CombatEvent.Bomb){if(now-lastBomb<.085f)return false;lastBomb=now;}
                 else if(e.Kind==CombatEvent.Gun){if(now-lastGun<.055f)return false;lastGun=now;}
                 else if(e.Kind==CombatEvent.Missile){if(now-lastMissile<.75f)return false;lastMissile=now;}
-                else if(e.Kind==CombatEvent.Flare){if(now-lastFlare<.09f)return false;lastFlare=now;flareUntil=now+ArcadeRules.FlareSeconds;}
+                else if(e.Kind==CombatEvent.Flare){if(now-lastFlare<.09f)return false;lastFlare=now;flareUntil=now+(Link.Profile.Ufo?ArcadeCombat.ShieldDuration:ArcadeRules.FlareSeconds);}
                 history.Commit(e.Kind,e.Sequence);return true;
             }
             public void Accept(FlightPacket p){

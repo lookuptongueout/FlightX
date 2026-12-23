@@ -6,6 +6,10 @@
     <Compile Include="../Source/FlightKeys.cs" />
     <Compile Include="../Source/FlightCursor.cs" />
     <Compile Include="../Source/ReleaseRules.cs" />
+    <Compile Include="../Source/CustomModel.cs" />
+    <Compile Include="../Source/ReleaseInstall.cs" />
+    <Compile Include="../Source/AssetPackIdentity.cs" />
+    <Compile Include="../Source/AssetPack.cs" />
     <Compile Include="../Source/UpdateChecker.cs" />
     <Compile Include="../Source/MousePilot.cs" />
     <Compile Include="../Source/MouseCyclic.cs" />

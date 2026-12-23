@@ -10,7 +10,9 @@ namespace DriftFlight.CarX
         public object Control,Car;
         public Component PilotSource; // Visual donor only for a matched remote aircraft.
         public Rigidbody Body,Anchor;
-        public int AircraftId;public AircraftProfile Profile=>FleetCatalog.Get(AircraftId);
+        public MeshRenderer CustomExterior;
+        public AircraftProfile CustomProfile;
+        public int AircraftId;public AircraftProfile Profile=>CustomProfile??FleetCatalog.Get(AircraftId);
         public FleetAsset.Geometry FleetGeometry; public FleetInstance FleetVisual;
         public Transform Aircraft,AssetCanopy,CockpitFrame;
         public HingedSurface[] Surfaces;

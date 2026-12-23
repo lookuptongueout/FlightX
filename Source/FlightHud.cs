@@ -40,7 +40,7 @@ namespace DriftFlight.CarX {
             Line(new Vector2(r.x,r.y),new Vector2(r.x,r.yMax),1.4f,c);Line(new Vector2(r.xMax,r.y),new Vector2(r.xMax,r.yMax),1.4f,c);
         }
         static void Stores(AircraftProfile profile,ArcadeCombat combat,Rect altitude,float scale,GUIStyle style){
-            if(!profile.Countermeasures||combat==null||!combat.Ready)return;
+            if(!(profile.Countermeasures||profile.Ufo)||combat==null||!combat.Ready)return;
             float y=altitude.yMax+6*scale;
             var digits=new GUIStyle(style){alignment=TextAnchor.MiddleRight};
             var normal=style.normal.textColor;
@@ -63,7 +63,10 @@ namespace DriftFlight.CarX {
                 Row("GUN",combat.Guns,ArcadeInventory.GunMax);
                 Row("MSL",combat.Missiles,ArcadeInventory.MissilesMax);
             }
-            Row("FLR",combat.Flares,ArcadeInventory.FlaresMax);
+            if(profile.Ufo){
+                Row("LSR",combat.Guns,ArcadeInventory.GunMax);
+                Row("SHD",combat.Flares,ArcadeInventory.FlaresMax);
+            }else Row("FLR",combat.Flares,ArcadeInventory.FlaresMax);
             style.normal.textColor=normal;
             if(profile.Rotor&&profile.Armed){
                 var mode=new GUIStyle(style){fontSize=Mathf.RoundToInt(14*scale)};

@@ -7,7 +7,7 @@ using UnityEngine;
 namespace DriftFlight.CarX
 {
     [DefaultExecutionOrder(10000)]
-    [KSLMeta("FlightX", "1.8.8", "DriftFlight")]
+    [KSLMeta("FlightX", "1.8.9", "DriftFlight")]
     public sealed class DriftFlightMod : BaseMod
     {
         FlightSession flight;
@@ -28,7 +28,7 @@ namespace DriftFlight.CarX
         bool clearCockpit=true;float cockpitFov=93f,speedFov=12f;
         int toggleId;
         string FlightKey=>FlightKeys.LiveName(toggleId,"Ctrl+F9");
-        bool showGarage,showPanel=true,legacy,mouseAim=true,padZoom;
+        bool hideSelection,showGarage,showPanel=true,legacy,mouseAim=true,padZoom;
         bool classicHeli,heliMouse=true;
         readonly MouseCyclic cyclic=new MouseCyclic();
         bool ModernHeli=>pad.Layout==2&&!classicHeli;
@@ -72,10 +72,10 @@ namespace DriftFlight.CarX
                 string flat=Path.Combine(mods,AssetPackIdentity.FileName);
                 string path=beside!=null&&File.Exists(beside)?beside:File.Exists(fallback)?fallback:File.Exists(flat)?flat:beside??fallback;
                 PackedAsset.Sidecar=new AssetPack(path);assetsReady=true;
-                Say("FlightX 1.8.8 ready • Aircraft asset pack verified.");return true;
+                Say("FlightX 1.8.9 ready • Aircraft asset pack verified.");return true;
             }catch(Exception e){
                 PackedAsset.Sidecar=null;assetsReady=false;
-                Say("FlightX asset pack unavailable: "+CarXBinding.Root(e)+" Put "+AssetPackIdentity.FileName+" next to the FlightX .ksm, then reload assets.");
+                Say("FlightX asset pack unavailable: "+CarXBinding.Root(e)+" Checking for automatic repair.");
                 return false;
             }
         }
@@ -86,17 +86,22 @@ namespace DriftFlight.CarX
         void Start()
         {
             StartCoroutine(ReleaseCamera());
-            updates.Load();
+            ReleaseInstall installer=null;
+            try{installer=new ReleaseInstall(Kino.Paths.Mods,Location);}catch{}
+            updates.Load(installer,()=>assetsReady,TryAssets);
             try{RaceInput.Start(()=>flight!=null&&crashTime<0&&InputAllowed());}
             catch(Exception ex){Debug.LogWarning("[FlightX] Race input integration unavailable: "+CarXBinding.Root(ex));}
             aimSensitivity=Mathf.Clamp(Kino.Prefs.Get("fx186.mouseAim",1f),.15f,3f);
-            TryAssets();
+            if(!TryAssets()){
+                try{if(installer!=null&&installer.ReusePrevious())TryAssets();}catch{}
+            }
             ClearKeys();
             classicHeli=Kino.Prefs.Get("fx187.classicHeli",false);
             heliMouse=Kino.Prefs.Get("fx187.heliMouse",true);
             pad.Load();legacy=Kino.Prefs.Get("fx185_legacy",false);mouseAim=Kino.Prefs.Get("fx185_mouse",true);
             FlightAudioMix.Load();
             try{
+                hideSelection=Kino.Prefs.Get("fx189.hideSelection",false);
                 showGarage=Kino.Prefs.Get("fx184_showGarage",false);
                 showPanel=Kino.Prefs.Get("fx184_showPanel",true);
             }catch{}
@@ -133,7 +138,7 @@ namespace DriftFlight.CarX
             keys.Bind(KeyCode.C,()=>WhenFlight(pad.ToggleLook),"FlightX: Toggle freelook",ActionType.Pressed);
             keys.Bind(KeyCode.Mouse2,()=>WhenFlight(CenterView),"FlightX: Center camera",ActionType.Pressed);
             keys.Bind(KeyCode.Mouse1,()=>{},"FlightX: Zoom",ActionType.Hold);
-            if(assetsReady)Say("FlightX v1.8.8 loaded. Choose an aircraft in FlightX or press "+FlightKey+" in Freeride.");
+            if(assetsReady)Say("FlightX v1.8.9 loaded. Choose an aircraft in FlightX or press "+FlightKey+" in Freeride.");
         }
 
         void BindHold(KeyCode key,int index,string label)
@@ -161,7 +166,7 @@ namespace DriftFlight.CarX
         bool InputAllowed()=>Application.isFocused&&assetsReady&&!Kino.UI.IsVisible&&!RoomScope.Paused&&(flight==null||!flight.Paused&&!flight.FreeCamera)&&!InputFocus.Typing;
         public override void OnUIDraw()
         {
-            Kino.UI.Label("FlightX 1.8.8 — standalone aircraft");
+            Kino.UI.Label("FlightX 1.8.9 — standalone aircraft");
             updates.Draw();
             if(!assetsReady){
                 Kino.UI.Label(status);
@@ -172,6 +177,7 @@ namespace DriftFlight.CarX
                 Kino.Prefs.Set("fx184_showGarage",showGarage);
                 if(selector!=null)selector.Visible=showGarage;
             }
+            if(Kino.UI.Toggle("Hide aircraft selection panel",ref hideSelection))Kino.Prefs.Set("fx189.hideSelection",hideSelection);
             if(Kino.UI.Toggle("Show flight panel",ref showPanel))Kino.Prefs.Set("fx184_showPanel",showPanel);
             if(Kino.UI.Toggle("Aviation HUD in first person",ref aviationHud))Kino.Prefs.Set("v16_aviationHud",aviationHud);
             Kino.UI.Label(status);
@@ -248,6 +254,7 @@ namespace DriftFlight.CarX
             FlightSession candidate=null;
             try
             {
+                selector?.Custom?.Apply(link,!scope.Online);
                 link.MirrorEnabled=nativeMirror;candidate=new FlightSession(link);candidate.ConfigureCockpit(clearCockpit,cockpitFov,mouseLookSensitivity,padLookSensitivity,speedFov);candidate.Start();
                 ClearKeys();
                 flight=candidate;armedAfterburner=false;crashTime=-1;crashReset=false;combat?.Attach(flight);
@@ -412,8 +419,8 @@ namespace DriftFlight.CarX
             if(!assetsReady)return;
             SoftFx.Draw();
             if(flight==null){
-                tractor?.Draw();selector?.Draw();
-                if(showGarage&&selectedF35&&!RoomScope.Garage&&!Kino.UI.IsVisible){
+                tractor?.Draw();if(!hideSelection)selector?.Draw();
+                if(!hideSelection&&showGarage&&selectedF35&&!RoomScope.Garage&&!Kino.UI.IsVisible){
                     var rect=new Rect(20,20,Mathf.Min(385,Screen.width-40),91);
                     GUI.Box(rect,"");
                     GUI.Label(new Rect(32,25,rect.width-24,25),(selector?.Profile.Name??"Aircraft")+" selected • waiting to spawn");
@@ -438,7 +445,7 @@ namespace DriftFlight.CarX
             GUI.Box(new Rect(20,20,Mathf.Min(480,Screen.width-40),height),"");
             var text=new GUIStyle(GUI.skin.label){fontSize=Mathf.Clamp((int)(height/(showHelp?31f:18f)),10,15)};
             GUILayout.BeginArea(new Rect(32,27,Mathf.Min(455,Screen.width-64),height-12));
-            GUILayout.Label("FLIGHTX 1.8.8   |   "+flight.View,text);
+            GUILayout.Label("FLIGHTX 1.8.9   |   "+flight.View,text);
             GUILayout.Label(flight.Profile.Name+(flight.Profile.Rotor&&flight.Profile.Armed&&combat!=null?"   "+combat.Selector:""),text);
             GUILayout.Label("Engine "+flight.Engine.Mode+"   RPM "+(flight.Engine.Rpm*100f).ToString("0")+"%",text);
             if(flight.Engine.Mode==EngineSpool.State.Starting)
@@ -452,10 +459,10 @@ namespace DriftFlight.CarX
             GUILayout.Label(flight.Crashed?"AIRCRAFT DISABLED — "+keys.Name(KeyCode.R)+" to reset":"Integrity "+(flight.Health*100f).ToString("0")+"%"+(flight.Airbrake?"  AIRBRAKE":"")+(flight.Pushing?"  PUSHBACK":""),text);
             if(flight.Online){GUILayout.Label((sync!=null&&sync.Active?"SYNCED FLIGHT":"LOCAL ONLINE FLIGHT")+" • peers "+(sync?.PeerCount??0)+" • aircraft "+(sync?.AircraftCount??0),text);GUILayout.Label(flight.NativeMirrorActive?"CAR POSITION MIRROR ON":"CAR POSITION MIRROR OFF",text);}
             if(flight.Profile.Ufo)GUILayout.Label(tractor?.Guide??"TRACTOR STANDBY",text);
-            if(combat!=null&&flight.Profile.Countermeasures){
+            if(combat!=null&&(flight.Profile.Countermeasures||flight.Profile.Ufo)){
                 GUILayout.Label(combat.Ready?combat.Loadout:"COMBAT OFF / AIRCRAFT DISABLED",text);
                 if(combat.Ready&&flight.Profile.Armed)GUILayout.Label(combat.TargetLabel+(combat.Flaring?"  FLARING":""),combat.TargetLabel.EndsWith("LOCKED")?new GUIStyle(text){normal={textColor=new Color(.3f,1f,.38f)}}:text);
-                if(combat.Incoming)GUILayout.Label("MISSILE INCOMING — FLARES",new GUIStyle(text){normal={textColor=new Color(1,.38f,.14f)}});
+                if(combat.Incoming)GUILayout.Label(flight.Profile.Ufo?"MISSILE INCOMING — SHIELD":"MISSILE INCOMING — FLARES",new GUIStyle(text){normal={textColor=new Color(1,.38f,.14f)}});
                 else if(!string.IsNullOrEmpty(combat.Message))GUILayout.Label(combat.Message,text);
             }
             if(showHelp&&controllerGuide){
@@ -470,6 +477,7 @@ namespace DriftFlight.CarX
                     GUILayout.Label(pad.AxisName(4)+" "+combat?.Weapon+" • "+pad.Button(5)+" Swap • "+combat?.Mode,text);
                 }else if(flight.Profile.Armed)GUILayout.Label(pad.Button(9)+" Target • "+pad.Button(10)+" Missile • "+(pad.Layout==0?pad.Button(11):pad.AxisName(4))+" Gun",text);
                 if(flight.Profile.Ufo)GUILayout.Label(pad.Button(9)+" Release • "+pad.Button(10)+" Beam • "+pad.Button(5)+" Warp",text);
+                if(flight.Profile.Ufo)GUILayout.Label(pad.AxisName(4)+" Lasers • "+pad.AxisName(5)+" Shield",text);
                 if(flight.Profile.Bomber)GUILayout.Label(pad.Button(9)+" Bomb bay • "+pad.Button(10)+" Bomb release",text);
                 if(flight.Profile.Countermeasures)GUILayout.Label((pad.Layout==2?pad.AxisName(5):pad.Button(12))+" Flares (hold)",text);
                 GUILayout.Label((pad.Layout>=2?keys.Name(KeyCode.R):pad.Button(7))+" Reset • "+pad.Button(13)+" Flight mode",text);
@@ -484,6 +492,7 @@ namespace DriftFlight.CarX
                 GUILayout.Label($"{K(KeyCode.G)} Gear • {K(KeyCode.B)} Pushback • {K(KeyCode.V)} Camera",text);
                 GUILayout.Label($"{K(KeyCode.R)} Reset • {K(KeyCode.F10)} Restore • {K(KeyCode.F8)} Guide",text);
                 if(flight.Profile.Armed)GUILayout.Label($"{K(KeyCode.K)} Target • {K(KeyCode.L)} Missile • {K(KeyCode.J)} Gun • {K(KeyCode.N)} Flares",text);
+                if(flight.Profile.Ufo)GUILayout.Label($"{K(KeyCode.J)} Lasers • {K(KeyCode.N)} Shield",text);
                 if(flight.Profile.Ufo)GUILayout.Label($"{K(KeyCode.K)} Target • {K(KeyCode.L)} Tractor • {K(KeyCode.F5)} Release",text);
                 if(flight.Profile.Bomber)GUILayout.Label($"{K(KeyCode.K)} Bay • {K(KeyCode.L)} Release • {K(KeyCode.N)} Flares",text);
                 if(flight.Profile.Armed)GUILayout.Label(K(KeyCode.F7)+" Solo practice",text);

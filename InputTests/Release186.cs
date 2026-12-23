@@ -56,27 +56,10 @@ static class Release186 {
         }
         check(FlightTuning.MouseGain(1,42)<.74f&&FlightTuning.MouseGain(1,75)==1.4f,"Scale mouse gain for sight zoom");
         check(ReleaseRules.Parse("v1.8.10")>ReleaseRules.Current&&ReleaseRules.Parse("1.8.5")<ReleaseRules.Current,"Compare versions numerically");
-        check(ReleaseRules.Parse("v1.8.8-beta")==null&&ReleaseRules.Parse("http://other")==null&&ReleaseRules.Parse(null)==null,"Reject unknown release tags");
+        check(ReleaseRules.Parse("v1.8.9-beta")==null&&ReleaseRules.Parse("http://other")==null&&ReleaseRules.Parse(null)==null,"Reject unknown release tags");
         long now=DateTime.UtcNow.Ticks;
         check(!ReleaseRules.Due(now-1,now)&&ReleaseRules.Due(now-TimeSpan.TicksPerDay,now),"Daily check interval");
-        var checker=new UpdateChecker();checker.Load();checker.Tick(true);
-        check(UnityWebRequest.Last==null,"Defer automatic requests in flight");
-        checker.Tick(false);var req=UnityWebRequest.Last;
-        check(req!=null&&req.timeout==10&&req.redirectLimit==0,"Automatic check enabled with timeout");
-        req.downloadHandler.text="{\"tag_name\":\"v1.8.10\"}";req.isDone=true;
-        checker.Tick(false);checker.Draw();
-        check(Kino.UI.LastLabel=="FlightX 1.8.10 available"&&req.disposed,"Offer newer release");
-        checker=new UpdateChecker();checker.Load();checker.Tick(false);checker.Draw();
-        check(UnityWebRequest.Last==req&&Kino.UI.LastLabel=="FlightX 1.8.10 available","Persist latest result across restarts");
-        Kino.UI.Next="Check for updates";checker.Draw();req=UnityWebRequest.Last;
-        req.responseCode=403;req.isDone=true;checker.Tick(false);checker.Draw();
-        check(req.disposed&&Kino.UI.LastLabel.StartsWith("Could not check"),"Handle HTTP failure");
-        Time.realtimeSinceStartup+=31;Kino.UI.Next="Check for updates";checker.Draw();req=UnityWebRequest.Last;
-        req.downloadHandler.text="{\"tag_name\":\"v1.8.8\"}";req.isDone=true;checker.Tick(false);checker.Draw();
-        check(Kino.UI.LastLabel=="Up to date","Latest version label");
-        Kino.Prefs.Set("fx186.updates.daily",false);Kino.Prefs.Set("fx186.updates.time","0");
-        checker=new UpdateChecker();checker.Load();checker.Tick(false);
-        check(UnityWebRequest.Last==req,"Disabled daily checks do not access network");
+        Release189.Updates(check);
     }
 }
 
@@ -91,9 +74,9 @@ namespace UnityEngine {
 namespace UnityEngine.Networking {
     public class UnityWebRequest {
         public static UnityWebRequest Last;
-        public static UnityWebRequest Get(string url)=>Last=new UnityWebRequest();
+        public static UnityWebRequest Get(string url)=>Last=new UnityWebRequest{url=url};
         public int timeout,redirectLimit,responseCode=200;
-        public string text;
+        public string text,url;public byte[] data;
         public UnityWebRequest downloadHandler=>this;
         public bool isDone,disposed;
         public ulong downloadedBytes;

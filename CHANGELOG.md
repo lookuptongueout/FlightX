@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.8.9
+
+- A KSM-only Mod DB installation now checks for missing or damaged aircraft data at startup. FlightX reuses identical local data when possible or downloads the matching release ZIP from GitHub. Future stable updates install the KSM and asset pack together. Restart CarX to activate a new KSM.
+- Plane mouse aim rolls into larger maneuvers and pulls up toward the circle. Small corrections still allow nose-down input. Fixed-wing flight physics are unchanged.
+- Import local OBJ planes and helicopters with an optional PNG, a stock template and solo handling settings. Other players see the standard aircraft.
+- **Hide aircraft selection panel** keeps the garage preview visible when **Show in garage** is on.
+- The saucer retains pitch and roll at zero collective in the air and sheds momentum faster. Fire twin lasers with J or RT. Use N or LT for the barrier shield.
+
 ## 1.8.8
 
 - Fixed-wing mouse aim now banks toward the requested direction before pulling through a large turn. It uses the plane's own axes during steep dives, climbs and inverted flight.

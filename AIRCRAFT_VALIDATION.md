@@ -1,4 +1,19 @@
-# 1.8.8 verification
+# 1.8.9 verification
+
+The offline suites passed 1,163 engine and asset checks, 315 input and integration checks and 51 audio checks. Tests use substitute Unity and Kino services. They do not run CarX.
+
+- The update tests restore the actual 78-record data pack from a test archive, reject bad hashes and unexpected files, reuse older matching data, and exercise a simulated module upgrade in a temporary directory.
+- Import tests cover a plane, helicopter, quads, UVs, negative OBJ indices, invalid indices, mismatched aircraft types and nonfinite tuning.
+- In the constant-speed attitude test below, a target 65 degrees directly below the nose settled in 3.32 seconds with 65.45 degrees of travel. Both sides of a low turn roll before pulling positive pitch.
+
+## Live checks still required for 1.8.9
+
+1. Install through Mod DB on a clean client. Check a KSM-only start, a damaged pack and an upgrade. Verify writes stay under the mods folder and the flight roster loads after repair.
+2. Import one of each type. Confirm the custom exterior in the garage and chase view, clear cockpit, normal stock handling and stock appearance on a second client. Hide only the picker and change aircraft in Kino.
+3. Test zero-collective pitch and roll in a powered airborne saucer. Compare coasting with 1.8.8. Test warp and capture, laser hits, shield timing, shield impacts and terrain crashes on two clients.
+4. Check large low turns at altitude. Compare ordinary drifting, FOV and camera controls before and after a flight. Test sync off and on separately. Sync includes peer collision impulses, bomb blasts and automatic tractor capture.
+
+## Earlier 1.8.8 verification
 
 ## Fixed-wing mouse steering
 
@@ -30,7 +45,7 @@ The 1.8.7 tests cover direct mouse cyclic, separate helicopter keys, selected mo
 - Test menu, chat, F free camera, focus loss, respawn, switching to a controller and returning to the car. Check pointer visibility after each transition.
 - Hold RB and move the right stick. Release it and check that pitch and roll resume immediately. Test with yaw and power on the left stick. Try R1 on DualSense. Middle-click during freelook and check the forward view and steering reset. On an armed helicopter, check LB + RB changes firing mode without panning.
 - Hold a high-G turn, ease off and check that the center, controls and sights remain usable. Confirm negative G adds no shading.
-- Check the GitHub status online and offline. Toggle daily checks off and restart. Verify no automatic install.
+- Check startup from a KSM alone and with a corrupt sidecar. Test offline reuse, retry after a network failure and restart after a stable upgrade.
 
 The camera design draws on the separation between screen-relative aim and a following orbit camera described in [Mouse Flight](https://github.com/brihernandez/MouseFlight). FlightX uses independent steering and camera logic.
 

@@ -6,7 +6,7 @@ namespace DriftFlight.CarX {
         Quaternion rig,screen;
         float previousFov=75,turnSide=1;
         bool tracking,following,screenValid,inverted;
-        float pull=1;
+
         public bool LevelChase;
         public bool Tracking=>tracking;
         public Vector3 Heading=>heading;
@@ -19,7 +19,7 @@ namespace DriftFlight.CarX {
         }
         public void Move(Transform t,float x,float y,float sensitivity){
             if(Mathf.Abs(x)+Mathf.Abs(y)<.001f)return;
-            if(!tracking){heading=t.forward;tracking=true;pull=1;inverted=t.up.y<-.25f;}
+            if(!tracking){heading=t.forward;tracking=true;inverted=t.up.y<-.25f;}
             var basis=screenValid?screen:t.rotation;
             float gain=FlightTuning.MouseGain(sensitivity,previousFov);
             var axis=basis*new Vector3(-y,x,0);
@@ -100,10 +100,13 @@ namespace DriftFlight.CarX {
                 if(tangent.magnitude<.001f)tangent=new Vector3(turnSide,0,0);
             }
             var dir=tangent.normalized;
-            // Prefer the nearer pitch direction, retaining the choice near sideways
-            // so a small change of heading cannot reverse the bank.
-            if(Mathf.Abs(dir.y)>.16f)pull=Mathf.Sign(dir.y);
-            float align=Mathf.Atan2(dir.x*pull,dir.y*pull);
+            // Bank the lift vector toward the mouse before a positive-G pull.
+            // Directly below, keep the chosen side through small sign changes.
+            if(Mathf.Abs(dir.x)>.05f)turnSide=Mathf.Sign(dir.x);
+            float align=Mathf.Atan2(dir.x,dir.y);
+            if(dir.y<0&&Mathf.Abs(dir.x)<=.05f)align=turnSide*Mathf.Abs(align);
+            float pull=Mathf.SmoothStep(0,1,Mathf.InverseLerp(9,19,angle*Mathf.Rad2Deg));
+            if(dir.y<0)align*=pull;
             float turn=Mathf.SmoothStep(0,1,Mathf.InverseLerp(4,21,angle*Mathf.Rad2Deg));
             float level=Mathf.Atan2(t.right.y,t.up.y);
             if(inverted)level=Mathf.DeltaAngle(180,level*Mathf.Rad2Deg)*Mathf.Deg2Rad;
@@ -126,6 +129,9 @@ namespace DriftFlight.CarX {
             float rate=Mathf.Min(pitchLimit*1.55f,sideLimit*1.55f/Mathf.Max(.001f,Mathf.Abs(dir.x)));
             rate=Mathf.Min(rate,angle*Mathf.Rad2Deg*5.9f);
             roll=Stick(bankError*Mathf.Rad2Deg*5.2f,-w.z*Mathf.Rad2Deg,rollLimit,gain);
+            // Attenuate both axes together while the nose is on the wrong side
+            // of the turn plane. Preserve fine negative pitch for small trims.
+            if(dir.y<0)rate*=1-pull*Mathf.Clamp01(-dir.y*5);
             pitch=Stick(rate*dir.y,-w.x*Mathf.Rad2Deg,pitchLimit,gain);
             yaw=Stick(rate*dir.x,w.y*Mathf.Rad2Deg,yawLimit,gain);
         }

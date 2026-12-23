@@ -294,17 +294,16 @@ namespace DriftFlight.CarX
                 float trim=.60f-(disc?0:.043f)*Mathf.Clamp01(Vector3.Dot(v,t.forward)/22);
                 Collective=Mathf.MoveTowards(Collective,Mathf.Clamp01(trim-.092f*v.y+.35f*(1-mast.y)),dt*.76f);
             }else Collective=FlightTuning.CollectiveStep(Collective,input,dt);
-            float torque=disc?Mathf.SmoothStep(0,1,Mathf.InverseLerp(.08f,.52f,Collective)):1;
             var cmd=new Vector3(-FlightTuning.Cyclic(disc,false,pitch,Profile.Turn,Speed),0,
                 -FlightTuning.Cyclic(disc,true,roll,Profile.Turn,Speed))*Mathf.Deg2Rad;
-            var rate=t.TransformDirection(cmd)*torque;
+            var rate=t.TransformDirection(cmd);
             if(HoverHold||disc){
                 // Autohover banks into the drift. The saucer slowly rights itself
-                // when released and opposes large attitudes at low collective.
+                // when released, independently of collective.
                 var normal=HoverHold?(Vector3.up-Vector3.ClampMagnitude(planar*.105f,.56f)).normalized:Vector3.up;
                 var error=Quaternion.FromToRotation(mast,normal);
                 error.ToAngleAxis(out float degrees,out Vector3 axis);
-                float assist=HoverHold?2.5f:Mathf.Lerp(1.7f,.53f*(1-cyclic),torque);
+                float assist=HoverHold?2.5f:.53f*(1-cyclic);
                 var level=Vector3.ClampMagnitude(axis*Mathf.DeltaAngle(0,degrees)*Mathf.Deg2Rad*assist,1.28f);
                 rate=HoverHold?level:rate+level;
             }
@@ -339,8 +338,10 @@ namespace DriftFlight.CarX
                 force+=Vector3.ProjectOnPlane(mast,Vector3.up)*(lift*7.6f);
             }
             float drag=FlightTuning.RotorDrag(disc,Mathf.Min(96,speed),disc?92:Profile.Dry/3.6f);
-            force-=planar*drag;
-            force-=Vector3.up*v.y*((disc?.235f:.125f)+.006f*Mathf.Min(65,Mathf.Abs(v.y)));
+            // Shorten the saucer's coast time constant by 25 percent.
+            float damping=disc?1f/.75f:1;
+            force-=planar*drag*damping;
+            force-=Vector3.up*v.y*damping*((disc?.235f:.125f)+.006f*Mathf.Min(65,Mathf.Abs(v.y)));
             body.AddForce(force,ForceMode.Acceleration);
             LoadFactor=Vector3.Dot(force,mast)/Mathf.Max(.01f,gravity);
         }

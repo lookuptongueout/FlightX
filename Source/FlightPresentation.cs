@@ -285,6 +285,7 @@ namespace DriftFlight.CarX
                 cockpit.Update(yaw,pitch,roll,power,speed,e.Rpm,ClearCockpit);
             }
             Exhaust(e.Rpm,burner,e.Ready);
+            if(link.CustomExterior)link.CustomExterior.forceRenderingOff=view==2;
             link.FleetVisual?.Update(e.Rpm,view==2,ClearCockpit,crashHidden.Count==0);
             if(!paused)link.FleetVisual?.UpdateMotion(speed,gear,crashHidden.Count==0);
             vapor.Set(vaporOn&&!paused,Mathf.Clamp01((speed-90f)/100f+(Mathf.Abs(pitch)+Mathf.Abs(roll))*.36f));

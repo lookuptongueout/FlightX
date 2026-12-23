@@ -47,7 +47,7 @@ namespace DriftFlight.CarX
         public float LookY=>DriftFlight.FlightTuning.Axis(lookY*(InvertLookY?-1:1),Deadzone,1);
         public float Throttle=>LookingWith(3)?0:Layout!=0?DriftFlight.FlightTuning.Axis(values[3],Deadzone,1):axes[4]>=0&&axes[4]==axes[5]?DriftFlight.FlightTuning.Axis(values[4]*(InvertCombinedThrottle?-1:1),.08f,1f):Mathf.Clamp01((Mathf.Abs(values[4])-.08f)/.92f)-Mathf.Clamp01((Mathf.Abs(values[5])-.08f)/.92f);
         public float Yaw=>LookingWith(2)?0:DriftFlight.FlightTuning.Axis(values[2],Deadzone,Sensitivity);
-        public bool Brake=>held[0]&&!(Layout==2&&(held[9]||combo));public bool Burner=>held[3];public bool Gun=>Layout==0?held[11]:Layout==1&&Fire;public bool FlareHeld=>Layout==2?Trigger(5):Layout!=3&&held[12];
+        public bool Brake=>held[0]&&!(Layout==2&&(held[9]||combo));public bool Burner=>held[3];public bool Gun=>Layout==0?held[11]:(Layout==1||Layout==3)&&Fire;public bool FlareHeld=>Layout>=2?Trigger(5):held[12];
         public bool Take(int i){bool p=pressed[i];pressed[i]=false;return p;}
         public void Load()
         {

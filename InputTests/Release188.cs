@@ -54,7 +54,7 @@ static class Release188 {
     public static void Run(Action<bool,string> check){
         foreach(var (down,bank,x,y) in new[]{
             (0,0,5,0),(0,0,0,5),(0,0,10,0),(0,0,30,0),(0,0,90,0),(0,0,-90,0),
-            (0,0,90,45),(0,0,5,-65),(0,0,0,110),(0,0,180,0),
+            (0,0,90,45),(0,0,5,-65),(0,0,0,-65),(0,0,0,-16),(0,0,0,-22),(0,0,0,110),(0,0,180,0),
             (85,0,55,20),(90,0,60,0),(90,0,-60,0),(91,0,60,0),(-90,0,60,0),
             (0,180,55,0),(75,130,40,-40),(0,0,30,-60),(0,0,-150,50)}){
             var a=Turn(down,bank,x,y);
@@ -86,6 +86,13 @@ static class Release188 {
                 var aligned=Read(pilot,f);
                 check(aligned.x>.9f&&Math.Abs(aligned.z)<.01f,"Pull after roll "+down+" side "+side);
             }
+        }
+        foreach(int side in new[]{-1,1}){
+            var (pilot,f)=Aim(0,0,side*8,-60);
+            var start=Read(pilot,f);
+            check(start.y*side>.9f&&Math.Abs(start.x)<.01f,"Roll toward low target before positive pitch "+side);
+            f.FlightBody.transform.rotation=Quaternion.AngleAxis(-172*side,Vector3.forward);
+            check(Read(pilot,f).x>.9f,"Pull up after banking to low target "+side);
         }
         var (m,plane)=Aim(0,0,1,0);
         float still=Read(m,plane).z;

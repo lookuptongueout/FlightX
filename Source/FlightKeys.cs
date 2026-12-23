@@ -55,6 +55,8 @@ namespace DriftFlight.CarX {
                 if(b.Original==KeyCode.K)return "Toggle nearest target";
                 if(b.Original==KeyCode.L)return "Launch missile";
             }
+            if(layout==3&&b.Original==KeyCode.J)return "Twin lasers";
+            if(layout==3&&b.Original==KeyCode.N)return "Barrier shield";
             if(layout>=2){
                 if(b.Original==KeyCode.W)return "Collective up";
                 if(b.Original==KeyCode.S)return "Collective down";
