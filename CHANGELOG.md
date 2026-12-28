@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.8.15
+
+FlightX 1.8.15 changes helicopter and UFO collective.
+
+- Hold W or push the left stick up to climb. Hold S or push down for additional downward thrust.
+- Release the keys or center the stick for 0% manual collective. Lift stops and gravity takes over. Rotor RPM stays steady.
+- Use autohover to hold altitude. Manual collective overrides autohover.
+- With no directional input, UFO warp follows the horizontal heading. Releasing collective lets gravity act during warp.
+- Fixed-wing throttle and flight physics are unchanged.
+
 ## 1.8.14
 
 FlightX 1.8.14 restores compatibility with the Unity 6 update to CarX Drift Racing Online.

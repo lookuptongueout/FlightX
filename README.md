@@ -4,9 +4,9 @@ The **FlightX CarX mod** by [lookuptongueout](https://github.com/lookuptongueout
 
 [Download FlightX and learn to fly in CarX](https://lookuptongueout.github.io/FlightX/) · [Plane controls](#plane-controls) · [Helicopter controls](#helicopter-controls)
 
-**Current release — 1.8.14 (public test release)**
+**Current release — 1.8.15 (public test release)**
 
-[Download FlightX 1.8.14](https://github.com/lookuptongueout/FlightX/releases/tag/v1.8.14) and follow the installation instructions below.
+[Download FlightX 1.8.15](https://github.com/lookuptongueout/FlightX/releases/tag/v1.8.15) and follow the installation instructions below.
 
 ![FlightX logo](Previews/FlightX_Logo.png)
 
@@ -14,20 +14,20 @@ This is an independent mod. You can install **FlightX** by **lookuptongueout** f
 
 ## Install and roll back
 
-**Mod DB installs and updates** — Restart CarX with KSL automatic updates on. Look for **FlightX 1.8.14** in Kino. A single KSM in `kino/mods` is a supported starting point. If the pack is missing, leave the game at the menu while FlightX downloads and verifies it. Both files belong in `kino/mods/FlightX/` after startup. If KSL shows “bad zip” on an older version, check for updates again and use the manual steps below if it persists.
+**Mod DB installs and updates** — Restart CarX with KSL automatic updates on. Look for **FlightX 1.8.15** in Kino. A single KSM in `kino/mods` is a supported starting point. If the pack is missing, leave the game at the menu while FlightX downloads and verifies it. Both files belong in `kino/mods/FlightX/` after startup. If KSL shows “bad zip” on an older version, check for updates again and use the manual steps below if it persists.
 
 **Manual installation and recovery** — Use these steps for a clean install, a renamed module, unrecognized duplicate entries or a stuck update.
 
 1. Close CarX. Back up the old `FlightX` folder and any loose FlightX KSMs by moving them outside `kino/mods`. Leave `FlightXAircraft` and your Kino preferences in place.
-2. Create `CarX Drift Racing Online/kino/mods/FlightX`. Extract **FlightX_v1.8.14_Install.zip** directly into it. The archive contains two files at its root.
+2. Create `CarX Drift Racing Online/kino/mods/FlightX`. Extract **FlightX_v1.8.15_Install.zip** directly into it. The archive contains two files at its root.
 3. Start CarX. The ZIP uses a compatibility filename ending in `v1.8.8.ksm` so older updaters can replace their existing file. Leave it as extracted. The new module renames itself once the data is verified. Check these paths after startup.
 
 ```text
-kino/mods/FlightX/FlightX.CarX.v1.8.14.ksm
-kino/mods/FlightX/FlightX.v1.8.14.assets
+kino/mods/FlightX/FlightX.CarX.v1.8.15.ksm
+kino/mods/FlightX/FlightX.v1.8.15.assets
 ```
 
-Verify **1.8.14** in Kino, select an aircraft, park upright in Freeride and press Ctrl+F9. To roll back, close CarX and restore the backup. Automatic updates may apply again on startup.
+Verify **1.8.15** in Kino, select an aircraft, park upright in Freeride and press Ctrl+F9. To roll back, close CarX and restore the backup. Automatic updates may apply again on startup.
 
 ## Updates
 
@@ -87,7 +87,7 @@ Enable a controller in FlightX input settings. The right stick controls pitch an
 
 ## Helicopter controls
 
-Start the engine and wait for the RPM to settle. Release parking, raise collective through about 60% and ease back toward trim. Centering the stick leaves the lever where you set it. Lift follows the mast. A steep bank costs altitude and inverted lift accelerates the descent. Use opposite cyclic to recover. Autohover banks into drift and disengages on a firm cyclic command. The saucer has lighter effective gravity, partial leveling and reduced cyclic authority at low collective.
+Wait for full RPM and release parking. Hold W or push the left stick up to climb. Hold S or push down to descend. Release the keys or center the stick to return the collective command to 0%. At 0% manual collective there is no lift. Gravity takes over, so a climb can coast briefly before turning into a descent. Holding down adds downward thrust relative to the aircraft. To hold altitude, use autohover or keep the stick near 60% up when level at full RPM. Banking costs altitude, and inverted lift accelerates the descent. Autohover disengages on manual collective or a firm cyclic command. The saucer retains lighter effective gravity and partial leveling.
 
 Mouse motion controls cyclic directly. Push forward to lower the nose and move sideways to roll. Keyboard pitch and roll override mouse motion on the same axis. Z toggles mouse cyclic. Adjust **Mouse aim sensitivity** in FlightX. To recover saved helicopter keys, select a helicopter and enable **Use 1.8.6 helicopter keyboard bindings**. Both layouts retain their own overrides.
 
@@ -106,13 +106,13 @@ During flight, FlightX suppresses the CarX voting wheel so D-pad Right can start
 
 On armed helicopters, LB + RB cycles single, two-shot salvo, full salvo and four-shot ripple. Full salvo uses the remaining missiles or a 12-round gun burst. Each missile requires lock and follows the normal cooldown. The MH-6 is a utility helicopter.
 
-**Saucer** controls retain W/S collective, Q/E yaw, arrow keys for cyclic, Space for brakes, C for freelook, Shift for warp, L for beam and K to select or release. On Xbox use Y for warp, LB for beam and LS click to select or release. D-pad Down also enables saucer autohover. With warp active, use cyclic to direct travel and collective input for vertical movement. Neutral input sends the saucer upward. The shell spins continuously. Pitch and roll work at zero collective while airborne with the engine running and parking released.
+**Saucer** controls retain W/S collective, Q/E yaw, arrow keys for cyclic, Space for brakes, C for freelook, Shift for warp, L for beam and K to select or release. On Xbox use Y for warp, LB for beam and LS click to select or release. D-pad Down also enables saucer autohover. With warp active, use cyclic to direct travel and collective input for vertical movement. With no directional input, warp follows the horizontal heading and gravity still acts vertically. The shell spins continuously. Pitch and roll work at zero collective while airborne with the engine running and parking released.
 
 Use J or RT for twin lasers and N or LT for the barrier. The shield lasts 2.5 seconds and can be activated every 7 seconds. It blocks weapon hits and blast damage. Terrain and aircraft collisions still count. Reset to replenish 180 pulses and 48 charges. DualSense uses R2 and L2.
 
 ## Multiplayer
 
-The 1.8.2 flight packet is unchanged. For testing, use 1.8.14 on both clients, enable sync, and join the same room with matching group codes. Keep native position mirroring on. Each client checks native vehicle identity and motion, including a repeated pose match when identity is unavailable. Ambiguous matches stay visible to avoid hiding unrelated drivers. A client without FlightX will still see the native car.
+The 1.8.2 flight packet is unchanged. For testing, use 1.8.15 on both clients, enable sync, and join the same room with matching group codes. Keep native position mirroring on. Each client checks native vehicle identity and motion, including a repeated pose match when identity is unavailable. Ambiguous matches stay visible to avoid hiding unrelated drivers. A client without FlightX will still see the native car.
 
 - **B-1B and B-2** — X opens the bay. Wait for OPEN, then Space drops up to 12 bombs from a load of 24. Peers receive release position and velocity, simulate the fall against their own map and render blast effects. The bomb event includes a duplicate send with sequence filtering. Ground drivers need no aircraft to see it. Map differences, latency and lost packets can affect timing.
 - **Ground cars** — Enabling aircraft sync includes combat and tractor beams automatically, including when driving. Turn sync off to leave both systems. The local client checks distance, obstruction and cooldown. The impulse sends it up and outward with falloff to 56 m. There is no car health bar, disable state or remote hit command. Aircraft use the existing combat damage system.

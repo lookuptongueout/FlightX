@@ -80,6 +80,14 @@ xbox.button[5]=true;pad.Poll(true);xbox.button[4]=true;pad.Poll(true);
 xbox.button[4]=xbox.button[5]=false;pad.Poll(true);
 Check(!pad.Freelook,"Staggered bumper chord consumes toggle");
 pad.SelectLayout(3);Check(pad.Button(5)=="Y"&&pad.Button(10)=="LB","Saucer warp and beam");
+foreach(int layout in new[]{2,3}){
+    pad.SelectLayout(layout);
+    foreach(float value in new[]{1f,0f,-1f,0f}){
+        xbox.axis[1]=value;
+        pad.Poll(true);
+        Check(Math.Abs(pad.Throttle-value)<.001f,"Collective axis and recenter "+layout+" "+value);
+    }
+}
 pad.TestDevice(ps);pad.SelectLayout(1);
 Check(pad.AxisName(0)=="RS X"&&pad.AxisName(1)=="RS Y"&&pad.AxisName(2)=="LS X"&&pad.AxisName(3)=="LS Y","DualSense right stick pitch and roll");
 ps.button[5]=true;ps.axis[2]=1;ps.axis[5]=-1;pad.Poll(true);
@@ -96,6 +104,15 @@ pad.SelectLayout(0);Check(pad.Button(2)=="Touchpad","Custom classic layout retai
 keys.Bind(KeyCode.UpArrow,()=>{},"Pitch down",ActionType.Hold);
 keys.Bind(KeyCode.J,()=>{},"Fire",ActionType.Hold);
 keys.Bind(KeyCode.W,()=>{},"Power",ActionType.Hold);
+keys.Bind(KeyCode.S,()=>{},"Down",ActionType.Hold);
+foreach(int mode in new[]{2,3,4}){
+    keys.SelectLayout(mode);
+    foreach(var k in new[]{KeyCode.W,KeyCode.None,KeyCode.S,KeyCode.None}){
+        Input.key=k;
+        float command=DriftFlight.FlightTuning.CollectiveInput(keys.Held(KeyCode.W),keys.Held(KeyCode.S),0f);
+        Check(command==(k==KeyCode.W?1f:k==KeyCode.S?-1f:0f),"Collective press and immediate release "+mode+" "+k);
+    }
+}
 keys.SelectLayout(1);Check(keys.Name(KeyCode.J)=="LMB"&&keys.Name(KeyCode.UpArrow)=="W"&&keys.Name(KeyCode.W)=="Shift","Mouse aim defaults");
 keys.SelectLayout(2);Check(keys.Name(KeyCode.J)=="J"&&keys.Name(KeyCode.W)=="W","Independent keyboard defaults");
 keys.SelectLayout(0);Check(keys.Name(KeyCode.G)=="T","Custom legacy keyboard retained");

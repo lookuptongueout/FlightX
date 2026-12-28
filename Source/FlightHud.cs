@@ -111,7 +111,7 @@ namespace DriftFlight.CarX {
                 Line(center+new Vector2(-15*scale,0),center+new Vector2(-4*scale,0),2,c);Line(center+new Vector2(4*scale,0),center+new Vector2(15*scale,0),2,c);
                 Line(center+new Vector2(0,-13*scale),center+new Vector2(0,-4*scale),2,c);
             }
-            GUI.Label(new Rect(center.x-125*scale,center.y+135*scale,250*scale,30*scale),f.Engine.Ready?(f.Burner?"AB": (f.Profile.Hover?"COL ":"THR ")+(f.Lever*100f).ToString("0")+"%")+"   "+(f.GearDown?"GEAR DN":"GEAR UP"):"ENGINE "+f.Engine.Mode.ToString().ToUpperInvariant(),style);
+            GUI.Label(new Rect(center.x-125*scale,center.y+135*scale,250*scale,30*scale),f.Engine.Ready?(f.Burner?"AB": (f.Profile.Hover?"COL ":"THR ")+(f.PowerCommand*100f).ToString("0")+"%")+"   "+(f.GearDown?"GEAR DN":"GEAR UP"):"ENGINE "+f.Engine.Mode.ToString().ToUpperInvariant(),style);
         }
     }
 }

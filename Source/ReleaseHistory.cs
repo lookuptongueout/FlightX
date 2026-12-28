@@ -27,6 +27,7 @@ namespace DriftFlight.CarX {
             Add("1.8.11", "c7fd77afca9417c8ea2928a4a0bc4c93c8da5635c28e089d56cba512b8fd525e", "76a2dda10dcae69022128a25c0a44ac0d6ead30e962e46c585e14389f37728ad");
             Add("1.8.12", "c0ec85a39ed52130de8cf24a41a7febe3f4bb3e137ddc9b1680532202eb1f9f0", "76a2dda10dcae69022128a25c0a44ac0d6ead30e962e46c585e14389f37728ad");
             Add("1.8.13", "c1e6774266e63b704d6921e6043e9d9c7a4318e69c2dcee198cceb14f0da247c", "76a2dda10dcae69022128a25c0a44ac0d6ead30e962e46c585e14389f37728ad");
+            Add("1.8.14", "bbd8e2bfd5a823a561c9b2018992be2fb03febddd81d37362a117fd08472c65d", "76a2dda10dcae69022128a25c0a44ac0d6ead30e962e46c585e14389f37728ad");
         }
         public static bool KnownName(string name)=>identities.ContainsKey(name);
         public static bool KnownModule(string hash)=>modules.Contains(hash);

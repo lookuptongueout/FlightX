@@ -9,13 +9,21 @@ namespace DriftFlight
             float rate=ufo?(roll?94:78):(roll?73:52)*(.56f+.44f*agility)*(.82f+.28f*speed);
             return axis*rate;
         }
-        public static float CollectiveStep(float value,float input,float dt)=>
-            Math.Min(1,Math.Max(0,value+input*.54f*dt));
+        // The signed command has no memory. Only the animation and network lever use [0,1].
+        public static float CollectiveInput(bool up,bool down,float stick)=>
+            up||down?(up?1f:0f)-(down?1f:0f):Math.Max(-1f,Math.Min(1f,stick));
+        static float RotorGain(bool ufo,float forward)=>
+            1f+(ufo?0f:.072f)*Math.Min(1f,Math.Max(0f,forward)/22f);
+        public static float HoverTrim(bool ufo,float forward)=>.60f/RotorGain(ufo,forward);
+        public static float VerticalDrag(bool ufo,float speed)=>
+            speed*(ufo?1f/.75f:1f)*((ufo?.235f:.125f)+.006f*Math.Min(65,Math.Abs(speed)));
         public static float LiftRatio(bool ufo,float collective,float thrust,float forward){
-            float speed=Math.Min(1,Math.Max(0,forward)/22);
+            // At zero pitch there is no rotor thrust. Negative pitch adds a
+            // downward force along the mast, capped at the upright climb margin.
+            if(collective<=0)return collective*(ufo?.86f:.38f*thrust);
             float above=Math.Max(0,collective-.60f)/.40f;
             float staticLift=collective<=.60f?collective/.60f:1+above*(ufo?.86f:.38f*thrust);
-            return staticLift*(1+(ufo?0:.072f)*speed);
+            return staticLift*RotorGain(ufo,forward);
         }
         public static float RotorDrag(bool ufo,float speed,float limit)=>
             (ufo?.047f:.023f)+(ufo?7f:9f)*speed/(limit*limit);

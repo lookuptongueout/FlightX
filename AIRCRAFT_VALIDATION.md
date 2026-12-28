@@ -1,4 +1,12 @@
-# 1.8.14 verification
+# 1.8.15 verification
+
+Passed 1,275 engine and asset checks, 359 input and integration checks and 51 audio checks. All 496 direct Unity, Harmony and KSL member references resolved against the game assemblies and SDK.
+
+- Tested signed collective at five forward speeds on the five helicopters and the saucer. Zero input produces zero manual lift. Down produces negative thrust and full up still allows a climb. Separate autohover trim balances weight in level flight.
+- Tested keyboard release on both helicopter layouts and the saucer, plus simulated controller stick recentering. Simulated two starts after both KSL extraction and the 1.8.14 updater. Tested KSM-only repair and backup data recovery.
+- Live CarX testing remains pending. In Freeride, verify release at a safe altitude, autohover engagement, warp and control handoff on a physical controller.
+
+## 1.8.14 verification
 
 The installed game reported Unity 6000.3.30f1 with Kino 3.40.0. The 1.8.13 binary required an integer from Scene.get_handle. The installed Unity assembly returns SceneHandle. The new build compares Scene values directly.
 

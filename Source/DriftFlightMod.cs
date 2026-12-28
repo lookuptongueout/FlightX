@@ -7,7 +7,7 @@ using UnityEngine;
 namespace DriftFlight.CarX
 {
     [DefaultExecutionOrder(10000)]
-    [KSLMeta("FlightX", "1.8.14", "DriftFlight")]
+    [KSLMeta("FlightX", "1.8.15", "DriftFlight")]
     public sealed class DriftFlightMod : BaseMod
     {
         FlightSession flight;
@@ -138,7 +138,7 @@ namespace DriftFlight.CarX
             keys.Bind(KeyCode.C,()=>WhenFlight(pad.ToggleLook),"FlightX: Toggle freelook",ActionType.Pressed);
             keys.Bind(KeyCode.Mouse2,()=>WhenFlight(CenterView),"FlightX: Center camera",ActionType.Pressed);
             keys.Bind(KeyCode.Mouse1,()=>{},"FlightX: Zoom",ActionType.Hold);
-            if(assetsReady)Say("FlightX v1.8.14 loaded. Choose an aircraft in FlightX or press "+FlightKey+" in Freeride.");
+            if(assetsReady)Say("FlightX v1.8.15 loaded. Choose an aircraft in FlightX or press "+FlightKey+" in Freeride.");
         }
 
         void BindHold(KeyCode key,int index,string label)
@@ -166,7 +166,7 @@ namespace DriftFlight.CarX
         bool InputAllowed()=>Application.isFocused&&assetsReady&&!Kino.UI.IsVisible&&!RoomScope.Paused&&(flight==null||!flight.Paused&&!flight.FreeCamera)&&!InputFocus.Typing;
         public override void OnUIDraw()
         {
-            Kino.UI.Label("FlightX 1.8.14 — standalone aircraft");
+            Kino.UI.Label("FlightX 1.8.15 — standalone aircraft");
             updates.Draw();
             if(!assetsReady){
                 Kino.UI.Label(status);
@@ -370,8 +370,12 @@ namespace DriftFlight.CarX
                 if(allowed&&ModernHeli&&heliMouse&&!pad.Freelook&&!controllerGuide)
                     cyclic.Apply(Time.fixedDeltaTime,ref kp,ref kr);
                 else cyclic.Clear();
+                // Read the actual rebound keys here. The normal hold buffer extends release by 100 ms.
+                float power=flight.Profile.Hover
+                    ?(allowed?FlightTuning.CollectiveInput(keys.Held(KeyCode.W),keys.Held(KeyCode.S),pad.Throttle):0f)
+                    :Mix(Axis(ThrottleUp,ThrottleDown),allowed?pad.Throttle:0);
                 if(allowed&&flight.Profile.Hover&&flight.HoverHold&&
-                   Mathf.Abs(kp)+Mathf.Abs(kr)+Mathf.Abs(pad.Pitch)+Mathf.Abs(pad.Roll)>.35f){
+                   (power!=0f||Mathf.Abs(kp)+Mathf.Abs(kr)+Mathf.Abs(pad.Pitch)+Mathf.Abs(pad.Roll)>.35f)){
                     if(flight.Profile.Ufo)flight.SaucerHold=false;else armedAfterburner=false;
                 }
                 float sensitivity=Mathf.Abs(kp)+Mathf.Abs(kr)+Mathf.Abs(ky)>.01f?keyboardSensitivity:controllerGuide?pad.Sensitivity:keyboardSensitivity;
@@ -379,7 +383,7 @@ namespace DriftFlight.CarX
                     Mix(kp*keyboardSensitivity*(invertKeyboard?-1:1),allowed?pad.Pitch:0),
                     Mix(kr*keyboardSensitivity,allowed?pad.Roll:0),
                     Mix(ky*keyboardSensitivity,allowed?pad.Yaw:0),
-                    Mix(Axis(ThrottleUp,ThrottleDown),allowed?pad.Throttle:0),
+                    power,
                     Held(Brake)||(allowed&&pad.Brake),armedAfterburner,Held(Push),sensitivity);
                 tractor?.FixedStep();
             }
@@ -445,12 +449,12 @@ namespace DriftFlight.CarX
             GUI.Box(new Rect(20,20,Mathf.Min(480,Screen.width-40),height),"");
             var text=new GUIStyle(GUI.skin.label){fontSize=Mathf.Clamp((int)(height/(showHelp?31f:18f)),10,15)};
             GUILayout.BeginArea(new Rect(32,27,Mathf.Min(455,Screen.width-64),height-12));
-            GUILayout.Label("FLIGHTX 1.8.14   |   "+flight.View,text);
+            GUILayout.Label("FLIGHTX 1.8.15   |   "+flight.View,text);
             GUILayout.Label(flight.Profile.Name+(flight.Profile.Rotor&&flight.Profile.Armed&&combat!=null?"   "+combat.Selector:""),text);
             GUILayout.Label("Engine "+flight.Engine.Mode+"   RPM "+(flight.Engine.Rpm*100f).ToString("0")+"%",text);
             if(flight.Engine.Mode==EngineSpool.State.Starting)
                 GUILayout.Label("Starting "+(flight.Engine.StartupProgress*100f).ToString("0")+"%",text);
-            GUILayout.Label((flight.Profile.Hover?"Collective ":"Throttle ")+(flight.Lever*100f).ToString("0")+"%  "+(flight.Warp?"WARP ACTIVE":flight.HoverHold?"HOVER HOLD":flight.Burner?"AFTERBURNER":armedAfterburner&&flight.Profile.Burner?"AB ARMED":flight.Profile.Prop?"PROP":flight.Profile.Hover?"HOVER":"DRY")+"   "+flight.Speed.ToString("0")+" km/h",text);
+            GUILayout.Label((flight.Profile.Hover?"Collective ":"Throttle ")+(flight.PowerCommand*100f).ToString("0")+"%  "+(flight.Warp?"WARP ACTIVE":flight.HoverHold?"HOVER HOLD":flight.Burner?"AFTERBURNER":armedAfterburner&&flight.Profile.Burner?"AB ARMED":flight.Profile.Prop?"PROP":flight.Profile.Hover?"HOVER":"DRY")+"   "+flight.Speed.ToString("0")+" km/h",text);
             GUILayout.Label("GEAR "+(flight.Profile.FixedGear?"FIXED":flight.GearDown?"DOWN":"UP")+"  PARK "+(flight.ParkingBrake?"SET":"OFF")+"  "+(flight.Grounded?"GROUND":"AIR"),text);
             GUILayout.BeginHorizontal();
             GUILayout.Label("AGL "+(flight.Altitude<0?"—":flight.Altitude.ToString("0")+" m")+"  AoA "+flight.AngleOfAttack.ToString("0")+"°   ",text,GUILayout.ExpandWidth(false));

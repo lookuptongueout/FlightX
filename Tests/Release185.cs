@@ -8,7 +8,24 @@ static class Release185 {
             check(!FlightTuning.MapCurtain(name,55,12),"Keep solid "+name);
         check(!FlightTuning.MapCurtain("tile5_col_glass_wall",4,8)&&!FlightTuning.MapCurtain("tile5_col_glass_wall",45,900),"Reject low or detailed walls");
         check(Math.Abs(FlightTuning.SightBlend(.02f)-(1-Math.Pow(1-FlightTuning.SightBlend(.01f),2)))<1e-5,"Sight damping frame independence");
-        check(FlightTuning.CollectiveStep(.5f,0,3)==.5f&&FlightTuning.CollectiveStep(0,-1,.1f)==0&&FlightTuning.CollectiveStep(.9f,1,1)==1,"Lever holds and clamps");
+        check(FlightTuning.CollectiveInput(true,false,0)==1&&FlightTuning.CollectiveInput(false,true,0)==-1,"Signed up and down commands");
+        check(FlightTuning.CollectiveInput(false,false,0)==0&&FlightTuning.CollectiveInput(true,true,.8f)==0,"Released or opposing inputs return to neutral");
+        check(FlightTuning.CollectiveInput(false,false,-.43f)==-.43f&&FlightTuning.CollectiveInput(false,false,2)==1,"Analog collective is proportional and bounded");
+        foreach(var profile in FleetCatalog.All.Where(p=>p.Hover)){
+            foreach(float speed in new[]{-15f,0f,11f,22f,80f}){
+                float Lift(float input)=>FlightTuning.LiftRatio(profile.Ufo,input,profile.Thrust,speed);
+                string where=profile.Key+" at "+speed+" m/s";
+                check(Lift(0)==0&&Lift(1)>1&&Lift(-1)<0,"Release removes lift, up climbs, down adds thrust "+where);
+                check(Lift(-1)<Lift(-.5f)&&Lift(-.5f)<0&&Lift(.5f)>0&&Lift(1)>Lift(.5f),"Proportional thrust "+where);
+                check(Math.Abs(Lift(FlightTuning.HoverTrim(profile.Ufo,speed))-1)<.000001f,"Separate autohover trim "+where);
+            }
+            foreach(float initial in new[]{-4f,0f,4f}){
+                float released=FlightTuning.CollectiveInput(false,false,0);
+                float lift=FlightTuning.LiftRatio(profile.Ufo,released,profile.Thrust,0);
+                float acceleration=(lift-1f)*9.81f*(profile.Ufo?.48f:1)-FlightTuning.VerticalDrag(profile.Ufo,initial);
+                check(acceleration<0&&initial+acceleration*.02f<initial,"Gravity resumes on release "+profile.Key+" from "+initial);
+            }
+        }
         check(FlightTuning.LiftRatio(true,0,1,0)==0&&FlightTuning.LiftRatio(true,.60f,1,0)==1,"Disc collective response");
         foreach(var p in FleetCatalog.All.Where(p=>p.Rotor)){
             check(FlightTuning.LiftRatio(false,.60f,p.Thrust,0)==1&&FlightTuning.LiftRatio(false,1,p.Thrust,0)<1.6,"Trim and capped power "+p.Key);
