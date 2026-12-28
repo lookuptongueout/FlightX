@@ -17,7 +17,8 @@ namespace DriftFlight.CarX
             }catch{return false;}}
         }
         public string RoomName="",RoomIdentity="",Reason="";
-        readonly int scene=SceneManager.GetActiveScene().handle;
+        // Compare the scene itself. Unity versions differ on the type returned by Scene.handle.
+        readonly Scene scene=SceneManager.GetActiveScene();
         static BindingFlags Public=BindingFlags.Public|BindingFlags.Instance|BindingFlags.Static;
         internal static Type GameType(string n)=>Type.GetType(n+", Assembly-CSharp",false);
         internal static int NetworkId(object car){
@@ -81,12 +82,12 @@ namespace DriftFlight.CarX
             return s;
         }
         public bool SameContext {
-            get{try{return CarXBinding.Alive(State)&&!Garage&&SceneManager.GetActiveScene().handle==scene&&(!Online||Room==null||RoomIdentity==Identity(Client,Get(Client,"CurrentRoom")??Get(Get(Client,"RoomOptions"),"Room")));}catch{return false;}}
+            get{try{return CarXBinding.Alive(State)&&!Garage&&SceneManager.GetActiveScene()==scene&&(!Online||Room==null||RoomIdentity==Identity(Client,Get(Client,"CurrentRoom")??Get(Get(Client,"RoomOptions"),"Room")));}catch{return false;}}
         }
         public bool Valid
         {
             get{try{
-                if(!CarXBinding.Alive(State)||Garage||SceneManager.GetActiveScene().handle!=scene)return false;
+                if(!CarXBinding.Alive(State)||Garage||SceneManager.GetActiveScene()!=scene)return false;
                 if(!Flag(State,"isCurrent")&&!Paused)return false;
                 if(!Online)return string.Equals(Get(State,"raceMode")?.ToString(),"Freeride",StringComparison.Ordinal);
                 return Room==null || RoomIdentity==Identity(Client,Get(Client,"CurrentRoom")??Get(Get(Client,"RoomOptions"),"Room"));

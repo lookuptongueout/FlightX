@@ -1,4 +1,13 @@
-# 1.8.13 verification
+# 1.8.14 verification
+
+The installed game reported Unity 6000.3.30f1 with Kino 3.40.0. The 1.8.13 binary required an integer from Scene.get_handle. The installed Unity assembly returns SceneHandle. The new build compares Scene values directly.
+
+- All 496 direct Unity, KSL API and Harmony member references resolved against the installed game and local SDK. Checked Freeride state and local car control members in the game assembly.
+- Passed 1,165 engine and asset checks, 339 input and integration checks and 51 audio checks. The engine tests inspect the compiled DLL for the scene getter and comparison operators.
+- Tested the signed installer with simulated KSL extraction and the previous FlightX installer code. Both paths produced the expected 1.8.14 pair after two simulated starts. Tested KSM-only data recovery with a substitute for Unity networking.
+- Live check pending. Confirm Ctrl+F9 spawns an aircraft in solo and online Freeride, then summon an air course with F6. Leave the room and verify cleanup, normal driving and no recurring scene exceptions.
+
+## 1.8.13 verification
 
 The offline suites passed 1,163 engine and asset checks, 339 input and integration checks and 51 audio checks.
 

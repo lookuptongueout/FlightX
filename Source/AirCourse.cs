@@ -30,7 +30,8 @@ namespace DriftFlight.CarX
         CourseRun run;
         Vector3 previous;Quaternion previousRot;
         bool havePrevious;
-        int generation,scene,variant=-1;
+        int generation,variant=-1;
+        Scene scene;
         float messageUntil;
         string message="";
         Material steel,waiting,selected,finished,passed;
@@ -51,7 +52,7 @@ namespace DriftFlight.CarX
                 Vector3 forward=Vector3.ProjectOnPlane(b.transform.forward,Vector3.up);
                 if(forward.sqrMagnitude<.02f)forward=Vector3.ProjectOnPlane(b.velocity,Vector3.up);
                 if(forward.sqrMagnitude<.02f)forward=Vector3.forward;
-                scene=SceneManager.GetActiveScene().handle;
+                scene=SceneManager.GetActiveScene();
                 generation=flight.ResetGeneration;
                 variant=(variant+1)%3;layoutSearch=FindLayouts(origin,forward.normalized,flight.Grounded).GetEnumerator();bestLayout=null;
                 Status="Finding clear airspace for the course…";
@@ -63,7 +64,7 @@ namespace DriftFlight.CarX
         // with a whole-map terrain scan when the player summons the course.
         public void TickBuild(FlightSession flight){
             if(!Building)return;
-            if(flight==null||!flight.Valid||flight.Crashed||generation!=flight.ResetGeneration||SceneManager.GetActiveScene().handle!=scene){Clear();return;}
+            if(flight==null||!flight.Valid||flight.Crashed||generation!=flight.ResetGeneration||SceneManager.GetActiveScene()!=scene){Clear();return;}
             try{
                 for(int step=0;step<2;step++){
                     if(!layoutSearch.MoveNext()){FinishLayout(bestLayout);return;}
@@ -212,7 +213,7 @@ namespace DriftFlight.CarX
         void Notice(string text){message=text;messageUntil=Time.unscaledTime+2.6f;}
         public void Tick(FlightSession flight,float dt){
             if(!Active)return;
-            if(flight==null||!flight.Valid||SceneManager.GetActiveScene().handle!=scene){Clear();return;}
+            if(flight==null||!flight.Valid||SceneManager.GetActiveScene()!=scene){Clear();return;}
             if(generation!=flight.ResetGeneration){Restart(flight);return;}
             if(flight.Crashed||flight.Paused){havePrevious=false;return;}
             if(run.Finished)return;

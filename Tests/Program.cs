@@ -1,4 +1,6 @@
 using DriftFlight;
+using System.Reflection.Metadata;
+using System.Reflection.PortableExecutable;
 static void Require(bool ok, string label) {if(!ok)throw new Exception(label);Console.WriteLine("PASS: "+label);}
 EngineSpool e=new();
 Require(e.Mode==EngineSpool.State.Off && e.Rpm==0, "Cold start is off.");
@@ -265,6 +267,20 @@ Require(TractorRules.LiftAccel(200,0)<=30&&TractorRules.LiftAccel(-200,0)>=-20,"
 // Verify the release DLL and matching data pack, including the exact
 // FLX8 decoder invoked by FleetAsset. The original editable files are the oracle.
 if(args.Length==2&&args[0]=="--packed"){
+    // Check the built module, including code paths that the offline physics tests do not run.
+    using(var image=new PEReader(File.OpenRead(args[1]))){
+        var metadata=image.GetMetadataReader();
+        var sceneMethods=new HashSet<string>();
+        foreach(var handle in metadata.MemberReferences){
+            var member=metadata.GetMemberReference(handle);
+            if(member.Parent.Kind!=HandleKind.TypeReference)continue;
+            var type=metadata.GetTypeReference((TypeReferenceHandle)member.Parent);
+            if(metadata.GetString(type.Namespace)=="UnityEngine.SceneManagement"&&metadata.GetString(type.Name)=="Scene")
+                sceneMethods.Add(metadata.GetString(member.Name));
+        }
+        Require(!sceneMethods.Contains("get_handle"),"FlightX has no dependency on Unity's version-specific scene handle getter.");
+        Require(sceneMethods.Contains("op_Equality")&&sceneMethods.Contains("op_Inequality"),"Scene identity checks use Unity scene comparisons.");
+    }
     var asm=System.Reflection.Assembly.LoadFile(Path.GetFullPath(args[1]));
     string root=Path.GetFullPath(Path.Combine(Path.GetDirectoryName(args[1])!,"../../../.."));
     using var manifest=System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(root,"PackedResources.json")));

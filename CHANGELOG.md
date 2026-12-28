@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.8.14
+
+FlightX 1.8.14 restores compatibility with the Unity 6 update to CarX Drift Racing Online.
+
+- Fixes the missing Scene.get_handle method error that could leave aircraft waiting to spawn.
+- Updates Freeride room and air course checks to compare the active scene directly.
+- Flight physics, keybinds, aircraft data and updater behavior are unchanged.
+
 ## 1.8.13
 
 FlightX 1.8.13 cleans up old FlightX files after an update.
