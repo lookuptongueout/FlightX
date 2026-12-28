@@ -18,7 +18,8 @@ void Slide(string label,float value){
 var defaults=new[]{1f,.8f,1f,1f,.85f,.65f,.8f};
 FlightAudioMix.Load();
 foreach(var bus in Enum.GetValues<AudioBus>())
-    Check(Math.Abs(FlightAudioMix.Apply(bus,1)-defaults[(int)bus])<.0001f,"Default "+bus);
+    Check(Math.Abs(FlightAudioMix.Apply(bus,1)-.65f*defaults[(int)bus])<.0001f,"Default "+bus);
+Slide("Master FlightX volume",100);
 var folder=FmodJetAudio.OverrideFolder;
 Directory.CreateDirectory(folder);
 try{
@@ -85,7 +86,7 @@ try{
     var saved=Kino.Prefs.Saved.ToArray();
     Kino.Prefs.Saved.Clear();
     FlightAudioMix.Load();
-    Level(blast,.425f,"Missing preference uses default");
+    Level(blast,.425f*.65f,"Missing preference uses default");
     foreach(var entry in saved)Kino.Prefs.Saved.Add(entry.Key,entry.Value);
     FlightAudioMix.Load();
     Level(blast,.3f,"Saved level restored");
@@ -101,8 +102,9 @@ try{
     FlightAudioMix.Draw();
     Kino.UI.Reset=false;
     FlightAudioMix.Load();
-    Level(local,.34f*.8f,"Reset persisted");
-    Level(remote,.17f,"Reset retains distance");
+    Level(local,.34f*.8f*.65f,"Reset persisted");
+    Level(remote,.17f*.65f,"Reset retains distance");
+    Slide("Master FlightX volume",100);
     using var rotor=new FmodJetAudio("rotor",true);
     rotor.Start();
     rotor.Update(1,0,false,false,false,2);

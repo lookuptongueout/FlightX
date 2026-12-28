@@ -19,6 +19,21 @@ static class Release185 {
                 check(Lift(-1)<Lift(-.5f)&&Lift(-.5f)<0&&Lift(.5f)>0&&Lift(1)>Lift(.5f),"Proportional thrust "+where);
                 check(Math.Abs(Lift(FlightTuning.HoverTrim(profile.Ufo,speed))-1)<.000001f,"Separate autohover trim "+where);
             }
+            check(FlightTuning.LiftRatio(profile.Ufo,1,profile.Thrust,0)>1+(profile.Ufo?.86f:.38f*profile.Thrust),"Increased climb reserve "+profile.Key);
+            foreach(int hz in new[]{30,50,120}){
+                float height=70,target=height,speedY=-2,dt=1f/hz;
+                for(int step=0;step<20*hz;step++){
+                    float input=step<4*hz?1:step<10*hz?0:step<12*hz?-1:0;
+                    float up=step>=5*hz&&step<9*hz?.84f:1;
+                    target=FlightTuning.HoldTarget(target,height,input,dt,false);
+                    float lever=FlightTuning.HoldLever(profile.Ufo,target-height,speedY,up,profile.Thrust,30,1);
+                    float lift=FlightTuning.LiftRatio(profile.Ufo,lever,profile.Thrust,30);
+                    speedY+=dt*((lift*up-1)*9.81f*(profile.Ufo?.48f:1)-FlightTuning.VerticalDrag(profile.Ufo,speedY));
+                    height+=dt*speedY;
+                    if(step==9*hz)check(Math.Abs(height-78)<.2f,"Altitude held in bank "+profile.Key+" "+hz);
+                }
+                check(Math.Abs(height-74)<.05f&&Math.Abs(speedY)<.05f,"Collective slews then holds "+profile.Key+" "+hz);
+            }
             foreach(float initial in new[]{-4f,0f,4f}){
                 float released=FlightTuning.CollectiveInput(false,false,0);
                 float lift=FlightTuning.LiftRatio(profile.Ufo,released,profile.Thrust,0);

@@ -28,8 +28,16 @@ e.Fail();Require(e.Mode==EngineSpool.State.Off&&e.Throttle==0&&e.Rpm==0,"Crash d
 Require(FlightTuning.Axis(.05f,.15f,1)==0,"Controller deadzone.");
 Require(FlightTuning.Axis(-1,.15f,1)==-1&&FlightTuning.Axis(1,.15f,1)==1,"Controller full range.");
 Require(FlightTuning.Axis(.50f,.15f,.5f)>0&&FlightTuning.Axis(.50f,.15f,.5f)<.5f,"Controller sensitivity.");
-Require(FlightTuning.ImpactDamage(5,false)==0&&FlightTuning.ImpactDamage(24,false)==1,"Minor contact and major impact.");
-Require(FlightTuning.ImpactDamage(4,true)>0,"Belly landing damage.");
+Require(FlightTuning.ImpactDamage(10,false)==0&&FlightTuning.ImpactDamage(50,false)==1,"Minor contact and major impact.");
+Require(FlightTuning.ImpactDamage(4,true)==0&&FlightTuning.ImpactDamage(20,true)==.25f&&FlightTuning.ImpactDamage(35,true)==1,"Belly landing damage.");
+Require(FlightTuning.ImpactDamage(30,false)==.25f,"Non-fatal medium hit.");
+foreach(string lamp in new[]{"streetlantern_lod2","la_streetlight","spb_lamppost_riverside_lod1","lampost_v2","light_pole","parking_streetlight_double","lantern_big_single","Fiorano_Lanterns_3"})
+    Require(FlightTuning.LightPoleName(lamp),"Ignore light fixture "+lamp);
+foreach(string solid in new[]{"electric_pole_wood","windpole","traffic_signal","streetlight_wall","road","tree","bridge","spotlight"})
+    Require(!FlightTuning.LightPoleName(solid),"Keep solid "+solid);
+Require(SyncRules.SpectatorAnchor(true,false,.1f,44,235)&&!SyncRules.SpectatorAnchor(false,false,.1f,44,235)
+    &&!SyncRules.SpectatorAnchor(true,true,.1f,44,235)&&!SyncRules.SpectatorAnchor(true,false,.6f,44,235)
+    &&!SyncRules.SpectatorAnchor(true,false,.1f,400,235),"Spectator requires a fresh confirmed target on the same track.");
 Require(FlightTuning.LowSpeedLift(20)<FlightTuning.LowSpeedLift(48)&&FlightTuning.LowSpeedLift(100)==1,"Low-speed lift loss preserves tested normal flight.");
 
 ulong channel=FlightPacket.ChannelFor("RoomA","flightcode");

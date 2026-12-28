@@ -9,6 +9,17 @@ namespace DriftFlight.CarX {
         readonly List<Collider> ignored=new List<Collider>();
         Collider[] hull;
         float radius;
+        // Restricted to aircraft hull and gear queries. Other game colliders stay enabled.
+        public static bool IgnoreForFlight(Collider c){
+            if(Marked(c))return true;
+            if(!c||c.isTrigger||c.attachedRigidbody||c.GetType().Name=="TerrainCollider")return false;
+            var size=c.bounds.size;
+            if(size.y>50||Mathf.Max(size.x,size.z)>18||Mathf.Min(size.x,size.z)>7)return false;
+            if(FlightTuning.LightPoleName(c.name)||
+                (c is MeshCollider mc&&mc.sharedMesh&&FlightTuning.LightPoleName(mc.sharedMesh.name)))return true;
+            var parent=c.transform.parent;
+            return parent&&FlightTuning.LightPoleName(parent.name);
+        }
         public static bool Marked(Collider c){
             if(!c||c.isTrigger||c.attachedRigidbody||c.GetType().Name=="TerrainCollider")return false;
             if(c is MeshCollider mc&&mc.sharedMesh){
@@ -35,7 +46,7 @@ namespace DriftFlight.CarX {
             }
             for(int i=0;i<n;i++){
                 var c=nearby[i];nearby[i]=null;
-                if(!Marked(c))continue;
+                if(!IgnoreForFlight(c))continue;
                 for(int j=0;j<hull.Length;j++){
                     var own=hull[j];
                     if(!own||!own.enabled||own.attachedRigidbody!=b||Physics.GetIgnoreCollision(own,c))continue;

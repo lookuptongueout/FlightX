@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.8.16
+
+FlightX 1.8.16 adds a first flight guide and gives helicopters and the saucer more lift in a climb.
+
+- Autohover holds altitude while you pitch, roll and yaw. Hold collective up or down to adjust the target by up to 2 m/s. Release to hold it there. H or D-pad Down toggles autohover on the default helicopter and saucer layouts.
+- Light taps and glancing impacts are more forgiving. Turn off **Collision damage** to practice. Weapons still deal damage. Aircraft can pass through recognized streetlight poles.
+- When spectating a synced pilot at speed, FlightX aligns their aircraft with the car tracked by the spectator camera. Both players should enable sync and the pilot should keep native position mirroring on.
+- The guide uses your current controls. Dismiss with F8 or reopen it from the FlightX menu.
+- Master volume now defaults to 65%. Saved levels are preserved. Use **Reset audio levels** to apply the new defaults.
+
 ## 1.8.15
 
 FlightX 1.8.15 changes helicopter and UFO collective.

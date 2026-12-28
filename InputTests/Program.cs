@@ -103,6 +103,12 @@ Check(pad.Button(14)=="R3"&&pad.Button(9)=="L3"&&pad.Button(8)=="D-pad Right"&&p
 pad.SelectLayout(0);Check(pad.Button(2)=="Touchpad","Custom classic layout retained");
 keys.Bind(KeyCode.UpArrow,()=>{},"Pitch down",ActionType.Hold);
 keys.Bind(KeyCode.J,()=>{},"Fire",ActionType.Hold);
+int discHolds=0;
+keys.Bind(KeyCode.H,()=>discHolds++,"Saucer autohover",ActionType.Pressed);
+Input.key=KeyCode.H;
+foreach(int mode in new[]{1,2,4,3}){keys.SelectLayout(mode);keys.Tick(true);}
+Check(discHolds==1,"Dedicated saucer autohover only in saucer layout");
+Input.key=KeyCode.None;
 keys.Bind(KeyCode.W,()=>{},"Power",ActionType.Hold);
 keys.Bind(KeyCode.S,()=>{},"Down",ActionType.Hold);
 foreach(int mode in new[]{2,3,4}){

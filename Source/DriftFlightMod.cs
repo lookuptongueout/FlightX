@@ -7,7 +7,7 @@ using UnityEngine;
 namespace DriftFlight.CarX
 {
     [DefaultExecutionOrder(10000)]
-    [KSLMeta("FlightX", "1.8.15", "DriftFlight")]
+    [KSLMeta("FlightX", "1.8.16", "DriftFlight")]
     public sealed class DriftFlightMod : BaseMod
     {
         FlightSession flight;
@@ -29,6 +29,8 @@ namespace DriftFlight.CarX
         bool clearCockpit=true;float cockpitFov=93f,speedFov=12f;
         int toggleId;
         string FlightKey=>FlightKeys.LiveName(toggleId,"Ctrl+F9");
+        bool collisionDamage=true,firstGuide=true,manualGuide;
+        float guideAirTime;
         bool hideSelection,showGarage,showPanel=true,legacy,mouseAim=true,padZoom;
         bool classicHeli,heliMouse=true;
         readonly MouseCyclic cyclic=new MouseCyclic();
@@ -101,6 +103,8 @@ namespace DriftFlight.CarX
             pad.Load();legacy=Kino.Prefs.Get("fx185_legacy",false);mouseAim=Kino.Prefs.Get("fx185_mouse",true);
             FlightAudioMix.Load();
             try{
+                collisionDamage=Kino.Prefs.Get("fx1816.collisionDamage",true);
+                firstGuide=!Kino.Prefs.Get("fx1816.guideDismissed",false);
                 hideSelection=Kino.Prefs.Get("fx189.hideSelection",false);
                 showGarage=Kino.Prefs.Get("fx184_showGarage",false);
                 showPanel=Kino.Prefs.Get("fx184_showPanel",true);
@@ -121,7 +125,7 @@ namespace DriftFlight.CarX
             BindHold(KeyCode.DownArrow,PitchUp,"Pitch up"); BindHold(KeyCode.UpArrow,PitchDown,"Pitch down");
             keys.Bind(KeyCode.R,()=>WhenFlight(()=>{ClearKeys();armedAfterburner=false;flight.Reset();}),"FlightX: Reset aircraft",ActionType.Pressed);
             keys.Bind(KeyCode.V,()=>WhenFlight(()=>ChangeView()),"FlightX: Camera",ActionType.Pressed);
-            keys.Bind(KeyCode.F8,()=>WhenFlight(()=>showHelp=!showHelp),"FlightX: Toggle controls guide",ActionType.Pressed);
+            keys.Bind(KeyCode.F8,()=>WhenFlight(()=>{if(firstGuide)SetGuide(false);else showHelp=!showHelp;}),"FlightX: Toggle controls guide",ActionType.Pressed);
             BindHold(KeyCode.B,Push,"Ground pushback");
             BindHold(KeyCode.J,GunHold,"Fire gun (hold)");
             keys.Bind(KeyCode.K,()=>{if(InputAllowed()){keyboardActivity=Time.unscaledTime;controllerGuide=false;TargetAction();}},"FlightX: Toggle nearest target / bay / release capture",ActionType.Pressed);
@@ -134,11 +138,12 @@ namespace DriftFlight.CarX
             BindHold(KeyCode.E,YawRight,"Yaw right"); BindHold(KeyCode.Q,YawLeft,"Yaw left");
             BindHold(KeyCode.W,ThrottleUp,"Increase throttle"); BindHold(KeyCode.S,ThrottleDown,"Decrease throttle");
             BindHold(KeyCode.Space,Brake,"Wheel brakes"); keys.Bind(KeyCode.LeftShift,()=>WhenFlight(ToggleBoost),"FlightX: Afterburner toggle",ActionType.Pressed);
+            keys.Bind(KeyCode.H,()=>WhenFlight(ToggleSaucerHold),"FlightX: Saucer autohover",ActionType.Pressed);
             keys.Bind(KeyCode.Z,()=>WhenFlight(ToggleMouse),"FlightX: Mouse steering",ActionType.Pressed);
             keys.Bind(KeyCode.C,()=>WhenFlight(pad.ToggleLook),"FlightX: Toggle freelook",ActionType.Pressed);
             keys.Bind(KeyCode.Mouse2,()=>WhenFlight(CenterView),"FlightX: Center camera",ActionType.Pressed);
             keys.Bind(KeyCode.Mouse1,()=>{},"FlightX: Zoom",ActionType.Hold);
-            if(assetsReady)Say("FlightX v1.8.15 loaded. Choose an aircraft in FlightX or press "+FlightKey+" in Freeride.");
+            if(assetsReady)Say("FlightX v1.8.16 loaded. Choose an aircraft in FlightX or press "+FlightKey+" in Freeride.");
         }
 
         void BindHold(KeyCode key,int index,string label)
@@ -162,11 +167,12 @@ namespace DriftFlight.CarX
             bool value=(flight.Lights&bit)!=0;
             if(Kino.UI.Toggle(label,ref value))flight.Lights=value?flight.Lights|bit:flight.Lights&~bit;
         }
+        void ToggleSaucerHold(){if(flight.Profile.Ufo){armedAfterburner=false;flight.SaucerHold=!flight.SaucerHold;}}
         void ToggleBoost(){if(flight.Profile.Ufo)flight.SaucerHold=false;armedAfterburner=!armedAfterburner;}
         bool InputAllowed()=>Application.isFocused&&assetsReady&&!Kino.UI.IsVisible&&!RoomScope.Paused&&(flight==null||!flight.Paused&&!flight.FreeCamera)&&!InputFocus.Typing;
         public override void OnUIDraw()
         {
-            Kino.UI.Label("FlightX 1.8.15 — standalone aircraft");
+            Kino.UI.Label("FlightX 1.8.16 — standalone aircraft");
             updates.Draw();
             if(!assetsReady){
                 Kino.UI.Label(status);
@@ -179,6 +185,11 @@ namespace DriftFlight.CarX
             }
             if(Kino.UI.Toggle("Hide aircraft selection panel",ref hideSelection))Kino.Prefs.Set("fx189.hideSelection",hideSelection);
             if(Kino.UI.Toggle("Show flight panel",ref showPanel))Kino.Prefs.Set("fx184_showPanel",showPanel);
+            if(Kino.UI.Button(firstGuide?"Dismiss first flight guide":"Show first flight guide"))SetGuide(!firstGuide);
+            if(Kino.UI.Toggle("Collision damage",ref collisionDamage)){
+                if(flight!=null)flight.CollisionDamage=collisionDamage;
+                Kino.Prefs.Set("fx1816.collisionDamage",collisionDamage);
+            }
             if(Kino.UI.Toggle("Aviation HUD in first person",ref aviationHud))Kino.Prefs.Set("v16_aviationHud",aviationHud);
             Kino.UI.Label(status);
             if(Kino.UI.Toggle("Sound effects",ref soundsEnabled)){Kino.Prefs.Set("v12_sound",soundsEnabled);FmodJetAudio.SetEnabled(soundsEnabled);}
@@ -255,9 +266,9 @@ namespace DriftFlight.CarX
             try
             {
                 selector?.Custom?.Apply(link,!scope.Online);
-                link.MirrorEnabled=nativeMirror;candidate=new FlightSession(link);candidate.ConfigureCockpit(clearCockpit,cockpitFov,mouseLookSensitivity,padLookSensitivity,speedFov);candidate.Start();
+                link.MirrorEnabled=nativeMirror;candidate=new FlightSession(link){CollisionDamage=collisionDamage};candidate.ConfigureCockpit(clearCockpit,cockpitFov,mouseLookSensitivity,padLookSensitivity,speedFov);candidate.Start();
                 ClearKeys();
-                flight=candidate;armedAfterburner=false;crashTime=-1;crashReset=false;combat?.Attach(flight);
+                flight=candidate;guideAirTime=0;armedAfterburner=false;crashTime=-1;crashReset=false;combat?.Attach(flight);
                 Say(flight.Profile.Name+" active. "+keys.Name(KeyCode.I)+" starts the engine. When ready, "+keys.Name(KeyCode.P)+" releases parking.");
             }
             catch(Exception e)
@@ -314,13 +325,17 @@ namespace DriftFlight.CarX
             if(flight!=null&&Time.unscaledTime>=nextNativeIgnore){nextNativeIgnore=Time.unscaledTime+.8f;flight.IgnoreNativeCars(sync==null?(Func<Rigidbody,bool>)null:sync.HiddenMirror);}
             if(allowed&&flight==null&&tractor!=null&&(tractor.Pending||tractor.Captured)&&pad.Take(9))tractor.TargetAction();
             if(!active){flight?.SetLook(0,0);ClearKeys();try{combat?.Tick(0);}catch{}return;}
+            if(firstGuide&&!manualGuide){
+                guideAirTime=flight.Engine.Ready&&!flight.Grounded&&!flight.BeingCarried&&!flight.Crashed?guideAirTime+Time.deltaTime:0;
+                if(guideAirTime>=12)SetGuide(false);
+            }
             if(pad.Take(1))flight.ToggleParking();
             if(pad.Take(2))Say(flight.ToggleGear());
             if(pad.Take(6))ChangeView();
             if(pad.Take(7)){ClearKeys();armedAfterburner=false;flight.Reset();}
             if(pad.Take(8))flight.ToggleEngine();
             if(pad.Take(3)){
-                if(layout==3){armedAfterburner=false;flight.SaucerHold=!flight.SaucerHold;}
+                if(layout==3)ToggleSaucerHold();
                 else ToggleBoost();
             }
             if(layout==3&&pad.Take(5))ToggleBoost();
@@ -374,10 +389,6 @@ namespace DriftFlight.CarX
                 float power=flight.Profile.Hover
                     ?(allowed?FlightTuning.CollectiveInput(keys.Held(KeyCode.W),keys.Held(KeyCode.S),pad.Throttle):0f)
                     :Mix(Axis(ThrottleUp,ThrottleDown),allowed?pad.Throttle:0);
-                if(allowed&&flight.Profile.Hover&&flight.HoverHold&&
-                   (power!=0f||Mathf.Abs(kp)+Mathf.Abs(kr)+Mathf.Abs(pad.Pitch)+Mathf.Abs(pad.Roll)>.35f)){
-                    if(flight.Profile.Ufo)flight.SaucerHold=false;else armedAfterburner=false;
-                }
                 float sensitivity=Mathf.Abs(kp)+Mathf.Abs(kr)+Mathf.Abs(ky)>.01f?keyboardSensitivity:controllerGuide?pad.Sensitivity:keyboardSensitivity;
                 flight.Step(Time.fixedDeltaTime,
                     Mix(kp*keyboardSensitivity*(invertKeyboard?-1:1),allowed?pad.Pitch:0),
@@ -395,7 +406,7 @@ namespace DriftFlight.CarX
         static float Mix(float keyboard,float analog)=>Mathf.Abs(keyboard)>.01f?Mathf.Clamp(keyboard,-1,1):Mathf.Clamp(analog,-1,1);
         void LateUpdate()
         {
-            sync?.RefreshHiddenCars();
+            sync?.RefreshHiddenCars(flight!=null);
             if(flight==null){sync?.FlyPast(Camera.main);return;}
             if(InputAllowed()&&crashTime<0)flightCursor.Capture();else flightCursor.Release();
             pointer.LevelChase=pad.Layout==1&&mouseAim&&!controllerGuide;
@@ -416,6 +427,37 @@ namespace DriftFlight.CarX
         void OnDisable(){Cleanup();}
         void OnDestroy(){Cleanup();}
         void Say(string message){if(status==message)return;status=message;try{Kino.Log.Info("[FlightX] "+message);}catch{Debug.Log("[FlightX] "+message);}}
+
+        void SetGuide(bool show){
+            firstGuide=manualGuide=show;guideAirTime=0;
+            Kino.Prefs.Set("fx1816.guideDismissed",!show);
+        }
+        void DrawFirstFlight(){
+            string Pair(KeyCode a,KeyCode b)=>keys.Name(a)+" / "+keys.Name(b);
+            string engine=controllerGuide?pad.Button(8):keys.Name(KeyCode.I);
+            string park=controllerGuide?pad.Button(1):keys.Name(KeyCode.P);
+            string power=controllerGuide?(pad.Layout==0?pad.AxisName(4)+" / "+pad.AxisName(5):pad.AxisName(3)):Pair(KeyCode.W,KeyCode.S);
+            string pitch=controllerGuide?pad.AxisName(1):invertKeyboard?Pair(KeyCode.DownArrow,KeyCode.UpArrow):Pair(KeyCode.UpArrow,KeyCode.DownArrow);
+            string roll=controllerGuide?pad.AxisName(0):Pair(KeyCode.LeftArrow,KeyCode.RightArrow);
+            string yaw=controllerGuide?pad.AxisName(2):Pair(KeyCode.Q,KeyCode.E);
+            bool mouse=!controllerGuide&&(ModernHeli?heliMouse:pad.Layout==1&&mouseAim);
+            string stage=flight.Engine.Ready?"Engine ready":flight.Engine.Mode==EngineSpool.State.Starting?
+                "Starting engine  "+(flight.Engine.StartupProgress*100).ToString("0")+"%":"Start engine  ·  "+engine;
+            var box=new Rect(20,20,Mathf.Min(470,Screen.width-40),258);
+            GUI.Box(box,"");
+            var style=new GUIStyle(GUI.skin.label){fontSize=15,wordWrap=true};
+            GUILayout.BeginArea(new Rect(32,27,box.width-24,box.height-12));
+            GUILayout.Label("FIRST FLIGHT   |   "+flight.Profile.Name,style);
+            GUILayout.Label("1. "+stage,style);
+            GUILayout.Label("2. "+(flight.ParkingBrake?"Release parking brake  ·  "+park:"Parking brake released"),style);
+            GUILayout.Label("3. "+(flight.Profile.Hover?"Collective up / down":"Throttle up / down")+"  ·  "+power,style);
+            GUILayout.Label("Pitch  ·  "+pitch+(mouse?"  or mouse up / down":""),style);
+            GUILayout.Label("Roll  ·  "+roll+(mouse?"  or mouse left / right":""),style);
+            GUILayout.Label("Yaw  ·  "+yaw,style);
+            GUILayout.Label(flight.HoverHold?"Autohover holds altitude. Use collective to adjust it.":flight.Profile.Hover?"Hold collective up to climb. Release to descend.":"Build speed, then pitch up gently to take off.",style);
+            GUILayout.Label(keys.Name(KeyCode.F8)+"  Dismiss   ·   Reopen in the FlightX menu",style);
+            GUILayout.EndArea();
+        }
 
         bool aviationHud=true;
         void OnGUI()
@@ -444,12 +486,13 @@ namespace DriftFlight.CarX
             }
             if(aviationHud&&(flight.View=="COCKPIT"||flight.View=="FIRST PERSON"||flight.View=="NOSE VIEW"))FlightHud.Draw(flight,combat);
             pointer.Draw();
+            if(firstGuide){DrawFirstFlight();combat?.DrawTarget();course.Draw(flight);return;}
             if(!showPanel){combat?.DrawTarget();course.Draw(flight);return;}
             float height=Mathf.Min(Screen.height-40,showHelp?638:335);
             GUI.Box(new Rect(20,20,Mathf.Min(480,Screen.width-40),height),"");
             var text=new GUIStyle(GUI.skin.label){fontSize=Mathf.Clamp((int)(height/(showHelp?31f:18f)),10,15)};
             GUILayout.BeginArea(new Rect(32,27,Mathf.Min(455,Screen.width-64),height-12));
-            GUILayout.Label("FLIGHTX 1.8.15   |   "+flight.View,text);
+            GUILayout.Label("FLIGHTX 1.8.16   |   "+flight.View,text);
             GUILayout.Label(flight.Profile.Name+(flight.Profile.Rotor&&flight.Profile.Armed&&combat!=null?"   "+combat.Selector:""),text);
             GUILayout.Label("Engine "+flight.Engine.Mode+"   RPM "+(flight.Engine.Rpm*100f).ToString("0")+"%",text);
             if(flight.Engine.Mode==EngineSpool.State.Starting)
@@ -497,7 +540,7 @@ namespace DriftFlight.CarX
                 GUILayout.Label($"{K(KeyCode.R)} Reset • {K(KeyCode.F10)} Restore • {K(KeyCode.F8)} Guide",text);
                 if(flight.Profile.Armed)GUILayout.Label($"{K(KeyCode.K)} Target • {K(KeyCode.L)} Missile • {K(KeyCode.J)} Gun • {K(KeyCode.N)} Flares",text);
                 if(flight.Profile.Ufo)GUILayout.Label($"{K(KeyCode.J)} Lasers • {K(KeyCode.N)} Shield",text);
-                if(flight.Profile.Ufo)GUILayout.Label($"{K(KeyCode.K)} Target • {K(KeyCode.L)} Tractor • {K(KeyCode.F5)} Release",text);
+                if(flight.Profile.Ufo)GUILayout.Label($"{K(KeyCode.H)} Autohover • {K(KeyCode.K)} Target • {K(KeyCode.L)} Tractor • {K(KeyCode.F5)} Release",text);
                 if(flight.Profile.Bomber)GUILayout.Label($"{K(KeyCode.K)} Bay • {K(KeyCode.L)} Release • {K(KeyCode.N)} Flares",text);
                 if(flight.Profile.Armed)GUILayout.Label(K(KeyCode.F7)+" Solo practice",text);
                 if(pad.Layout==1)GUILayout.Label(K(KeyCode.Z)+" Mouse "+(mouseAim?"on":"off")+" • "+K(KeyCode.C)+" Freelook • "+K(KeyCode.Mouse1)+" Zoom • Wheel throttle",text);

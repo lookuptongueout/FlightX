@@ -141,7 +141,14 @@ namespace DriftFlight.CarX
             return false;
         }
         public void FlyPast(Camera cam){foreach(var p in peers.Values)p.FlyPast(cam);}
-        public void RefreshHiddenCars(){foreach(var p in peers.Values)p.HideAgain();}
+        public void RefreshHiddenCars(bool localFlight){
+            if(peers.Count==0)return;
+            Component watching=null;
+            if(!localFlight)try{
+                watching=RoomScope.Get(RoomScope.StaticGet("CameraSwitch","instance"),"targetRaceCar") as Component;
+            }catch{ /* A camera switch can destroy its old target mid-frame. */ }
+            foreach(var p in peers.Values){p.HideAgain();p.AlignSpectator(watching);}
+        }
         public bool TryPeerUfo(ulong who,out Rigidbody body){
             body=null;return peers.TryGetValue(who,out var p)&&p.TractorAircraft(out body,out bool isUfo)&&isUfo;
         }
@@ -311,6 +318,29 @@ namespace DriftFlight.CarX
             public bool Hides(Rigidbody body)=>nativeMatch==body&&nativeHidden.Count>0;
             public bool Mirrors(int nativeId)=>Link!=null&&Link.Body&&packet!=null&&
                 (packet.Flags&FlightPacket.NativeMirror)!=0&&packet.NativeId==nativeId&&Time.unscaledTime-Last<.7f;
+            Transform spectatorVisual;
+            public void AlignSpectator(Component watching){
+                if(Link==null||!Link.Body||packet==null)return;
+                bool matched=watching&&watching==Link.PilotSource&&nativeMatch&&nativeHidden.Count>0&&Time.unscaledTime<matchUntil;
+                if(!matched||!SyncRules.SpectatorAnchor(matched,wasCrashed,Time.unscaledTime-Last,
+                    Vector3.Distance(nativeMatch.transform.position,Expected),velocity.magnitude)){
+                    if(spectatorVisual){spectatorVisual.localPosition=Vector3.zero;spectatorVisual.localRotation=Quaternion.identity;}
+                    return;
+                }
+                // CarX follows its own network transform. Offset the visible model only,
+                // leaving the physics proxies and network trajectory on their own clock.
+                var root=Link.Body.transform;
+                if(!spectatorVisual){
+                    spectatorVisual=new GameObject("FlightX spectator visuals").transform;
+                    spectatorVisual.SetParent(root,false);
+                    for(int i=root.childCount-1;i>=0;i--){
+                        var part=root.GetChild(i);
+                        if(part!=spectatorVisual&&!part.GetComponentInChildren<Collider>(true)&&!part.GetComponentInChildren<Rigidbody>(true))
+                            part.SetParent(spectatorVisual,false);
+                    }
+                }
+                spectatorVisual.position=nativeMatch.transform.position;
+            }
             public void HideAgain(){
                 foreach(var item in nativeHidden)if(item.Key)item.Key.forceRenderingOff=true;
             }
@@ -447,10 +477,12 @@ namespace DriftFlight.CarX
                     // Reset/teleport snaps without a high-energy swept collider.
                     DisableCollisions();fx?.ResetVapor();b.position=expected;b.rotation=rotation;
                 }else{
-                    b.MovePosition(Vector3.Lerp(b.position,expected,t));b.MoveRotation(Quaternion.Slerp(b.rotation,rotation,t));
+                    // Smooth packet error without introducing a speed-dependent trailing distance.
+                    var predicted=b.position+(Time.unscaledTime-Last<.15f?velocity*dt:Vector3.zero);
+                    b.MovePosition(Vector3.Lerp(predicted,expected,t));b.MoveRotation(Quaternion.Slerp(b.rotation,rotation,t));
                 }
             }
-            void RemoveModel(){lastInterval=0;RestoreNativeVisual();crashFx?.Dispose();crashFx=null;wasCrashed=false;if(Link==null)return;try{fx?.Restore();}catch{}try{gear?.Restore();}catch{}Link.DestroyAircraft();Link=null;gear=null;fx=null;colliding=false;}
+            void RemoveModel(){spectatorVisual=null;lastInterval=0;RestoreNativeVisual();crashFx?.Dispose();crashFx=null;wasCrashed=false;if(Link==null)return;try{fx?.Restore();}catch{}try{gear?.Restore();}catch{}Link.DestroyAircraft();Link=null;gear=null;fx=null;colliding=false;}
             public void Dispose(){RemoveModel();}
         }
     }

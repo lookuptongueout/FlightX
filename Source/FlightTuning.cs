@@ -22,8 +22,21 @@ namespace DriftFlight
             // downward force along the mast, capped at the upright climb margin.
             if(collective<=0)return collective*(ufo?.86f:.38f*thrust);
             float above=Math.Max(0,collective-.60f)/.40f;
-            float staticLift=collective<=.60f?collective/.60f:1+above*(ufo?.86f:.38f*thrust);
+            float staticLift=collective<=.60f?collective/.60f:1+above*1.10f*(ufo?.86f:.38f*thrust);
             return staticLift*RotorGain(ufo,forward);
+        }
+        // World altitude in metres. Collective slews the set point instead of cancelling hold.
+        public static float HoldTarget(float target,float height,float input,float dt,bool grounded){
+            if(grounded)target=Math.Max(height,Math.Min(height+1,target));
+            return target+2f*input*dt;
+        }
+        public static float HoldLever(bool ufo,float error,float verticalSpeed,float upright,float thrust,float forward,float rpm){
+            if(upright<=0||rpm<.4f)return 0;
+            float acceleration=Math.Max(-5f,Math.Min(5f,2f*error-2.65f*verticalSpeed));
+            float required=1+acceleration/(9.81f*(ufo?.48f:1f));
+            float lift=required/(Math.Max(.25f,upright)*Math.Min(1,rpm*rpm)*RotorGain(ufo,forward));
+            float lever=lift<=1?.60f*lift:.60f+.40f*(lift-1)/(1.10f*(ufo?.86f:.38f*thrust));
+            return Math.Max(0,Math.Min(1,lever));
         }
         public static float RotorDrag(bool ufo,float speed,float limit)=>
             (ufo?.047f:.023f)+(ufo?7f:9f)*speed/(limit*limit);
@@ -52,6 +65,14 @@ namespace DriftFlight
                 case "_col_wall":return vertices<=40&&Math.Abs(height-40.9f)<1;
                 default:return false;
             }
+        }
+        public static bool LightPoleName(string name){
+            var s=(name??"").Replace("_","").Replace("-","").Replace(" ","").ToLowerInvariant();
+            if(s.Contains("wall")||s.Contains("bridge")||s.Contains("roadbed"))return false;
+            return s.Contains("streetlight")||s.Contains("streetlamp")||s.Contains("streetlantern")||
+                s.Contains("lamppost")||s.Contains("lampost")||s.Contains("lightpole")||s.Contains("lightpost")||
+                s.Contains("lamppole")||s.Contains("lanternbigsingle")||s.Contains("lanternbigdouble")||
+                s.Contains("fioranolanterns")||s.Contains("lanternsmallcirclelamp")||s.Contains("lanternsmallquadlamp");
         }
         public static bool BarrierName(string name){
             var s=(name??"").Replace("_","").Replace("-","").Replace(" ","").ToLowerInvariant();
@@ -98,7 +119,8 @@ namespace DriftFlight
         // or belly landing damages the aircraft; sliding contact is less punishing.
         public static float ImpactDamage(float normalSpeed,bool belly)
         {
-            return Math.Max(0, Math.Min(1,(normalSpeed-(belly?1.2f:7f))/(belly?11f:17f)));
+            float severity=Math.Max(0,Math.Min(1,(normalSpeed-(belly?5f:10f))/(belly?30f:40f)));
+            return severity*severity;
         }
         public static float AirAuthority(float speedKph)
         {

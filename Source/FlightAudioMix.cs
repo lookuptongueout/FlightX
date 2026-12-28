@@ -21,7 +21,7 @@ namespace DriftFlight.CarX {
             }
         }
         static readonly Fader[] faders={
-            new Fader(AudioBus.Master,"Master FlightX volume",100),
+            new Fader(AudioBus.Master,"Master FlightX volume",65),
             new Fader(AudioBus.OwnEngine,"Your engine",80),
             new Fader(AudioBus.OtherEngines,"Other players' engines",100),
             new Fader(AudioBus.Flybys,"Flybys",100),

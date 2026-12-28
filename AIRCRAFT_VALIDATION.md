@@ -1,3 +1,17 @@
+# 1.8.16 verification
+
+The offline build passed 1,335 engine and asset checks, 360 input and integration checks and 51 audio checks. All 499 checked API references resolved against the installed assemblies and SDK.
+
+- Simulated altitude hold, banked lift, climb and descent at 30, 50 and 120 Hz across five helicopters and the saucer. Manual neutral still removes lift.
+- Checked impact thresholds, streetlight names, spectator target conditions, keyboard layout separation, audio defaults and saved settings.
+- Verified the new Maykr module and pack after simulated KSL extraction and a 1.8.15 FlightX update across two starts. Tested KSM-only repair from both supported directories with primary and fallback data.
+
+## Live checks pending
+
+- Spectate a mirrored pilot during a fast pass, switch targets, and check crash and respawn with a second client.
+- Brush a tree, cross streetlights on several maps, try a hard landing with collision damage on and off, and verify weapons still reduce integrity.
+- Check the guide on keyboard and gamepad. Test hands-off hover, collective nudges and banked turns near level attitude.
+
 # 1.8.15 verification
 
 Passed 1,275 engine and asset checks, 359 input and integration checks and 51 audio checks. All 496 direct Unity, Harmony and KSL member references resolved against the game assemblies and SDK.
