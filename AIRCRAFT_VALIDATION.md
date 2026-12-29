@@ -1,3 +1,11 @@
+# 1.8.23 verification
+
+The offline build passed 1,445 engine and asset checks, 381 input and integration checks and 51 audio checks.
+
+- Measured mesh displacement in both directions for pitch, roll and yaw on 21 packed aircraft. Compared the asset pack with 1.8.22. Only 15 aircraft records changed. The other 48 records matched byte for byte.
+- Tested Tab, player-list focus, loading a new target, watching with the overlay closed, returning to local control and solo mode with a stale target using simulated CarX contexts.
+- Verified the installed files and backup. A live CarX restart, visual inspection in flight and a multiplayer spectator session remain untested.
+
 # 1.8.16 verification
 
 The offline build passed 1,335 engine and asset checks, 360 input and integration checks and 51 audio checks. All 499 checked API references resolved against the installed assemblies and SDK.

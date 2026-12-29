@@ -43,6 +43,12 @@ foreach(string lamp in new[]{"streetlantern_lod2","la_streetlight","spb_lamppost
     Require(FlightTuning.LightPoleName(lamp),"Ignore light fixture "+lamp);
 foreach(string solid in new[]{"electric_pole_wood","windpole","traffic_signal","streetlight_wall","road","tree","bridge","spotlight"})
     Require(!FlightTuning.LightPoleName(solid),"Keep solid "+solid);
+Require(!SyncRules.Spectating(false,true,true)&&!SyncRules.Spectating(true,false,false)
+    &&SyncRules.Spectating(true,false,true)&&SyncRules.Spectating(true,true,false),
+    "Online spectator handoff for native watch UI and remote target, restoring on local target.");
+Require(FleetCatalog.All.Where(a=>PlaneControls.Applies(a.Id)).Select(a=>a.Key).SequenceEqual(
+    "f15 a10 f16 f22 c130j kc135 b1 b2 su27 mig29 su25 su57 an12 il76 il78 tu160 tu22 tu95 c172 c208 spitfire".Split()),
+    "Control rig scope excludes F-35, helicopters, UFO and Halo.");
 Require(SyncRules.SpectatorAnchor(true,false,.1f,44,235)&&!SyncRules.SpectatorAnchor(false,false,.1f,44,235)
     &&!SyncRules.SpectatorAnchor(true,true,.1f,44,235)&&!SyncRules.SpectatorAnchor(true,false,.6f,44,235)
     &&!SyncRules.SpectatorAnchor(true,false,.1f,400,235),"Spectator requires a fresh confirmed target on the same track.");
@@ -358,12 +364,22 @@ if(args.Length==2&&args[0]=="--packed"){
             Copy(Int()*16);
             int textures=Int();
             for(int t=0;t<textures;t++){Name();Copy(Int());}
+            var profile=FleetCatalog.All.Single(a=>full=="DriftFlight.Fleet."+a.Key+".flx");
+            var travel=PlaneControls.Applies(profile.Id)?new PlaneTravel(profile):null;
             int parts=Int();
             for(int p=0;p<parts;p++){
-                Name();Copy(48);int partChannel=Int();if(partChannel!=0)Copy(25*28);
+                Name();
+                int role=Int(), side=Int();
+                Copy(28);
+                float AxisComponent(){float value=reader.ReadSingle();writer.Write(value);return value;}
+                var axis=new System.Numerics.Vector3(AxisComponent(),AxisComponent(),AxisComponent());
+                int partChannel=Int();if(partChannel!=0)Copy(25*28);
                 int n=Int();
-                writer.Write(DriftFlight.CarX.PackedAsset.ReadVertices(reader,n,format=="FLX8"));
+                var vertices=DriftFlight.CarX.PackedAsset.ReadVertices(reader,n,format=="FLX8");
+                travel?.Sample(role,side,axis,vertices);
+                writer.Write(vertices);
             }
+            if(travel!=null)Require(travel.Complete,"Both directions of pitch, roll and yaw move packed surfaces on "+profile.Key);
             Require(gzip.ReadByte()==-1,"No unexpected trailing fleet data "+full);
             writer.Flush();actual=output.ToArray();
         } else{

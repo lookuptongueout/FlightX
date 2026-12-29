@@ -1,6 +1,6 @@
-# FlightX 1.8.22 aircraft credits
+# FlightX 1.8.23 aircraft credits
 
-The original creator and listing are credited below for each supplied model. Changes include coordinate and scale conversion, texture resizing and encoding, movement pivots, camera placement, glass visibility and selective mesh cleanup. The MiG-29 and Apache also have simplified exterior geometry.
+The original creator and listing are credited below for each supplied model. Changes include coordinate and scale conversion, texture resizing and encoding, movement pivots, hinged flight controls on the aircraft meshes, camera placement, glass visibility and selective mesh cleanup. The MiG-29 and Apache also have simplified exterior geometry.
 
 - AH-6 Little Bird · [Helicopters MH-6 Little Bird](https://sketchfab.com/3d-models/helicopters-mh-6-little-bird-69cb05db3fc3483cb729734262abf28e) by [mario low poly](https://sketchfab.com/mariogpymario117) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - MH-6 Little Bird · [Little Bird MH-6 (low poly)](https://sketchfab.com/3d-models/little-bird-mh-6-low-poly-ef76ba2bdb3d428a8dfb1bc0adc5aee8) by [A.I.R](https://sketchfab.com/air3ddd) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)

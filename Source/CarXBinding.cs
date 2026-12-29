@@ -35,6 +35,7 @@ namespace DriftFlight.CarX
         public bool ContextPaused {get;private set;}
         public RoomScope Scope;
         public bool Paused=>RoomScope.Paused||ContextPaused;
+        public readonly SpectatorView Spectator=new SpectatorView();
         public bool FreeCamera{
             get{try{return Scope!=null&&RoomScope.Flag(Scope.State,"isFreeCamActive");}catch{return false;}}
         }

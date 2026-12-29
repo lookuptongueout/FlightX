@@ -63,8 +63,9 @@ static class Release187 {
 
 // Small registration double. The live client supplies Harmony and HUD.UIRaceModeContext.
 namespace DriftFlight.CarX {
-    static class RoomScope {
-        public static Type GameType(string name)=>name=="HUD.UIRaceModeContext"?typeof(Context):null;
+    static partial class RoomScope {
+        public static Type GameType(string name)=>name=="HUD.UIRaceModeContext"?typeof(Context):
+            name=="HUD.UIRaceStatsContext"?typeof(Stats):name=="HUD.UIWatchPlayerContext"?typeof(Watch):null;
         class Context {bool CanProcessRadialMenu()=>true;void MouseUpdate(){}}
     }
 }

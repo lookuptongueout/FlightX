@@ -141,12 +141,7 @@ namespace DriftFlight.CarX
             return false;
         }
         public void FlyPast(Camera cam){foreach(var p in peers.Values)p.FlyPast(cam);}
-        public void RefreshHiddenCars(bool localFlight){
-            if(peers.Count==0)return;
-            Component watching=null;
-            if(!localFlight)try{
-                watching=RoomScope.Get(RoomScope.StaticGet("CameraSwitch","instance"),"targetRaceCar") as Component;
-            }catch{ /* A camera switch can destroy its old target mid-frame. */ }
+        public void RefreshHiddenCars(Component watching){
             foreach(var p in peers.Values){p.HideAgain();p.AlignSpectator(watching);}
         }
         public bool TryPeerUfo(ulong who,out Rigidbody body){

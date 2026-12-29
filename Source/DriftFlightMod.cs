@@ -7,7 +7,7 @@ using UnityEngine;
 namespace DriftFlight.CarX
 {
     [DefaultExecutionOrder(10000)]
-    [KSLMeta("FlightX", "1.8.22", "DriftFlight")]
+    [KSLMeta("FlightX", "1.8.23", "DriftFlight")]
     public sealed class DriftFlightMod : BaseMod
     {
         FlightSession flight;
@@ -143,7 +143,7 @@ namespace DriftFlight.CarX
             keys.Bind(KeyCode.C,()=>WhenFlight(pad.ToggleLook),"FlightX: Toggle freelook",ActionType.Pressed);
             keys.Bind(KeyCode.Mouse2,()=>WhenFlight(CenterView),"FlightX: Center camera",ActionType.Pressed);
             keys.Bind(KeyCode.Mouse1,()=>{},"FlightX: Zoom",ActionType.Hold);
-            if(assetsReady)Say("FlightX v1.8.22 loaded. Choose an aircraft in FlightX or press "+FlightKey+" in Freeride.");
+            if(assetsReady)Say("FlightX v1.8.23 loaded. Choose an aircraft in FlightX or press "+FlightKey+" in Freeride.");
         }
 
         void BindHold(KeyCode key,int index,string label)
@@ -220,10 +220,10 @@ namespace DriftFlight.CarX
                 Say("Aircraft activation failed. "+CarXBinding.Root(ex));
             }
         }
-        bool InputAllowed()=>!flightMenu&&Application.isFocused&&assetsReady&&!Kino.UI.IsVisible&&!RoomScope.Paused&&(flight==null||!flight.Paused&&!flight.FreeCamera)&&!InputFocus.Typing;
+        bool InputAllowed()=>!flightMenu&&Application.isFocused&&assetsReady&&!Kino.UI.IsVisible&&!RoomScope.Paused&&(flight==null||!flight.Paused&&!flight.FreeCamera&&!flight.PlayerList)&&!InputFocus.Typing;
         public override void OnUIDraw()
         {
-            Kino.UI.Label("FlightX 1.8.22 — standalone aircraft");
+            Kino.UI.Label("FlightX 1.8.23 — standalone aircraft");
             updates.Draw();
             if(!assetsReady){
                 Kino.UI.Label(status);
@@ -347,8 +347,9 @@ namespace DriftFlight.CarX
             sync.LocalFlaring=combat!=null&&combat.Flaring;
             try{sync.Tick(flight);tractor?.Tick(flight);}catch(Exception e){Say("Sync error: "+CarXBinding.Root(e));}
             if(flight!=null && !flight.Valid){Stop("Flight scope changed. Returned to parked car.");return;}
+            if(flight!=null&&flight.Online)flight.RefreshSpectator(SpectatorView.Target());
             if(pendingSwap>=0){int id=pendingSwap;pendingSwap=-1;SwapAircraft(id);}
-            if(flightMenu&&(flight==null||flight.Crashed||Kino.UI.IsVisible||RoomScope.Paused))ToggleFlightMenu();
+            if(flightMenu&&(flight==null||flight.Crashed||flight.FreeCamera||flight.PlayerList||Kino.UI.IsVisible||RoomScope.Paused))ToggleFlightMenu();
             bool courseWasBuilding=course.Building;course.TickBuild(flight);if(courseWasBuilding&&!course.Building)Say(course.Status);
             bool allowed=InputAllowed();
             var aircraft=flight!=null?flight.Profile:selector.Profile;
@@ -468,7 +469,10 @@ namespace DriftFlight.CarX
         static float Mix(float keyboard,float analog)=>Mathf.Abs(keyboard)>.01f?Mathf.Clamp(keyboard,-1,1):Mathf.Clamp(analog,-1,1);
         void LateUpdate()
         {
-            sync?.RefreshHiddenCars(flight!=null);
+            // Recheck after CarX processes player-list selections this frame.
+            var target=SpectatorView.Target();
+            flight?.RefreshSpectator(target);
+            sync?.RefreshHiddenCars(target);
             if(flight==null){sync?.FlyPast(Camera.main);return;}
             if(flightMenu&&Application.isFocused)flightCursor.ShowMenu();
             else if(InputAllowed()&&crashTime<0)flightCursor.Capture();else flightCursor.Release();
@@ -538,7 +542,7 @@ namespace DriftFlight.CarX
                 }
                 return;
             }
-            if(flight.Paused||flight.FreeCamera||Kino.UI.IsVisible)return;
+            if(flight.Paused||flight.FreeCamera||flight.PlayerList||Kino.UI.IsVisible)return;
             if(flightMenu){DrawFlightMenu();return;}
             if(crashTime<0&&Event.current.type==EventType.Repaint&&InputAllowed())flightCursor.Capture();
             if(crashTime<0)vision.Draw(flight.EdgeDim);
@@ -557,7 +561,7 @@ namespace DriftFlight.CarX
             GUI.Box(new Rect(20,20,Mathf.Min(480,Screen.width-40),height),"");
             var text=new GUIStyle(GUI.skin.label){fontSize=Mathf.Clamp((int)(height/(showHelp?31f:18f)),10,15)};
             GUILayout.BeginArea(new Rect(32,27,Mathf.Min(455,Screen.width-64),height-12));
-            GUILayout.Label("FLIGHTX 1.8.22   |   "+flight.View,text);
+            GUILayout.Label("FLIGHTX 1.8.23   |   "+flight.View,text);
             GUILayout.Label(flight.Profile.Name+(flight.Profile.Rotor&&flight.Profile.Armed&&combat!=null?"   "+combat.Selector:""),text);
             GUILayout.Label("Engine "+flight.Engine.Mode+"   RPM "+(flight.Engine.Rpm*100f).ToString("0")+"%",text);
             if(flight.Engine.Mode==EngineSpool.State.Starting)

@@ -51,7 +51,9 @@ namespace DriftFlight.CarX
             if(Crashed){Collective=rotorLever=0;Engine.Fail();ParkingBrake=true;}
         }
         public bool Paused => link.Paused;
-        public bool FreeCamera=>link.FreeCamera;
+        public bool FreeCamera=>link.FreeCamera||link.Spectator.Watching;
+        public bool PlayerList=>link.Spectator.PlayerList;
+        public void RefreshSpectator(Component target)=>link.Spectator.Refresh(Online,link.Car as Component,target);
         public string View => presentation.View;
         public void CycleView(){presentation.CycleView();}
         public void CenterView(){presentation.Recenter();}

@@ -2,6 +2,8 @@
 namespace DriftFlight {
     public static class SyncRules {
         public static bool Pose(bool id,float gap,float angle)=>gap>=0&&angle>=0&&gap<=(id?12:2.2f)&&angle<=(id?85:24);
+        public static bool Spectating(bool online,bool watchPanel,bool remoteTarget)=>
+            online&&(watchPanel||remoteTarget);
         public static bool SpectatorAnchor(bool watching,bool crashed,float age,float gap,float speed)=>
             watching&&!crashed&&age>=0&&age<.5f&&gap<=16f+speed*.56f;
         public static float FieldOfView(float baseline,float kph,float range){

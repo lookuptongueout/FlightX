@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.8.23
+
+- Pitch, roll and yaw move the exterior flight controls on 21 planes. Added hinges to 15 aircraft and corrected conventional rudder direction. The B-1 uses roll spoilers and the B-2 uses elevons and split drag rudders. The F-35, helicopters, UFO and Halo vehicles keep their existing controls.
+- Use the CarX player list (**Tab**) to spectate during flight. FlightX releases the cursor, camera and flight controls, then resumes your previous view when you return. Your aircraft continues to simulate while you watch.
+
 ## 1.8.22
 
 - The Mi-28N Havoc replaces the Mi-24 Hind in slot 24. Existing selections carry over. The Havoc uses its own cockpit, cyclic, main rotor, tail rotor and fixed landing gear.

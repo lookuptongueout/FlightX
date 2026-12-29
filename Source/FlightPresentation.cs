@@ -148,7 +148,7 @@ namespace DriftFlight.CarX
             flame=Mathf.MoveTowards(flame,running&&burner&&link.Profile.Burner?1:0,Time.deltaTime*(burner?4:3));
         }
         void PaintExhaust(){
-            if(!link.Body||crashHidden.Count>0||view==2||heat+flame<.01f)return;
+            if(!link.Body||crashHidden.Count>0||(view==2&&!link.Spectator.Watching)||heat+flame<.01f)return;
             var root=link.Body.transform;
             var toCamera=(SoftFx.Cam.transform.position-root.position).normalized;
             float aft=Vector3.Dot(-root.forward,toCamera);
@@ -188,18 +188,9 @@ namespace DriftFlight.CarX
                     else if(s.Kind==2)angle=s.Side*(leading*12f+Mathf.Abs(r)*3f);
                     else if(s.Kind==3)angle=y*18f;
                     else if(s.Kind==4)angle=s.Side*p*19f+r*9f;
-                }else{
-                    // Imported aerodynamic axes are consistently oriented right/up.
-                    // Roll is differential; pitch is collective. Fixed surfaces never move.
-                    if(s.Kind==1)angle=s.Side*r*20f;
-                    else if(s.Kind==2)angle=-leading*11f;
-                    else if(s.Kind==3)angle=y*22f;
-                    else if(s.Kind==4)angle=p*18f+(link.Profile.Armed?s.Side*r*7f:0);
-                    else if(s.Kind==10)angle=-lowSpeed*23f;
-                    else if(s.Kind==11)angle=(airbrake||Mathf.Max(0,s.Side*r)>.02f)?(airbrake?36f:Mathf.Max(0,s.Side*r)*24f):0;
-                    else if(s.Kind==13||s.Kind==14)angle=(s.Kind==13?1:-1)*Mathf.Max(airbrake?1:0,Mathf.Max(0,s.Side*y))*28f;
-                    else if(s.Kind==15)angle=p*19f+s.Side*r*20f;
-                }
+                }else if(PlaneControls.Applies(link.AircraftId)){
+                    angle=PlaneControls.Deflection(link.Profile,s.Kind,s.Side,p,r,y,lowSpeed,leading,airbrake);
+                }else continue;
                 s.Set(angle,Time.deltaTime);
             }
         }
@@ -215,7 +206,7 @@ namespace DriftFlight.CarX
         }
         void PositionCamera()
         {
-            if(view==0||link.FreeCamera){if(crashHidden.Count==0)pilot?.SetCockpit(false);return;}
+            if(view==0||link.FreeCamera||link.Spectator.Watching){if(crashHidden.Count==0)pilot?.SetCockpit(false);return;}
             Camera c=Camera.main;
             if(!c)return;
             RestoreCamera();camera=c;oldFov=c.fieldOfView;oldNear=c.nearClipPlane;
@@ -274,22 +265,34 @@ namespace DriftFlight.CarX
         }
         public void Update(EngineSpool e,float speed,bool burner,float pitch,float roll,float yaw,bool paused,bool vaporOn,float gear,bool airbrake,float lever)
         {
+            bool watching=link.Spectator.Watching;
+            bool cockpitView=view==2&&!watching;
+            if(watching){
+                EndRender();
+                if(crashHidden.Count==0){
+                    pilot?.SetCockpit(false);
+                    if(link.FleetVisual==null&&link.AssetCanopy){
+                        var canopy=link.AssetCanopy.GetComponent<Renderer>();
+                        if(canopy)canopy.enabled=true;
+                    }
+                }
+            }
             // Reapply snapshot-only donor states in case the normal car refreshes its visuals.
             if(Time.unscaledTime>=nextDonorScan){nextDonorScan=Time.unscaledTime+.33f;Attempt("Donor refresh",HideDonor);}
             foreach(var r in hidden.Keys)if(r){r.enabled=false;r.forceRenderingOff=true;}
             foreach(var b in muted.Keys)if(b)b.enabled=false;
-            if(fmod!=null)try{fmod.Update(e.Rpm,speed,burner,paused,view==2,(int)e.Mode);}catch{fmod.Dispose();fmod=null;Status+=" | FMOD playback lost";}
+            if(fmod!=null)try{fmod.Update(e.Rpm,speed,burner,paused,cockpitView,(int)e.Mode);}catch{fmod.Dispose();fmod=null;Status+=" | FMOD playback lost";}
             if(!paused)SmoothCrew(ref pitch,ref roll,ref yaw,lever);
             if(link.Controls!=null)link.Controls.Update(e,pitch,roll,yaw);
             link.FleetVisual?.PoseYoke(pitch,roll);
             if(pilot!=null&&crashHidden.Count==0)Attempt("Pilot pose",()=>pilot.Update(e,pitch,roll,yaw,power));
             if(cockpit!=null&&crashHidden.Count==0){
-                cockpit.SetCockpit(view==2);
+                cockpit.SetCockpit(cockpitView);
                 cockpit.Update(yaw,pitch,roll,power,speed,e.Rpm,false);
             }
             Exhaust(e.Rpm,burner,e.Ready);
-            if(link.CustomExterior)link.CustomExterior.forceRenderingOff=view==2;
-            link.FleetVisual?.Update(e.Rpm,view==2,ClearCockpit,crashHidden.Count==0);
+            if(link.CustomExterior)link.CustomExterior.forceRenderingOff=cockpitView;
+            link.FleetVisual?.Update(e.Rpm,cockpitView,ClearCockpit,crashHidden.Count==0);
             if(!paused)link.FleetVisual?.UpdateMotion(speed,gear,crashHidden.Count==0);
             vapor.Set(vaporOn&&!paused,Mathf.Clamp01((speed-90f)/100f+(Mathf.Abs(pitch)+Mathf.Abs(roll))*.36f));
             if(!paused){Attempt("Camera",PositionCamera);Attempt("Surface animation",()=>Animate(pitch,roll,yaw,speed,gear,airbrake));}

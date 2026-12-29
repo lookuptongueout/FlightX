@@ -3,8 +3,8 @@
     "id": 1,
     "key": "f15",
     "name": "F-15C Eagle",
-    "triangles": 6792,
-    "parts": 22,
+    "triangles": 7792,
+    "parts": 32,
     "textures": 3,
     "bounds": [
       [
@@ -58,6 +58,9 @@
     ],
     "roles": {
       "0": 3,
+      "1": 4,
+      "3": 4,
+      "4": 2,
       "6": 1,
       "8": 18
     },
@@ -76,13 +79,14 @@
       ]
     ],
     "scale": 0.195,
-    "compressed": 552230,
-    "authoredControlParts": 0,
+    "compressed": 572706,
+    "authoredControlParts": 10,
     "fallbackControlParts": 0,
     "tracks": [],
     "rigSources": [
       "Supplied model",
-      "FlightX 1.8.16 f15 gear"
+      "FlightX 1.8.16 f15 gear",
+      "FlightX 1.8.23 control hinges on supplied skin"
     ],
     "tip": [
       -1.4998696542534162e-06,
@@ -95,8 +99,8 @@
     "id": 2,
     "key": "a10",
     "name": "A-10 Thunderbolt II",
-    "triangles": 26157,
-    "parts": 8,
+    "triangles": 29183,
+    "parts": 14,
     "textures": 1,
     "bounds": [
       [
@@ -149,18 +153,22 @@
       2
     ],
     "roles": {
+      "0": 4,
+      "1": 2,
+      "3": 2,
+      "4": 2,
       "6": 1,
-      "8": 3,
-      "0": 4
+      "8": 3
     },
     "nozzles": [],
     "scale": 0.179,
-    "compressed": 1430663,
-    "authoredControlParts": 0,
+    "compressed": 1489510,
+    "authoredControlParts": 6,
     "fallbackControlParts": 0,
     "tracks": [],
     "rigSources": [
-      "Supplied model"
+      "Supplied model",
+      "FlightX 1.8.23 control hinges on supplied skin"
     ],
     "tip": [
       -5.9505910030566156e-05,
@@ -173,8 +181,8 @@
     "id": 3,
     "key": "f16",
     "name": "F-16 Fighting Falcon",
-    "triangles": 116729,
-    "parts": 91,
+    "triangles": 123071,
+    "parts": 105,
     "textures": 4,
     "bounds": [
       [
@@ -228,6 +236,9 @@
     ],
     "roles": {
       "0": 67,
+      "1": 6,
+      "3": 1,
+      "4": 7,
       "6": 1,
       "8": 23
     },
@@ -240,13 +251,14 @@
       ]
     ],
     "scale": 0.151,
-    "compressed": 4532272,
-    "authoredControlParts": 0,
+    "compressed": 4674619,
+    "authoredControlParts": 14,
     "fallbackControlParts": 0,
     "tracks": [],
     "rigSources": [
       "Supplied model",
-      "FlightX 1.8.16 f16 gear"
+      "FlightX 1.8.16 f16 gear",
+      "FlightX 1.8.23 control hinges on supplied skin"
     ],
     "tip": [
       -0.19289417564868927,
@@ -259,8 +271,8 @@
     "id": 4,
     "key": "f22",
     "name": "F-22 Raptor",
-    "triangles": 28808,
-    "parts": 59,
+    "triangles": 29750,
+    "parts": 77,
     "textures": 9,
     "bounds": [
       [
@@ -314,6 +326,9 @@
     ],
     "roles": {
       "0": 18,
+      "1": 6,
+      "3": 4,
+      "4": 8,
       "6": 1,
       "8": 40
     },
@@ -332,13 +347,14 @@
       ]
     ],
     "scale": 0.189,
-    "compressed": 1273134,
-    "authoredControlParts": 0,
+    "compressed": 1295005,
+    "authoredControlParts": 18,
     "fallbackControlParts": 0,
     "tracks": [],
     "rigSources": [
       "Supplied model",
-      "FlightX 1.8.16 f22 gear"
+      "FlightX 1.8.16 f22 gear",
+      "FlightX 1.8.23 control hinges on supplied skin"
     ],
     "tip": [
       1.2772423474416428e-07,
@@ -351,8 +367,8 @@
     "id": 5,
     "key": "c130j",
     "name": "C-130J Super Hercules",
-    "triangles": 84007,
-    "parts": 85,
+    "triangles": 88275,
+    "parts": 106,
     "textures": 13,
     "bounds": [
       [
@@ -405,19 +421,23 @@
       2
     ],
     "roles": {
-      "0": 77,
-      "8": 3,
+      "0": 76,
+      "1": 12,
+      "3": 2,
+      "4": 8,
+      "5": 4,
       "6": 1,
-      "5": 4
+      "8": 3
     },
     "nozzles": [],
     "scale": 0.26,
-    "compressed": 5993655,
-    "authoredControlParts": 0,
+    "compressed": 6089876,
+    "authoredControlParts": 22,
     "fallbackControlParts": 0,
     "tracks": [],
     "rigSources": [
-      "Supplied model"
+      "Supplied model",
+      "FlightX 1.8.23 control hinges on supplied skin"
     ],
     "tip": [
       -0.0046057929284870625,
@@ -430,8 +450,8 @@
     "id": 6,
     "key": "kc135",
     "name": "KC-135 Stratotanker",
-    "triangles": 98656,
-    "parts": 74,
+    "triangles": 104474,
+    "parts": 90,
     "textures": 8,
     "bounds": [
       [
@@ -484,19 +504,23 @@
       2
     ],
     "roles": {
-      "0": 38,
+      "0": 40,
+      "1": 10,
+      "3": 2,
+      "4": 2,
       "6": 1,
       "8": 35
     },
     "nozzles": [],
     "scale": 0.27,
-    "compressed": 3223889,
-    "authoredControlParts": 0,
+    "compressed": 3362953,
+    "authoredControlParts": 14,
     "fallbackControlParts": 0,
     "tracks": [],
     "rigSources": [
       "Supplied model",
-      "FlightX 1.8.16 kc135 gear"
+      "FlightX 1.8.16 kc135 gear",
+      "FlightX 1.8.23 control hinges on supplied skin"
     ],
     "tip": [
       0.24498628079891205,
@@ -719,8 +743,8 @@
     "id": 9,
     "key": "su27",
     "name": "Su-27 Flanker",
-    "triangles": 32108,
-    "parts": 34,
+    "triangles": 32784,
+    "parts": 42,
     "textures": 3,
     "bounds": [
       [
@@ -774,6 +798,9 @@
     ],
     "roles": {
       "0": 14,
+      "1": 4,
+      "3": 2,
+      "4": 2,
       "6": 1,
       "8": 19
     },
@@ -792,13 +819,14 @@
       ]
     ],
     "scale": 0.21,
-    "compressed": 2071391,
-    "authoredControlParts": 0,
+    "compressed": 2084012,
+    "authoredControlParts": 8,
     "fallbackControlParts": 0,
     "tracks": [],
     "rigSources": [
       "Supplied model",
-      "FlightX 1.8.16 su27 gear"
+      "FlightX 1.8.16 su27 gear",
+      "FlightX 1.8.23 control hinges on supplied skin"
     ],
     "tip": [
       1.077298747986788e-06,
@@ -811,8 +839,8 @@
     "id": 10,
     "key": "mig29",
     "name": "MiG-29 Fulcrum",
-    "triangles": 343342,
-    "parts": 41,
+    "triangles": 351608,
+    "parts": 49,
     "textures": 16,
     "bounds": [
       [
@@ -866,6 +894,9 @@
     ],
     "roles": {
       "0": 32,
+      "1": 4,
+      "3": 2,
+      "4": 2,
       "6": 3,
       "8": 6
     },
@@ -884,12 +915,13 @@
       ]
     ],
     "scale": 0.172,
-    "compressed": 11581918,
-    "authoredControlParts": 0,
+    "compressed": 11802706,
+    "authoredControlParts": 8,
     "fallbackControlParts": 0,
     "tracks": [],
     "rigSources": [
-      "Supplied model"
+      "Supplied model",
+      "FlightX 1.8.23 control hinges on supplied skin"
     ],
     "tip": [
       -0.02510165236890316,
@@ -902,8 +934,8 @@
     "id": 11,
     "key": "su25",
     "name": "Su-25 Frogfoot",
-    "triangles": 16476,
-    "parts": 6,
+    "triangles": 18584,
+    "parts": 11,
     "textures": 1,
     "bounds": [
       [
@@ -956,18 +988,22 @@
       2
     ],
     "roles": {
-      "8": 3,
       "0": 2,
-      "6": 1
+      "1": 2,
+      "3": 1,
+      "4": 2,
+      "6": 1,
+      "8": 3
     },
     "nozzles": [],
     "scale": 0.155,
-    "compressed": 1220243,
-    "authoredControlParts": 0,
+    "compressed": 1247331,
+    "authoredControlParts": 5,
     "fallbackControlParts": 0,
     "tracks": [],
     "rigSources": [
-      "Supplied model"
+      "Supplied model",
+      "FlightX 1.8.23 control hinges on supplied skin"
     ],
     "tip": [
       -0.00031926846713759005,
@@ -980,8 +1016,8 @@
     "id": 12,
     "key": "su57",
     "name": "Su-57 Felon",
-    "triangles": 100198,
-    "parts": 29,
+    "triangles": 102046,
+    "parts": 44,
     "textures": 6,
     "bounds": [
       [
@@ -1034,7 +1070,10 @@
       2
     ],
     "roles": {
-      "0": 17,
+      "0": 16,
+      "1": 4,
+      "3": 6,
+      "4": 6,
       "6": 2,
       "8": 10
     },
@@ -1053,13 +1092,14 @@
       ]
     ],
     "scale": 0.198,
-    "compressed": 3538541,
-    "authoredControlParts": 0,
+    "compressed": 3574629,
+    "authoredControlParts": 16,
     "fallbackControlParts": 0,
     "tracks": [],
     "rigSources": [
       "Supplied model",
-      "FlightX 1.8.16 su57 gear"
+      "FlightX 1.8.16 su57 gear",
+      "FlightX 1.8.23 control hinges on supplied skin"
     ],
     "tip": [
       4.412835039602214e-07,
@@ -1515,8 +1555,8 @@
     "id": 17,
     "key": "tu22",
     "name": "Tu-22 Blinder",
-    "triangles": 64981,
-    "parts": 40,
+    "triangles": 67529,
+    "parts": 52,
     "textures": 23,
     "bounds": [
       [
@@ -1570,17 +1610,21 @@
     ],
     "roles": {
       "0": 31,
+      "1": 6,
+      "3": 2,
+      "4": 4,
       "6": 2,
       "8": 7
     },
     "nozzles": [],
     "scale": 0.28,
-    "compressed": 1899291,
-    "authoredControlParts": 0,
+    "compressed": 1953976,
+    "authoredControlParts": 12,
     "fallbackControlParts": 0,
     "tracks": [],
     "rigSources": [
-      "Supplied model"
+      "Supplied model",
+      "FlightX 1.8.23 control hinges on supplied skin"
     ],
     "tip": [
       3.5276893868285697e-06,
@@ -1593,8 +1637,8 @@
     "id": 18,
     "key": "tu95",
     "name": "Tu-95MR Bear",
-    "triangles": 83171,
-    "parts": 35,
+    "triangles": 84327,
+    "parts": 41,
     "textures": 8,
     "bounds": [
       [
@@ -1648,18 +1692,22 @@
     ],
     "roles": {
       "0": 22,
+      "1": 2,
+      "3": 2,
+      "4": 2,
       "5": 8,
       "6": 1,
       "8": 4
     },
     "nozzles": [],
     "scale": 0.29,
-    "compressed": 3127857,
-    "authoredControlParts": 0,
+    "compressed": 3149355,
+    "authoredControlParts": 6,
     "fallbackControlParts": 0,
     "tracks": [],
     "rigSources": [
-      "Supplied model"
+      "Supplied model",
+      "FlightX 1.8.23 control hinges on supplied skin"
     ],
     "tip": [
       -6.341017069644295e-06,
@@ -1673,7 +1721,7 @@
     "key": "c172",
     "name": "Cessna 172SP Skyhawk",
     "triangles": 184840,
-    "parts": 67,
+    "parts": 70,
     "textures": 11,
     "bounds": [
       [
@@ -1722,18 +1770,23 @@
     ],
     "gearUnits": [],
     "roles": {
-      "0": 61,
+      "0": 57,
+      "1": 2,
+      "3": 1,
+      "4": 2,
       "5": 3,
-      "6": 3
+      "6": 3,
+      "10": 2
     },
     "nozzles": [],
     "scale": 0.11,
-    "compressed": 5148129,
-    "authoredControlParts": 0,
+    "compressed": 5148827,
+    "authoredControlParts": 7,
     "fallbackControlParts": 0,
     "tracks": [],
     "rigSources": [
-      "Supplied model"
+      "Supplied model",
+      "FlightX 1.8.23 control hinges on supplied skin"
     ],
     "tip": [
       8.414431249548215e-07,
@@ -1746,8 +1799,8 @@
     "id": 20,
     "key": "c208",
     "name": "Cessna 208 Caravan",
-    "triangles": 51102,
-    "parts": 37,
+    "triangles": 55642,
+    "parts": 52,
     "textures": 12,
     "bounds": [
       [
@@ -1797,16 +1850,20 @@
     "gearUnits": [],
     "roles": {
       "0": 35,
+      "1": 6,
+      "3": 3,
+      "4": 6,
       "6": 2
     },
     "nozzles": [],
     "scale": 0.12,
-    "compressed": 4541501,
-    "authoredControlParts": 0,
+    "compressed": 4655300,
+    "authoredControlParts": 15,
     "fallbackControlParts": 0,
     "tracks": [],
     "rigSources": [
-      "Supplied model"
+      "Supplied model",
+      "FlightX 1.8.23 control hinges on supplied skin"
     ],
     "tip": [
       -0.030220791697502136,
@@ -1819,8 +1876,8 @@
     "id": 21,
     "key": "spitfire",
     "name": "Supermarine Spitfire Mk Vb",
-    "triangles": 23988,
-    "parts": 22,
+    "triangles": 26192,
+    "parts": 27,
     "textures": 4,
     "bounds": [
       [
@@ -1872,20 +1929,24 @@
       2
     ],
     "roles": {
-      "5": 1,
       "0": 4,
+      "1": 2,
+      "3": 1,
+      "4": 2,
+      "5": 1,
       "6": 1,
       "8": 16
     },
     "nozzles": [],
     "scale": 0.11,
-    "compressed": 1029094,
-    "authoredControlParts": 0,
+    "compressed": 1075271,
+    "authoredControlParts": 5,
     "fallbackControlParts": 0,
     "tracks": [],
     "rigSources": [
       "Supplied model",
-      "FlightX 1.8.16 spitfire gear"
+      "FlightX 1.8.16 spitfire gear",
+      "FlightX 1.8.23 control hinges on supplied skin"
     ],
     "tip": [
       -9.683461939857807e-06,
@@ -1897,7 +1958,7 @@
   {
     "id": 22,
     "key": "ufo",
-    "name": "UFO \u2022 Flying Saucer",
+    "name": "UFO • Flying Saucer",
     "triangles": 15776,
     "parts": 8,
     "textures": 0,

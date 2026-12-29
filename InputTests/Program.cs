@@ -3,6 +3,7 @@ using DriftFlight.CarX;
 using KSL.API;
 using UnityEngine;
 void Check(bool ok,string label){if(!ok)throw new Exception(label);Console.WriteLine("PASS: "+label);}
+SpectatorTests.Run(Check);
 var pad=new PadInput();var keys=new FlightKeys();
 var ps=new Device{name="DualSense™ Wireless Controller"};
 pad.TestDevice(ps);
@@ -159,7 +160,7 @@ namespace DriftFlight.CarX {
  }
 }
 namespace UnityEngine {
- public enum KeyCode {None,G,T,I,Escape,F6,F9,LeftControl,LeftShift,UpArrow,DownArrow,LeftArrow,RightArrow,W,S,A,D,H,J,K,L,X,Q,E,N,Space,LeftAlt,Z,C,Mouse0,Mouse1,Mouse2}
+ public enum KeyCode {None,G,T,I,Escape,F6,F9,LeftControl,LeftShift,UpArrow,DownArrow,LeftArrow,RightArrow,W,S,A,D,H,J,K,L,X,Q,E,N,Space,LeftAlt,Z,C,Mouse0,Mouse1,Mouse2,Tab}
  public static partial class Mathf {public static float Abs(float v)=>Math.Abs(v);public static float Clamp(float v,float a,float b)=>Math.Clamp(v,a,b);public static float Clamp01(float v)=>Math.Clamp(v,0,1);}
  public static class Time{public static float realtimeSinceStartup=1,unscaledTime=1;public static int frameCount;}
  public static class Input{public static KeyCode key;public static bool anyKeyDown=>key!=KeyCode.None;public static bool GetKeyDown(KeyCode k)=>key==k;public static bool GetKey(KeyCode k)=>key==k;}

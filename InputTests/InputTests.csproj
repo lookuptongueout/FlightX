@@ -15,6 +15,8 @@
     <Compile Include="../Source/MousePilot.cs" />
     <Compile Include="../Source/MouseCyclic.cs" />
     <Compile Include="../Source/RaceInput.cs" />
+    <Compile Include="../Source/SyncRules.cs" />
+    <Compile Include="../Source/SpectatorView.cs" />
     <Compile Include="../Source/FleetCatalog.cs" />
     <Compile Include="../Source/FlightTuning.cs" />
   </ItemGroup>
