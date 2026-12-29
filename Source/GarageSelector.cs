@@ -11,12 +11,22 @@ namespace DriftFlight.CarX {
     internal sealed class GarageSelector:IDisposable {
         readonly AircraftAsset assets;
         readonly Dictionary<Renderer,bool> hidden=new Dictionary<Renderer,bool>();
+        readonly Dictionary<Light,bool> hiddenLights=new Dictionary<Light,bool>();
         CarXBinding preview;
         OriginalGearAsset gear;
         Component currentNative;
         float nextCheck;
         float fallbackFloor;
-        float PreviewScale=.39f;
+        float PreviewScale=1f;
+        public float DisplayScale=Mathf.Clamp(Kino.Prefs.Get("fx1819.garageScale",.48f),.15f,1f);
+        float sizeFactor;
+        public void ScalePreview(){
+            Kino.Prefs.Set("fx1819.garageScale",DisplayScale);
+            if(!preview?.Body||Custom!=null)return;
+            PreviewScale=sizeFactor*DisplayScale;
+            preview.Body.transform.localScale=Vector3.one*PreviewScale;
+            nextCheck=0;
+        }
         public int AircraftId{get;private set;}
         public CustomAircraft Custom{get;private set;}
         public AircraftProfile Profile=>Custom?.Profile??FleetCatalog.Get(AircraftId);
@@ -144,9 +154,24 @@ namespace DriftFlight.CarX {
             preview.Body.detectCollisions=false;preview.Body.isKinematic=true;preview.Body.useGravity=false;preview.Body.interpolation=RigidbodyInterpolation.None;
             foreach(var c in preview.Body.GetComponentsInChildren<Collider>(true)){c.enabled=false;}
             gear=new OriginalGearAsset();gear.Build(preview);gear.Update(1f);
-            // Garage spaces and camera are car-sized. The preview is uniformly scaled;
-            // the flight craft always spawns at its full gameplay size.
-            PreviewScale=AircraftId==0?.39f:5.8f/Mathf.Max(preview.VisualBounds.size.z,preview.VisualBounds.size.x);
+            // Keep a common scale across the fleet. Compensate for large aircraft
+            // whose FLX bounds were shortened to fit the playable map.
+            float span=Mathf.Max(preview.VisualBounds.size.z,preview.VisualBounds.size.x);
+            float dimension=span;
+            if(Custom==null)switch(Profile.Key){
+                case "c130j":dimension=40.4f;break;
+                case "kc135":dimension=41.5f;break;
+                case "b2":dimension=52.4f;break;
+                case "b1":dimension=44.5f;break;
+                case "tu22":dimension=42.5f;break;
+                case "tu95":dimension=50.1f;break;
+                case "tu160":dimension=55.7f;break;
+                case "il76":case "il78":dimension=50.5f;break;
+                case "an12":dimension=38f;break;
+                case "c208":dimension=15.9f;break;
+            }
+            sizeFactor=dimension/span;
+            PreviewScale=Custom!=null?5.8f/span:DisplayScale*sizeFactor;
             preview.Body.transform.localScale=Vector3.one*PreviewScale;
             PlaceOnFloor(t,native);
             foreach(Transform child in preview.Body.GetComponentsInChildren<Transform>(true))child.gameObject.layer=layer;
@@ -206,9 +231,12 @@ namespace DriftFlight.CarX {
             foreach(var root in new Component[]{c,anchor})if(root)
                 foreach(var r in root.GetComponentsInChildren<Renderer>(true))
                     if(r&&(!preview?.Body||!r.transform.IsChildOf(preview.Body.transform))&&!hidden.ContainsKey(r)){hidden[r]=r.enabled;r.enabled=false;}
+            foreach(var root in new Component[]{c,anchor})if(root)
+                foreach(var l in root.GetComponentsInChildren<Light>(true))
+                    if(l&&!hiddenLights.ContainsKey(l)&&l.type!=LightType.Directional)hiddenLights.Add(l,l.enabled);
             Rehide();
         }
-        void Rehide(){foreach(var p in hidden)if(p.Key)p.Key.enabled=false;}
+        void Rehide(){foreach(var l in hiddenLights)if(l.Key)l.Key.enabled=false;foreach(var p in hidden)if(p.Key)p.Key.enabled=false;}
         public void Draw(){
             if(!Visible)return;
             if(!RoomScope.Garage||Kino.UI.IsVisible)return;
@@ -236,6 +264,7 @@ namespace DriftFlight.CarX {
         }
         public void Clear(){
             foreach(var p in hidden)if(p.Key)p.Key.enabled=p.Value;hidden.Clear();
+            foreach(var l in hiddenLights)if(l.Key)l.Key.enabled=l.Value;hiddenLights.Clear();
             try{gear?.Restore();}catch{}gear=null;preview?.DestroyAircraft();preview=null;currentNative=null;
         }
         public void Dispose(){Clear();ClearImports();}

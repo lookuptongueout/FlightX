@@ -17,6 +17,10 @@ namespace DriftFlight
         public bool Ready => Mode == State.Ready;
         public float Power => Ready ? Clamp01((Rpm - IdleRpm) / (1f - IdleRpm)) : 0f;
 
+        internal void CopyFrom(EngineSpool other){
+            Mode=other.Mode;Rpm=other.Rpm;Throttle=other.Throttle;StartupProgress=other.StartupProgress;
+            stopStart=other.stopStart;stopTime=other.stopTime;
+        }
         public void Toggle()
         {
             if (Mode == State.Off || Mode == State.Stopping)

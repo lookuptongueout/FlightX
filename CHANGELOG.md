@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.8.22
+
+- The Mi-28N Havoc replaces the Mi-24 Hind in slot 24. Existing selections carry over. The Havoc uses its own cockpit, cyclic, main rotor, tail rotor and fixed landing gear.
+- Open **F6 → Swap aircraft** during flight to switch aircraft. Finish recovery, tractor operations or warp first.
+- Point the saucer's nose in the direction you want to warp. On exit, speed drops to at most 6 m/s.
+- The roster now has 34 entries, including the AH-64E Apache Guardian, Falcon, Sabre, Seraph, Space Banshee and Pelican.
+- Updated cockpit views, pilot poses and controls on multiple aircraft, including the Cessnas. Corrected Spitfire spawning. The Pelican, Seraph and Space Banshee use nose views.
+
 ## 1.8.16
 
 FlightX 1.8.16 adds a first flight guide and gives helicopters and the saucer more lift in a climb.

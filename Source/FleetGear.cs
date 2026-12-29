@@ -18,6 +18,8 @@ namespace DriftFlight.CarX {
         }
         public void Build(){
             // The original fixed-gear light aircraft meshes already contain their gear.
+            // Imported fixed supports and the Spitfire tailwheel are part of their airframes.
+            if(link.Profile.Imported && (link.Profile.FixedGear || link.FleetVisual.Gear.Count>0))return;
             if(link.Profile.Rotor&&link.Profile.FixedGear||link.Profile.Key=="c172"||link.Profile.Key=="c208")return;
             rubber=Mat(new Color(.055f,.06f,.065f));metal=Mat(new Color(.44f,.47f,.49f));hub=Mat(new Color(.23f,.25f,.27f));
             var m=link.FleetGeometry;bool heavy=link.Profile.Dimension>=25;

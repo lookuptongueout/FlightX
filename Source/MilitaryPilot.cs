@@ -74,11 +74,68 @@ namespace DriftFlight.CarX {
             }
         }
         public bool Eye(out Vector3 point){point=origin?origin.position:default;return origin;}
-        public void SetCockpit(bool active){if(head&&head.gameObject.activeSelf==active)head.gameObject.SetActive(!active);}
+        // In first person hide only the helmet, including in sparsely modeled cabins.
+        public void SetCockpit(bool active){
+            if(head&&head.gameObject.activeSelf==active)head.gameObject.SetActive(!active);
+        }
+        void ImportedPose(float pitch,float roll){
+            Vector3 Relative(Vector3 point)=>origin.InverseTransformPoint(link.Body.transform.TransformPoint(point));
+            var left=new Vector3(-.2f,-.535f,.145f);
+            var right=new Vector3(.2f,-.535f,.145f);
+            float scale=origin.localScale.x;
+            switch(link.Profile.Key){
+                case "il76":case "kc135":case "c130j":
+                    var yoke=link.FleetVisual.Yoke;
+                    if(yoke){
+                        bool il=link.Profile.Key=="il76",kc=link.Profile.Key=="kc135";
+                        float span=il?.100f:kc?.071f:.107f;
+                        var handle=new Vector3(span,il?.015f:kc?.018f:.063f,il?-.007f:kc?0f:.002f);
+                        right=origin.InverseTransformPoint(yoke.TransformPoint(handle));
+                        handle.x=-span;
+                        left=origin.InverseTransformPoint(yoke.TransformPoint(handle));
+                    }
+                    break;
+                case "f16":
+                    right=Relative(new Vector3(.178f,-.523f,3.283f));
+                    left=Relative(new Vector3(-.247f,-.545f,2.992f));break;
+                case "f22":right=Relative(new Vector3(0,-.302f,5.57f));break;
+                case "su27":right=Relative(new Vector3(0,-.229f,5.152f));break;
+                case "mi28":
+                    right=Relative(new Vector3(0,.769f,1.635f));
+                    left=Relative(new Vector3(-.282f,.749f,1.508f));break;
+                case "mh6":
+                    right=Relative(new Vector3(.394f,-.024f,2.644f));
+                    left=Relative(new Vector3(.167f,-.179f,2.556f));break;
+                case "ah6":
+                    right=new Vector3(-.04f,-.337f,.3f)/scale;
+                    left=new Vector3(-.325f,-.53f,.265f)/scale;break;
+                case "su57":right=new Vector3(0,-.394f,.292f)/scale;break;
+                case "a10":right=new Vector3(.016f,-.328f,.085f)/scale;break;
+                case "mig29":right=new Vector3(0,-.468f,.272f)/scale;break;
+                case "su25":right=new Vector3(.013f,-.57f,.158f)/scale;break;
+                case "spitfire":right=new Vector3(.06f,-.49f,.427f)/scale;break;
+            }
+            var stick=link.FleetVisual?.Stick;
+            if(stick){
+                // The grip is measured in aircraft coordinates at neutral. Apply the
+                // actual lever's pivot and current rotation before solving the elbow.
+                var neutral=link.Body.transform.InverseTransformPoint(origin.TransformPoint(right));
+                right=origin.InverseTransformPoint(stick.TransformPoint(neutral-stick.localPosition));
+            }else if(!link.FleetVisual.Yoke){
+                var motion=new Vector3(roll*.074f,0,-pitch*.072f);
+                right+=motion;
+                if(link.Profile.Key=="tu95"||link.Profile.Key=="kc135"){
+                    left+=new Vector3(0,roll*.09f,-pitch*.072f);
+                    right+=new Vector3(-motion.x,-roll*.09f,0);
+                }
+            }
+            Arm(false,left);Arm(true,right);
+        }
         // The meshes share eye-relative coordinates. Rotate each rigid piece about
         // its original joint, then place the joint at the end of the parent piece.
-        static void Move(Transform t,Vector3 from,Vector3 to,Quaternion rotation){
-            t.localRotation=rotation;t.localPosition=to-rotation*from;
+        static void Move(Transform t,Vector3 from,Vector3 to,Quaternion rotation,float length=1f){
+            t.localScale=Vector3.one*length;
+            t.localRotation=rotation;t.localPosition=to-rotation*(from*length);
         }
         void Arm(bool right,Vector3 target){
             float s=right?1:-1;
@@ -89,10 +146,12 @@ namespace DriftFlight.CarX {
             var reach=target-shoulder;
             var bend=Vector3.ProjectOnPlane(new Vector3(s*.55f,-1,-.25f),reach).normalized;
             float a=(elbow-shoulder).magnitude,b=(palm-elbow).magnitude;
-            float d=Mathf.Clamp(reach.magnitude,.1f,a+b-.001f),along=(a*a+d*d-b*b)/(2*d);
+            float extend=Mathf.Max(1f,(reach.magnitude+.001f)/(a+b));
+            a*=extend;b*=extend;
+            float d=Mathf.Max(reach.magnitude,.1f),along=(a*a+d*d-b*b)/(2*d);
             var joint=shoulder+reach.normalized*along+bend*Mathf.Sqrt(Mathf.Max(0,a*a-along*along));
-            Move(parts[right?"Pilot-RUArm":"Pilot-LUArm"],shoulder,shoulder,Quaternion.FromToRotation(elbow-shoulder,joint-shoulder));
-            Move(parts[right?"Pilot-RLArm":"Pilot-LLArm"],elbow,joint,Quaternion.FromToRotation(palm-elbow,target-joint));
+            Move(parts[right?"Pilot-RUArm":"Pilot-LUArm"],shoulder,shoulder,Quaternion.FromToRotation(elbow-shoulder,joint-shoulder),extend);
+            Move(parts[right?"Pilot-RLArm":"Pilot-LLArm"],elbow,joint,Quaternion.FromToRotation(palm-elbow,target-joint),extend);
         }
         void Boot(bool right,float yaw){
             var knee=new Vector3(right?.17f:-.17f,-.721f,.297f);
@@ -107,6 +166,8 @@ namespace DriftFlight.CarX {
             if(link.AircraftId==0&&c!=null){
                 Arm(false,origin.InverseTransformPoint(c.LeftGrip));
                 Arm(true,origin.InverseTransformPoint(Vector3.Lerp(c.RightGrip,c.SwitchGrip,c.SwitchReach)));
+            }else if(link.Profile.Imported){
+                ImportedPose(pitch,roll);
             }else{
                 FleetCockpit.Grips(link.Profile.Key,pitch,roll,throttle,out var l,out var r);Arm(false,l);Arm(true,r);
             }

@@ -1,3 +1,5 @@
+See [current aircraft sources and attribution](AircraftSources.md) for the replacement airframes and adapted landing gear. Original project sources and notices follow.
+
 # FlightX 1.8.4 — Aircraft source and license notices
 
 This build embeds converted visual meshes and textures (not upstream flight models, avionics, scripts, weapons systems, or game levels). Original model source and retained upstream notices are under `Models/`; the converter is under `Tools/`. Converted FLX7 geometry is under `Source/Assets/Fleet/`. Original F-35 supplied by the project maintainer with confirmed permission to redistribute it publicly with FlightX; UFO geometry created for FlightX. The C-130J is an approximate visual conversion of the original C130 mesh with six-bladed propellers; the Il-78 is an approximate conversion of the Il-76 with cosmetic tanker pods. Large aircraft have reduced gameplay dimensions. Retain this source bundle and the original copyright and license notices when redistributing the converted assets. GPL license obligations apply to the GPL-derived assets; no claim is made that third-party models are proprietary FlightX originals.

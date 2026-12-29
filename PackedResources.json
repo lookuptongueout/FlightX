@@ -3,25 +3,33 @@
     "resource": "DriftFlight.Fleet.a10.flx",
     "kind": "fleet",
     "original": "Assets\\Fleet\\a10.flx",
-    "raw_sha256": "458d51af123491387d0a05a6b1a515ab35eaa2878f8d6fcae742f7beccda60fa",
-    "original_bytes": 1317695,
-    "packed_bytes": 1239870
+    "raw_sha256": "3bc33ae98ddd812414e7aef35d46b35271afcf4e38c5b2933b6d1b1f170f632c",
+    "original_bytes": 1430663,
+    "packed_bytes": 1240869
   },
   {
     "resource": "DriftFlight.Fleet.ah1s.flx",
     "kind": "fleet",
     "original": "Assets\\Fleet\\ah1s.flx",
-    "raw_sha256": "b978fff88a53cdb1f5807f294f9e838864546aaf7b581f11d9dfd08672b8ba62",
-    "original_bytes": 239041,
-    "packed_bytes": 204249
+    "raw_sha256": "7d94beb3a47fbebf5810d5688383f426df2ba06fe95a292e4982fc66cf085b9d",
+    "original_bytes": 4389513,
+    "packed_bytes": 4049019
   },
   {
     "resource": "DriftFlight.Fleet.ah6.flx",
     "kind": "fleet",
     "original": "Assets\\Fleet\\ah6.flx",
-    "raw_sha256": "fe926d676b10bc58fbb396c7f1ae8119f660bc2716c530a1990615e6950d5a82",
-    "original_bytes": 220879,
-    "packed_bytes": 195619
+    "raw_sha256": "1bf638e84cbda5c50e9c712652a22822f285eb06b9f6fb3f82cfef08562d27b6",
+    "original_bytes": 659864,
+    "packed_bytes": 659864
+  },
+  {
+    "resource": "DriftFlight.Fleet.ah64.flx",
+    "kind": "fleet",
+    "original": "Assets\\Fleet\\ah64.flx",
+    "raw_sha256": "62c8bbf7c16c094d89b195c04779fe2029e1fc31b3f9071cf2bded63f5d6fa2e",
+    "original_bytes": 26521860,
+    "packed_bytes": 24916443
   },
   {
     "resource": "DriftFlight.Fleet.an12.flx",
@@ -48,60 +56,76 @@
     "packed_bytes": 211502
   },
   {
+    "resource": "DriftFlight.Fleet.banshee.flx",
+    "kind": "fleet",
+    "original": "Assets\\Fleet\\banshee.flx",
+    "raw_sha256": "662094e765786bb6153823cc10c994a5dc770102983c381968876a22d69df1a8",
+    "original_bytes": 983443,
+    "packed_bytes": 956527
+  },
+  {
     "resource": "DriftFlight.Fleet.c130j.flx",
     "kind": "fleet",
     "original": "Assets\\Fleet\\c130j.flx",
-    "raw_sha256": "db41a49888fa9ba83afce6f07668072e7babb8d53c2913a70fd0f37e59b99748",
-    "original_bytes": 852493,
-    "packed_bytes": 737800
+    "raw_sha256": "c09c1dd4c13002e9e6b31ab8ce666663cfec9678da186b0daccedfab38c0279e",
+    "original_bytes": 5993655,
+    "packed_bytes": 5993655
   },
   {
     "resource": "DriftFlight.Fleet.c172.flx",
     "kind": "fleet",
     "original": "Assets\\Fleet\\c172.flx",
-    "raw_sha256": "83ce79a5f91da63d7c1b0e4c2cf4a0dda3bef7a413ced6d61460e1f0197fee63",
-    "original_bytes": 941666,
-    "packed_bytes": 876383
+    "raw_sha256": "dff017bd0b6f617ded2ae06544d1133027302989f8deb5b0cfdc140a5ab921ec",
+    "original_bytes": 5148129,
+    "packed_bytes": 4342701
   },
   {
     "resource": "DriftFlight.Fleet.c208.flx",
     "kind": "fleet",
     "original": "Assets\\Fleet\\c208.flx",
-    "raw_sha256": "4677085a5257f5b1a0c4e8d09008f06aaf5049fa2134e0fd9f89a7d4559dd8b1",
-    "original_bytes": 764354,
-    "packed_bytes": 649705
+    "raw_sha256": "3ebadd3fd06caf60758feb71237055a967a0cf5432b770d7873769d507271fb3",
+    "original_bytes": 4541501,
+    "packed_bytes": 4453686
   },
   {
     "resource": "DriftFlight.Fleet.f15.flx",
     "kind": "fleet",
     "original": "Assets\\Fleet\\f15.flx",
-    "raw_sha256": "046e2b93a4439cdc65ed29f79611ee67788ebe0726668b3af9b52397b8ea8a95",
-    "original_bytes": 2379379,
-    "packed_bytes": 2221196
+    "raw_sha256": "2d60fd986518d06490ae82c679a744aa4b875e5c044d59c5adb66b9dab3a8ef1",
+    "original_bytes": 552230,
+    "packed_bytes": 525099
   },
   {
     "resource": "DriftFlight.Fleet.f16.flx",
     "kind": "fleet",
     "original": "Assets\\Fleet\\f16.flx",
-    "raw_sha256": "215ccb4b382669d7f8a824e579c50d610db32521ad367582de1b1536ae9d8639",
-    "original_bytes": 466097,
-    "packed_bytes": 461782
+    "raw_sha256": "2224c290227d18c22ffb15333cd5743e998452ec8148967dca78d9bd47b60002",
+    "original_bytes": 4532272,
+    "packed_bytes": 4532272
   },
   {
     "resource": "DriftFlight.Fleet.f22.flx",
     "kind": "fleet",
     "original": "Assets\\Fleet\\f22.flx",
-    "raw_sha256": "15e2804d688207656cfd37853e5665be907e035bfec48bc8a525f1dbc35c6b9c",
-    "original_bytes": 1318620,
-    "packed_bytes": 1123549
+    "raw_sha256": "ff813c624dddae1e985e91932854e1fa070aa6616660497c8e944d3db9060e68",
+    "original_bytes": 1273134,
+    "packed_bytes": 1140954
+  },
+  {
+    "resource": "DriftFlight.Fleet.falcon.flx",
+    "kind": "fleet",
+    "original": "Assets\\Fleet\\falcon.flx",
+    "raw_sha256": "8a0d0fbec1849a4cab5da80ad38283e7d9aa9f59d87bf4a254bd68cd0f551b6e",
+    "original_bytes": 1200023,
+    "packed_bytes": 1130019
   },
   {
     "resource": "DriftFlight.Fleet.il76.flx",
     "kind": "fleet",
     "original": "Assets\\Fleet\\il76.flx",
-    "raw_sha256": "4ce08834163f60f90dccf8e7767a8ba623d37139799a1995c2a7e3abb120219f",
-    "original_bytes": 1367497,
-    "packed_bytes": 1010173
+    "raw_sha256": "f98843a34ced3752eccb14c7b6108f6d5ab8b28ab5b306ee67568bf629f8283c",
+    "original_bytes": 2794208,
+    "packed_bytes": 2198509
   },
   {
     "resource": "DriftFlight.Fleet.il78.flx",
@@ -115,73 +139,97 @@
     "resource": "DriftFlight.Fleet.ka52.flx",
     "kind": "fleet",
     "original": "Assets\\Fleet\\ka52.flx",
-    "raw_sha256": "0fc65cd18e7af253acbbbe4e0e97482a6f68db374851967e61e3d7033a6fe900",
-    "original_bytes": 256222,
-    "packed_bytes": 220706
+    "raw_sha256": "0e2c182e66417ddc59ffd42e6d96e4a820d1f287fd036440b020f255152eae34",
+    "original_bytes": 4876456,
+    "packed_bytes": 4434179
   },
   {
     "resource": "DriftFlight.Fleet.kc135.flx",
     "kind": "fleet",
     "original": "Assets\\Fleet\\kc135.flx",
-    "raw_sha256": "cf1cdb5814b5eaf57a27c1d1cd1a6c216c0e6bc52cc1b8441ea64597d2c44b0b",
-    "original_bytes": 182878,
-    "packed_bytes": 167958
+    "raw_sha256": "dd7dc7ffc78559d310ccb45a180f80ba38d67f14c4b8cdef5dbbcb5b073e44dc",
+    "original_bytes": 3223889,
+    "packed_bytes": 2872778
   },
   {
     "resource": "DriftFlight.Fleet.mh6.flx",
     "kind": "fleet",
     "original": "Assets\\Fleet\\mh6.flx",
-    "raw_sha256": "9fc22c5ab58e0ea4db3ff3c30371a754b81edcc96ebd11ec14a9e5755464dc8b",
-    "original_bytes": 207414,
-    "packed_bytes": 183959
+    "raw_sha256": "2206ab6b76cc4783d0c4a2de3f151219fc7a1399f78ecd6c371858adfb6b95b6",
+    "original_bytes": 933457,
+    "packed_bytes": 877313
   },
   {
-    "resource": "DriftFlight.Fleet.mi24.flx",
+    "resource": "DriftFlight.Fleet.mi28.flx",
     "kind": "fleet",
-    "original": "Assets\\Fleet\\mi24.flx",
-    "raw_sha256": "b329aa2461a070359b64d504083b471119afa7fe3a2c8bf6847005ba6ed38efb",
-    "original_bytes": 310315,
-    "packed_bytes": 266402
+    "original": "Assets\\Fleet\\mi28.flx",
+    "raw_sha256": "be00c61e8f97eb71aaa6f70adb71b2fb5dce745ba61302c7ea36273c764dba20",
+    "original_bytes": 1876270,
+    "packed_bytes": 1475714
   },
   {
     "resource": "DriftFlight.Fleet.mig29.flx",
     "kind": "fleet",
     "original": "Assets\\Fleet\\mig29.flx",
-    "raw_sha256": "b0de6d34374c624059bd3bae3f0b6e4f099d7ca60d516aef402d3c956adc9664",
-    "original_bytes": 257635,
-    "packed_bytes": 240126
+    "raw_sha256": "9b6758191262427bafc23df66927b756918e559f0f6997bb035087d7850fe27c",
+    "original_bytes": 11581918,
+    "packed_bytes": 10117083
+  },
+  {
+    "resource": "DriftFlight.Fleet.pelican.flx",
+    "kind": "fleet",
+    "original": "Assets\\Fleet\\pelican.flx",
+    "raw_sha256": "35db3849a112c2f698b85f0d7937abc34bb700b3d7bd0192316c7f35de0bb480",
+    "original_bytes": 1140314,
+    "packed_bytes": 1122348
+  },
+  {
+    "resource": "DriftFlight.Fleet.sabre.flx",
+    "kind": "fleet",
+    "original": "Assets\\Fleet\\sabre.flx",
+    "raw_sha256": "4081f768c296d5ee84e88a5f03e9d0bc2b837bef57ed44e060a4e507401d83e5",
+    "original_bytes": 1545821,
+    "packed_bytes": 1442210
+  },
+  {
+    "resource": "DriftFlight.Fleet.seraph.flx",
+    "kind": "fleet",
+    "original": "Assets\\Fleet\\seraph.flx",
+    "raw_sha256": "6412f5b12cf93e69234e35c4a0a27c709100de89b4fdd86ce65a8af78e69e90b",
+    "original_bytes": 491702,
+    "packed_bytes": 453824
   },
   {
     "resource": "DriftFlight.Fleet.spitfire.flx",
     "kind": "fleet",
     "original": "Assets\\Fleet\\spitfire.flx",
-    "raw_sha256": "e9fea95fd5c43fb38971d608ee2bdad3e95d7f0215c10049eb9b630ace74ffaa",
-    "original_bytes": 1128770,
-    "packed_bytes": 1072190
+    "raw_sha256": "3013458a7c58e1ac63dc6e76daa07fdffaa74a9f3b810c0fd669dd3ba720cbb8",
+    "original_bytes": 1029094,
+    "packed_bytes": 952381
   },
   {
     "resource": "DriftFlight.Fleet.su25.flx",
     "kind": "fleet",
     "original": "Assets\\Fleet\\su25.flx",
-    "raw_sha256": "6c1b8ed169926dd8d09245a030cfc71c20ad03835d991ac0fc413ed03b50f867",
-    "original_bytes": 2031253,
-    "packed_bytes": 1665721
+    "raw_sha256": "6c0992e97a0e99e03bf2de35e025187281edb0bd5f08d1025954e2992367f732",
+    "original_bytes": 1220243,
+    "packed_bytes": 1046339
   },
   {
     "resource": "DriftFlight.Fleet.su27.flx",
     "kind": "fleet",
     "original": "Assets\\Fleet\\su27.flx",
-    "raw_sha256": "c531a76ff4880e821fa3265e050b5070372f417cf5d869a235eadc2625d19e3c",
-    "original_bytes": 1108519,
-    "packed_bytes": 1077413
+    "raw_sha256": "6183f53001bead1c6ae485bf5c693e52e4d8b758660a8f4c583f31e2c5183120",
+    "original_bytes": 2071391,
+    "packed_bytes": 1955069
   },
   {
     "resource": "DriftFlight.Fleet.su57.flx",
     "kind": "fleet",
     "original": "Assets\\Fleet\\su57.flx",
-    "raw_sha256": "97325ee7f3a578b0d5b9fe4c17090eb4fbea83792a32c1ae9d78d72a2e3fe10c",
-    "original_bytes": 1318790,
-    "packed_bytes": 1098079
+    "raw_sha256": "e676b8103fbcab3b5e8f77a7c40d6d85f10056b84eb3471a0d184755ca962b43",
+    "original_bytes": 3538541,
+    "packed_bytes": 3225708
   },
   {
     "resource": "DriftFlight.Fleet.tu160.flx",
@@ -195,17 +243,17 @@
     "resource": "DriftFlight.Fleet.tu22.flx",
     "kind": "fleet",
     "original": "Assets\\Fleet\\tu22.flx",
-    "raw_sha256": "c7d717296e242dc1c82f138bd00c1cddb9f9b9acd7af8edf026efda7fff45ed8",
-    "original_bytes": 741805,
-    "packed_bytes": 600020
+    "raw_sha256": "34a61a2f5a63bc1181df501c1ab429cc7b8c31c9f430667955bdace64e07c72e",
+    "original_bytes": 1899291,
+    "packed_bytes": 1623676
   },
   {
     "resource": "DriftFlight.Fleet.tu95.flx",
     "kind": "fleet",
     "original": "Assets\\Fleet\\tu95.flx",
-    "raw_sha256": "8ffd08144ab4ec0feb0045c28c3982d0ae510ae151c492066b2f703c381c240d",
-    "original_bytes": 1093778,
-    "packed_bytes": 913187
+    "raw_sha256": "6cab1ba2c2bd9eac6a849af846f91906fd5877ba49e833cc1157e1902e8f2875",
+    "original_bytes": 3127857,
+    "packed_bytes": 2551799
   },
   {
     "resource": "DriftFlight.Fleet.ufo.flx",
@@ -384,30 +432,6 @@
     "packed_bytes": 305678
   },
   {
-    "resource": "DriftFlight.Deck.a10.bin.gz",
-    "kind": "deck",
-    "original": "Assets\\Decks\\a10.bin",
-    "raw_sha256": "e7f7726a074be16c18ecf80734949fd7a85908fce79aa7681798af9ac5a0782f",
-    "original_bytes": 192111,
-    "packed_bytes": 192111
-  },
-  {
-    "resource": "DriftFlight.Deck.ah1s.bin.gz",
-    "kind": "deck",
-    "original": "Assets\\Decks\\ah1s.bin",
-    "raw_sha256": "6ac74025e83722cc411ab6280eaf0f06860ed8d264ec4a0f670137f5eaee814b",
-    "original_bytes": 168049,
-    "packed_bytes": 168049
-  },
-  {
-    "resource": "DriftFlight.Deck.ah6.bin.gz",
-    "kind": "deck",
-    "original": "Assets\\Decks\\ah6.bin",
-    "raw_sha256": "6a84df68cda4d16b8d3acfa277c630935aea03311001f76f1b524404a4912286",
-    "original_bytes": 152357,
-    "packed_bytes": 152357
-  },
-  {
     "resource": "DriftFlight.Deck.an12-interior.bin.gz",
     "kind": "deck",
     "original": "Assets\\Decks\\an12-interior.bin",
@@ -440,62 +464,6 @@
     "packed_bytes": 279887
   },
   {
-    "resource": "DriftFlight.Deck.c130j.bin.gz",
-    "kind": "deck",
-    "original": "Assets\\Decks\\c130j.bin",
-    "raw_sha256": "0121bc5228751780571c44ce212838be69e28dcffaf2a5f72bbae7aaab8961fa",
-    "original_bytes": 263907,
-    "packed_bytes": 263907
-  },
-  {
-    "resource": "DriftFlight.Deck.c172.bin.gz",
-    "kind": "deck",
-    "original": "Assets\\Decks\\c172.bin",
-    "raw_sha256": "9fbafa4ea542cea2ef07643ddcc6f4df322c302910d4e4023c9e31ab96b7d37a",
-    "original_bytes": 202098,
-    "packed_bytes": 202098
-  },
-  {
-    "resource": "DriftFlight.Deck.c208.bin.gz",
-    "kind": "deck",
-    "original": "Assets\\Decks\\c208.bin",
-    "raw_sha256": "3de7a5071766f3554d249daffe49297fa6759a33e21982367fdceae93082a7ff",
-    "original_bytes": 219469,
-    "packed_bytes": 219469
-  },
-  {
-    "resource": "DriftFlight.Deck.f15-interior.bin.gz",
-    "kind": "deck",
-    "original": "Assets\\Decks\\f15-interior.bin",
-    "raw_sha256": "bf5fcac44ed4b9acd034d31bfaa4fca0291b229bd3531fda5f5c010e075593f8",
-    "original_bytes": 2228859,
-    "packed_bytes": 2228859
-  },
-  {
-    "resource": "DriftFlight.Deck.f15.bin.gz",
-    "kind": "deck",
-    "original": "Assets\\Decks\\f15.bin",
-    "raw_sha256": "9677d01aa5a04ef7eed3b73d6c6aaf867aa1cac9d981d3c09114f41fd7ec0373",
-    "original_bytes": 202617,
-    "packed_bytes": 202617
-  },
-  {
-    "resource": "DriftFlight.Deck.f16.bin.gz",
-    "kind": "deck",
-    "original": "Assets\\Decks\\f16.bin",
-    "raw_sha256": "29bcde6c58ce824b7f683e2508b29c592ad226b159274bcc9482b59b079e27d9",
-    "original_bytes": 185521,
-    "packed_bytes": 185521
-  },
-  {
-    "resource": "DriftFlight.Deck.f22.bin.gz",
-    "kind": "deck",
-    "original": "Assets\\Decks\\f22.bin",
-    "raw_sha256": "4f6a043dccda86fe31953a5897f4f94aa0927dcedfac55b481136b134d990a4b",
-    "original_bytes": 208347,
-    "packed_bytes": 208347
-  },
-  {
     "resource": "DriftFlight.Deck.il76.bin.gz",
     "kind": "deck",
     "original": "Assets\\Decks\\il76.bin",
@@ -512,100 +480,12 @@
     "packed_bytes": 283112
   },
   {
-    "resource": "DriftFlight.Deck.ka52.bin.gz",
-    "kind": "deck",
-    "original": "Assets\\Decks\\ka52.bin",
-    "raw_sha256": "39e615c05ac609cb54f9b360083c5a74358c14d4787629c9aed6673d816c00eb",
-    "original_bytes": 240228,
-    "packed_bytes": 240228
-  },
-  {
-    "resource": "DriftFlight.Deck.kc135.bin.gz",
-    "kind": "deck",
-    "original": "Assets\\Decks\\kc135.bin",
-    "raw_sha256": "34e7c8d08ca7e3c046ec69dfc694150bdfe6ed29656dfdd51432ac82518f75ca",
-    "original_bytes": 274865,
-    "packed_bytes": 274865
-  },
-  {
-    "resource": "DriftFlight.Deck.mh6.bin.gz",
-    "kind": "deck",
-    "original": "Assets\\Decks\\mh6.bin",
-    "raw_sha256": "0afa7d9e049b9964ea4dc25039f26cbc4e00e16962e40a27d0ae1dfb7c6bd67d",
-    "original_bytes": 148352,
-    "packed_bytes": 148352
-  },
-  {
-    "resource": "DriftFlight.Deck.mi24.bin.gz",
-    "kind": "deck",
-    "original": "Assets\\Decks\\mi24.bin",
-    "raw_sha256": "4c3559769da45cdd73c4a69e9f8738c87a4c0351d3723ee5cff55a9e7e4e5c68",
-    "original_bytes": 166407,
-    "packed_bytes": 166407
-  },
-  {
-    "resource": "DriftFlight.Deck.mig29.bin.gz",
-    "kind": "deck",
-    "original": "Assets\\Decks\\mig29.bin",
-    "raw_sha256": "d04bbe5c69b01a56cff057f92223900a82791bfebfff1e73b1771e8cd47403f9",
-    "original_bytes": 176256,
-    "packed_bytes": 176256
-  },
-  {
-    "resource": "DriftFlight.Deck.spitfire.bin.gz",
-    "kind": "deck",
-    "original": "Assets\\Decks\\spitfire.bin",
-    "raw_sha256": "0d54f72ad97852b43b428afcc4e375132c94139309a323324e3644c46afa7835",
-    "original_bytes": 175190,
-    "packed_bytes": 175190
-  },
-  {
-    "resource": "DriftFlight.Deck.su25.bin.gz",
-    "kind": "deck",
-    "original": "Assets\\Decks\\su25.bin",
-    "raw_sha256": "841f22a032c5c5a00e5318a0876472a3d3f65bc6f3f418bf943bb80ff317c6cc",
-    "original_bytes": 186788,
-    "packed_bytes": 186788
-  },
-  {
-    "resource": "DriftFlight.Deck.su27.bin.gz",
-    "kind": "deck",
-    "original": "Assets\\Decks\\su27.bin",
-    "raw_sha256": "1719391dd3749e85e9537c6dc6dbe2ebfbce6b8a956368d5c9e9c075bdec68c5",
-    "original_bytes": 199467,
-    "packed_bytes": 199467
-  },
-  {
-    "resource": "DriftFlight.Deck.su57.bin.gz",
-    "kind": "deck",
-    "original": "Assets\\Decks\\su57.bin",
-    "raw_sha256": "20978778a91a200627c9f0c4cfe096516fd8ecadcd42af96071a78826b656261",
-    "original_bytes": 170567,
-    "packed_bytes": 170567
-  },
-  {
     "resource": "DriftFlight.Deck.tu160.bin.gz",
     "kind": "deck",
     "original": "Assets\\Decks\\tu160.bin",
     "raw_sha256": "d0e205ef26945e5fe46dea516a34f9612621850c555b8c3cc231d163ed97685a",
     "original_bytes": 288821,
     "packed_bytes": 288821
-  },
-  {
-    "resource": "DriftFlight.Deck.tu22.bin.gz",
-    "kind": "deck",
-    "original": "Assets\\Decks\\tu22.bin",
-    "raw_sha256": "ab2f115687116f5e6af32c70e8a4f76001b275197a95a061ddc94436fdaa17d0",
-    "original_bytes": 167866,
-    "packed_bytes": 167866
-  },
-  {
-    "resource": "DriftFlight.Deck.tu95.bin.gz",
-    "kind": "deck",
-    "original": "Assets\\Decks\\tu95.bin",
-    "raw_sha256": "d1bb93cefeaf849ddd935e4f3f8daaed707e13a4f53b7da9874e1a9835bee764",
-    "original_bytes": 284726,
-    "packed_bytes": 284726
   },
   {
     "resource": "DriftFlight.Logo.png",

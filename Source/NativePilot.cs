@@ -28,15 +28,46 @@ namespace DriftFlight.CarX {
         struct Arm {
             public Transform Shoulder,Elbow,Hand;
             Quaternion shoulderRest,elbowRest,handRest;
-            public void SaveRest(){if(!Complete)return;shoulderRest=Shoulder.localRotation;elbowRest=Elbow.localRotation;handRest=Hand.localRotation;}
+            Vector3 elbowHome,wristHome,palmLocal,knucklesLocal;
+            public void Calibrate(Transform index,Transform little){
+                if(!Complete||!index||!little||!index.IsChildOf(Hand)||!little.IsChildOf(Hand))return;
+                palmLocal=Hand.InverseTransformPoint((index.position+little.position)*.5f);
+                knucklesLocal=Hand.InverseTransformVector(index.position-little.position);
+            }
+            public void Grip(Transform yoke,Vector3 handle,Vector3 pole){
+                if(!Complete)return;
+                Vector3 contact=yoke.TransformPoint(handle);
+                var forward=yoke.TransformDirection(new Vector3(-Mathf.Sign(handle.x)*.22f,.23f,1).normalized);
+                var up=yoke.up;
+                Vector3 palm=Hand.TransformVector(palmLocal),across=Hand.TransformVector(knucklesLocal);
+                bool measured=palm.magnitude>.028f&&across.magnitude>.018f&&Vector3.Cross(palm.normalized,across.normalized).sqrMagnitude>.1f;
+                float reach=measured?palm.magnitude:.078f;
+                var wrist=contact-forward*reach;
+                Solve(wrist,pole,yoke.rotation);
+                if(measured){
+                    var pose=Quaternion.LookRotation(Hand.TransformVector(palmLocal),Hand.TransformVector(knucklesLocal));
+                    Hand.rotation=Quaternion.LookRotation(forward,up)*Quaternion.Inverse(pose)*Hand.rotation;
+                    Hand.position+=contact-Hand.TransformPoint(palmLocal);
+                }
+            }
+            public void SaveRest(){if(!Complete)return;elbowHome=Elbow.localPosition;wristHome=Hand.localPosition;shoulderRest=Shoulder.localRotation;elbowRest=Elbow.localRotation;handRest=Hand.localRotation;}
             public bool Complete=>Shoulder&&Elbow&&Hand;
             public void Solve(Vector3 target,Vector3 pole,Quaternion grip){
                 if(!Complete)return;
+                Elbow.localPosition=elbowHome;Hand.localPosition=wristHome;
                 Shoulder.localRotation=shoulderRest;Elbow.localRotation=elbowRest;Hand.localRotation=handRest;
                 Vector3 origin=Shoulder.position;
                 float a=Vector3.Distance(origin,Elbow.position),b=Vector3.Distance(Elbow.position,Hand.position);
                 if(a<.025f||b<.025f)return;
-                Vector3 v=target-origin;float length=Mathf.Clamp(v.magnitude,Mathf.Abs(a-b)+.001f,a+b-.001f);
+                Vector3 v=target-origin;
+                // Seat proportions differ from the driving rig. Restore the bind
+                // lengths above each frame and distribute any extra reach evenly.
+                float stretch=Mathf.Max(1f,(v.magnitude+.001f)/(a+b));
+                if(stretch>1f){
+                    Elbow.localPosition=elbowHome*stretch;Hand.localPosition=wristHome*stretch;
+                    a*=stretch;b*=stretch;
+                }
+                float length=Mathf.Clamp(v.magnitude,Mathf.Abs(a-b)+.001f,a+b-.001f);
                 Vector3 d=v.sqrMagnitude<1e-6f?Shoulder.forward:v.normalized;
                 Vector3 outDir=Vector3.ProjectOnPlane(pole-origin,d);
                 if(outDir.sqrMagnitude<.0001f)outDir=Vector3.Cross(d,Vector3.up);
@@ -126,6 +157,8 @@ namespace DriftFlight.CarX {
             right=new Arm{Shoulder=FindBone("RightUpperArm"),Elbow=FindBone("RightLowerArm"),Hand=FindBone("RightHand")};
             leftLeg=new Arm{Shoulder=FindBone("LeftUpperLeg"),Elbow=FindBone("LeftLowerLeg"),Hand=FindBone("LeftFoot")};
             rightLeg=new Arm{Shoulder=FindBone("RightUpperLeg"),Elbow=FindBone("RightLowerLeg"),Hand=FindBone("RightFoot")};
+            left.Calibrate(FindBone("LeftIndexProximal"),FindBone("LeftLittleProximal"));
+            right.Calibrate(FindBone("RightIndexProximal"),FindBone("RightLittleProximal"));
             var head=FindBone("Head");
             if(!left.Complete||!right.Complete||!head)throw new InvalidOperationException("Native arm/head bones unavailable");
             float width=Vector3.Distance(left.Shoulder.position,right.Shoulder.position);
@@ -268,11 +301,19 @@ namespace DriftFlight.CarX {
                 var seat=CrewStation.For(link.Profile.Key);
                 var origin=new Vector3(seat.X,seat.Y,seat.Z);
                 Vector3 World(Vector3 v)=>body.TransformPoint(origin+v*seat.Scale);
-                FleetCockpit.Grips(link.Profile.Key,pitch,roll,throttle,out var l,out var r);
-                left.Solve(World(l),World(new Vector3(-.43f,-.42f,-.14f)),body.rotation);
-                right.Solve(World(r),World(new Vector3(.43f,-.42f,-.14f)),body.rotation);
-                leftLeg.Solve(World(new Vector3(-.13f,-.68f,.51f-yaw*.04f)),World(new Vector3(-.24f,-.46f,.26f)),body.rotation);
-                rightLeg.Solve(World(new Vector3(.13f,-.68f,.51f+yaw*.04f)),World(new Vector3(.24f,-.46f,.26f)),body.rotation);
+                var yoke=link.FleetVisual?.Yoke;
+                if(!yoke)return;
+                bool caravan=link.Profile.Key=="c208";
+                // Cross-section centres of the two original yoke handles.
+                Vector3 Handle(float side)=>new Vector3(side*(caravan?.115f:.114f),.063f,caravan?.002f:.008f);
+                left.Grip(yoke,Handle(-1),World(new Vector3(-.43f,-.42f,-.14f)));
+                right.Grip(yoke,Handle(1),World(new Vector3(.43f,-.42f,-.14f)));
+                // Ankle centres just above the floor, aft of the pedal faces.
+                Vector3 Ankle(float side)=>body.TransformPoint(caravan
+                    ?new Vector3(-.29f+side*.083f,-.733f,2.25f+side*yaw*.022f)
+                    :new Vector3(-.276f+side*.062f,-.476f,2.204f+side*yaw*.021f));
+                leftLeg.Solve(Ankle(-1),World(new Vector3(-.18f,-.47f,.35f)),body.rotation);
+                rightLeg.Solve(Ankle(1),World(new Vector3(.18f,-.47f,.35f)),body.rotation);
                 return;
             }
             if(c==null)return;

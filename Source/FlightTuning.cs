@@ -22,7 +22,7 @@ namespace DriftFlight
             // downward force along the mast, capped at the upright climb margin.
             if(collective<=0)return collective*(ufo?.86f:.38f*thrust);
             float above=Math.Max(0,collective-.60f)/.40f;
-            float staticLift=collective<=.60f?collective/.60f:1+above*1.10f*(ufo?.86f:.38f*thrust);
+            float staticLift=collective<=.60f?collective/.60f:1+above*1.10f*(ufo?1.0f:.38f*thrust);
             return staticLift*RotorGain(ufo,forward);
         }
         // World altitude in metres. Collective slews the set point instead of cancelling hold.
@@ -35,7 +35,7 @@ namespace DriftFlight
             float acceleration=Math.Max(-5f,Math.Min(5f,2f*error-2.65f*verticalSpeed));
             float required=1+acceleration/(9.81f*(ufo?.48f:1f));
             float lift=required/(Math.Max(.25f,upright)*Math.Min(1,rpm*rpm)*RotorGain(ufo,forward));
-            float lever=lift<=1?.60f*lift:.60f+.40f*(lift-1)/(1.10f*(ufo?.86f:.38f*thrust));
+            float lever=lift<=1?.60f*lift:.60f+.40f*(lift-1)/(1.10f*(ufo?1.0f:.38f*thrust));
             return Math.Max(0,Math.Min(1,lever));
         }
         public static float RotorDrag(bool ufo,float speed,float limit)=>

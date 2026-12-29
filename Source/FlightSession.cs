@@ -69,6 +69,7 @@ namespace DriftFlight.CarX
         public float Lever=>Profile.Hover?Mathf.Clamp01(rotorLever):Engine.Throttle;
         public void ToggleEngine(){
             if(Crashed)return;
+            if(Warp)EndWarp();
             Engine.Toggle();Collective=rotorLever=0;HoverHold=SaucerHold=false;Warp=false;
         }
         public readonly EngineSpool Engine = new EngineSpool();
@@ -123,7 +124,31 @@ namespace DriftFlight.CarX
             originalDetection=body.collisionDetectionMode;
         }
 
-        public void Start()
+        public FlightSession PrepareSwap(AircraftAsset assets,int id){
+            if(Grounded&&Speed>5.4f)throw new InvalidOperationException("Stop taxiing or take off first.");
+            var start=Grounded?body.position:resetPos;
+            var facing=(Grounded?body.rotation:originalRot)*Vector3.forward;
+            var heading=Quaternion.LookRotation(Vector3.ProjectOnPlane(facing,Vector3.up),Vector3.up);
+            var replacement=link.Replacement(assets,id,start,heading,!Grounded);
+            try{
+                var next=new FlightSession(replacement){CollisionDamage=CollisionDamage,Lights=Lights};
+                next.outgoingBody=body;
+                next.Prepare();
+                next.outgoingBody=null;
+                next.Engine.CopyFrom(Engine);
+                if(!Grounded){
+                    next.body.position=body.position;next.body.rotation=body.rotation;
+                    next.body.velocity=body.velocity;next.body.angularVelocity=body.angularVelocity;
+                    next.Grounded=false;next.ParkingBrake=false;next.airBlend=1;
+                    next.GearDown=next.Profile.FixedGear||GearDown;
+                    next.gearProgress=next.Profile.FixedGear?1:gearProgress;
+                    next.gear.Update(next.gearProgress);
+                }
+                return next;
+            }catch{replacement.DestroyAircraft();throw;}
+        }
+        public void Start(){Prepare();Activate();}
+        void Prepare()
         {
             var scale=body.transform.lossyScale;
             if(Mathf.Abs(scale.x-1)>0.05f || Mathf.Abs(scale.y-1)>0.05f || Mathf.Abs(scale.z-1)>0.05f)
@@ -133,8 +158,6 @@ namespace DriftFlight.CarX
             float initialGround;
             originalGroundKnown=TryGroundHeight(originalPos+Vector3.up*3f,12f,out initialGround);
             originalGroundOffset=originalPos.y-initialGround;
-            suspensionAttempted=true;
-            link.SuspendNative();
             body.isKinematic=false;body.detectCollisions=true;body.useGravity=true;
             body.constraints=RigidbodyConstraints.None;
             body.drag=0f;body.angularDrag=0.08f;body.maxAngularVelocity=4f;
@@ -156,6 +179,11 @@ namespace DriftFlight.CarX
             if(correction>0f)body.position+=Vector3.up*(correction+.03f);
             Physics.SyncTransforms();
             resetPos=body.position;
+        }
+        public void Activate(){
+            suspensionAttempted=true;
+            link.SuspendNative();
+            Physics.SyncTransforms();
             impactRelay=body.gameObject.AddComponent<ImpactRelay>();
             impactRelay.Impact=OnImpact;
             presentation.Start(); if(Online){link.IgnoreNativeCars();link.StartMirror();}
@@ -219,6 +247,7 @@ namespace DriftFlight.CarX
             bool any=false;
             Vector3 up=body.transform.up;
             
+            bool poweredDisc=Profile.Ufo&&Engine.Ready&&!ParkingBrake;
             float kph=Speed;
             float steerAngle=Mathf.Clamp(steering,-1f,1f)*Mathf.Lerp(34f,4f,Mathf.InverseLerp(10f,80f,kph));
             for(int i=0;i<3;i++)
@@ -227,7 +256,7 @@ namespace DriftFlight.CarX
                 float spring=sprung*Physics.gravity.magnitude/Mathf.Max(.05f,travel*.5f);
                 float damping=1.65f*Mathf.Sqrt(spring*sprung);
                 Vector3 origin=body.transform.TransformPoint(wheelCenters[i])+up*travel*.5f;
-                float steer=i==0?steerAngle:0;
+                float steer=i==0?(Profile.Key=="mi28"?-steerAngle:steerAngle):0;
                 Quaternion wheelRot=Quaternion.AngleAxis(steer,up)*body.rotation;
                 if(!GearAnimation.LockedDown(gearProgress))continue;
                 bool hitFound=false; RaycastHit chosen=new RaycastHit();
@@ -244,6 +273,13 @@ namespace DriftFlight.CarX
                 Vector3 contact=chosen.point;
                 Vector3 v=body.GetPointVelocity(contact);
                 float load=Mathf.Clamp(spring*(travel-extension)-damping*Vector3.Dot(v,chosen.normal),0f,body.mass*Physics.gravity.magnitude*1.6f);
+                // A powered saucer has no wheelbase. Route support through the centre
+                // so the virtual struts cannot fight pitch, roll or yaw.
+                if(poweredDisc){
+                    body.AddForce(chosen.normal*load,ForceMode.Force);
+                    if(braking)body.AddForce(Vector3.ClampMagnitude(-Vector3.ProjectOnPlane(body.velocity,chosen.normal)*sprung*8f,load),ForceMode.Force);
+                    continue;
+                }
                 body.AddForceAtPosition(chosen.normal*load,contact,ForceMode.Force);
                 Vector3 fwd=Vector3.ProjectOnPlane(wheelRot*Vector3.forward,chosen.normal).normalized;
                 Vector3 side=Vector3.Cross(chosen.normal,fwd).normalized;
@@ -256,12 +292,13 @@ namespace DriftFlight.CarX
             return any;
         }
 
+        Rigidbody outgoingBody;
         bool TryGroundHeight(Vector3 origin,float distance,out float height)
         {
             height=0f;float best=distance;bool found=false;
             foreach(var hit in Physics.RaycastAll(origin,Vector3.down,distance,~0,QueryTriggerInteraction.Ignore))
             {
-                if(!hit.collider || BarrierFilter.IgnoreForFlight(hit.collider) || hit.rigidbody==body || hit.transform.IsChildOf(body.transform) || link.DonorHit(hit))continue;
+                if(!hit.collider || BarrierFilter.IgnoreForFlight(hit.collider) || hit.rigidbody==body || (outgoingBody&&hit.rigidbody==outgoingBody) || hit.transform.IsChildOf(body.transform) || link.DonorHit(hit))continue;
                 if(hit.distance<best){best=hit.distance;height=hit.point.y;found=true;}
             }
             return found;
@@ -280,12 +317,18 @@ namespace DriftFlight.CarX
             return GearDown?"Gear extending":"Gear retracting";
         }
 
+        void EndWarp(){
+            // Remove the burst once, on all axes. Ordinary flight retains its own drag.
+            if(body)body.velocity*=TractorRules.ExitFactor(body.velocity.magnitude);
+            sampled=false;Warp=false;
+        }
         void StepLift(float dt,float pitch,float roll,float yaw,float input,bool brake,bool boost){
             bool disc=Profile.Ufo, powered=Engine.Ready&&!ParkingBrake;
-            bool wasHolding=HoverHold;
+            bool wasHolding=HoverHold,wasWarping=Warp;
             HoverHold=powered&&(disc?SaucerHold&&!boost:boost);
             if(HoverHold&&!wasHolding)holdAltitude=body.position.y;
             Warp=powered&&disc&&boost&&!brake;
+            if(wasWarping&&!Warp)EndWarp();
             AngleOfAttack=0;LoadFactor=0;
             if(!powered){Collective=rotorLever=0;return;}
             var t=body.transform;
@@ -304,7 +347,7 @@ namespace DriftFlight.CarX
             var cmd=new Vector3(-FlightTuning.Cyclic(disc,false,pitch,Profile.Turn,Speed),0,
                 -FlightTuning.Cyclic(disc,true,roll,Profile.Turn,Speed))*Mathf.Deg2Rad;
             var rate=t.TransformDirection(cmd);
-            if(HoverHold||disc){
+            if(HoverHold||(disc&&!Warp)){
                 // Let the pilot steer while holding height. Level gently on release.
                 var normal=Vector3.up;
                 var error=Quaternion.FromToRotation(mast,normal);
@@ -313,35 +356,17 @@ namespace DriftFlight.CarX
                 var level=Vector3.ClampMagnitude(axis*Mathf.DeltaAngle(0,degrees)*Mathf.Deg2Rad*assist,1.28f);
                 rate+=level;
             }
-            if(Grounded)rate=Vector3.zero;
+            if(Grounded&&!disc)rate=Vector3.zero;
             else rate+=mast*yaw*(disc?1.25f:.84f)*Mathf.Sqrt(Profile.Turn);
             float response=disc?4.3f:3.15f*Mathf.Sqrt(Profile.Turn);
             body.AddTorque(Vector3.ClampMagnitude((rate-body.angularVelocity)*response,disc?5.3f:3.65f*Profile.Turn),ForceMode.Acceleration);
             if((Damage&8)!=0&&Profile.Rotor)body.AddRelativeTorque(Vector3.up*4,ForceMode.Acceleration);
             if(Warp){
-                var heading=Vector3.ProjectOnPlane(t.forward,Vector3.up).normalized;
-                if(heading.sqrMagnitude<.1f)heading=Vector3.forward;
-                var path=-pitch*heading+roll*Vector3.Cross(Vector3.up,heading)+Vector3.up*input;
-                if(path.sqrMagnitude<.0225f)path=heading;
-                var goal=path.normalized*TractorRules.WarpSpeed;
-                goal.y=Mathf.Min(goal.y,TractorRules.WarpClimb(body.position.y-resetPos.y));
-                // Neutral warp steers horizontally and leaves vertical motion to gravity and drag.
-                if(input==0f){
-                    // Keep the remaining horizontal speed within the warp speed budget.
-                    float limit=TractorRules.WarpSpeed;
-                    goal=goal.normalized*Mathf.Sqrt(Mathf.Max(0f,limit*limit-v.y*v.y));
-                    goal.y=v.y;
-                }
-                var next=Vector3.MoveTowards(v,goal,dt*345);
-                var warpForce=-Physics.gravity+(next-v)/Mathf.Max(.001f,dt);
-                if(input==0f)warpForce.y=-Physics.gravity.y*(1f-.48f)-FlightTuning.VerticalDrag(true,v.y);
-                body.AddForce(warpForce,ForceMode.Acceleration);
+                // Physics attitude, independent of freelook, collective and lateral drift.
+                var nose=body.rotation*Vector3.forward;
+                var speedAlongNose=TractorRules.NoseSpeed(Vector3.Dot(v,nose),nose.y,body.position.y-resetPos.y,dt);
+                body.AddForce((nose*speedAlongNose-v)/Mathf.Max(.001f,dt)-Physics.gravity,ForceMode.Acceleration);
                 return;
-            }
-            // Warp exit sheds only the excess burst speed. Normal flight is a
-            // force integration, never a direct velocity or climb-rate command.
-            if(disc&&v.magnitude>96){
-                body.AddForce(-v.normalized*Mathf.Min(375,(v.magnitude-96)/Mathf.Max(.001f,dt)),ForceMode.Acceleration);
             }
             float gravity=Physics.gravity.magnitude;
             float weight=disc?.48f:1;

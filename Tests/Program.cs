@@ -2,6 +2,14 @@ using DriftFlight;
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
 static void Require(bool ok, string label) {if(!ok)throw new Exception(label);Console.WriteLine("PASS: "+label);}
+Require(FlightTuning.LiftRatio(true,1,1,0)>2.05f,"Saucer liftoff margin.");
+Require(FlightTuning.LiftRatio(true,0,1,0)==0&&Math.Abs(FlightTuning.LiftRatio(true,.6f,1,0)-1)<.001f,"Saucer neutral and hover trim preserved.");
+Require(FlightTuning.Cyclic(true,false,1,1,0)>0&&FlightTuning.Cyclic(true,true,1,1,0)>0,"Saucer responds at zero airspeed.");
+Require(CrewStation.For("tu22").Y<-.24f&&CrewStation.For("tu22").Y>-.43f,"Blinder eye between roof and instruments.");
+Require(CrewStation.For("c130j").Z<7.84f,"Hercules eye is aft of the pilot yoke.");
+Require(!FleetCatalog.All.Single(p=>p.Key=="tu95").NoseCamera&&CrewStation.For("tu95").Z<10.8f,"Bear uses the flight deck.");
+var havoc=FleetCatalog.Get(24);
+Require(havoc.Key=="mi28"&&havoc.Name=="Mi-28N Havoc"&&havoc.Imported&&havoc.FixedGear&&havoc.Rotor&&havoc.Armed&&!havoc.NoseCamera&&FleetCatalog.All.All(p=>p.Key!="mi24"),"Saved Hind slot selects the fixed-gear Mi-28N with cockpit.");
 EngineSpool e=new();
 Require(e.Mode==EngineSpool.State.Off && e.Rpm==0, "Cold start is off.");
 e.Toggle();e.AdjustThrottle(1);
@@ -236,8 +244,8 @@ Require(FlightPacket.TryDecode(mirrorPacket.Encode(),out var mp)&&mp.NativeId==1
 mirrorPacket.NativeId=-1;Require(!FlightPacket.TryDecode(mirrorPacket.Encode(),out _),"Reject unassociated native mirror flag.");
 
 // FlightX v1.5: stable aircraft identities and performance profiles.
-Require(FleetCatalog.All.Length==28,"28 selectable aircraft profiles.");
-Require(FleetCatalog.All.Select(p=>p.Key).Distinct().Count()==28,"Unique fleet keys.");
+Require(FleetCatalog.All.Length==34,"34 selectable aircraft profiles.");
+Require(FleetCatalog.All.Select(p=>p.Key).Distinct().Count()==34,"Unique fleet keys.");
 foreach(var p in FleetCatalog.All){
     Require(FleetCatalog.Valid(p.Id)&&ReferenceEquals(FleetCatalog.Get(p.Id),p)&&p.Dimension>0&&p.Thrust>0&&p.Turn>0&&p.Lift>0&&p.Dry>0,"Valid fleet profile: "+p.Name);
     var fp=new FlightPacket{Channel=channel,Sender=17,Flags=FlightPacket.Flying,AircraftId=(ushort)p.Id};
@@ -245,7 +253,7 @@ foreach(var p in FleetCatalog.All){
     Require(FlightPacket.TryDecode(fp.Encode(),out var rx)&&rx.AircraftId==p.Id,"Aircraft identity roundtrip: "+p.Name);
     if(p.Id!=0)Require(p.Governor(0,false)==1&&p.Governor(p.Dry,false)==0&&p.Governor(p.Boost,true)==0,"Map-sized speed envelope: "+p.Name);
 }
-var badFleet=new FlightPacket{Channel=channel,Sender=17,Flags=FlightPacket.Flying,AircraftId=28};badFleet.V[6]=1;
+var badFleet=new FlightPacket{Channel=channel,Sender=17,Flags=FlightPacket.Flying,AircraftId=34};badFleet.V[6]=1;
 Require(!FlightPacket.TryDecode(badFleet.Encode(),out _),"Unknown fleet ID is rejected.");
 Require(FleetCatalog.Get(0).Governor(280,true)==FlightTuning.Governor(280,true),"Original F-35 governor preserved.");
 
@@ -314,7 +322,7 @@ if(args.Length==2&&args[0]=="--packed"){
         Require(first.Count==11&&first.Any(p=>p.Name=="Pilot-Body")&&first.Count(p=>p.Name.EndsWith("Arm"))==4,"First-person suit with moving arms only below head");
         Require(first.All(p=>Enumerable.Range(0,p.Points.Length/5).All(i=>p.Points[5*i+1]<-.13f)),"Military pilot in rest pose clears forward view");
     }
-    Require(pack.Count==78,"All 78 external asset records are present.");
+    Require(pack.Count==63,"All 63 external asset records are present.");
     Require(resourceNames.Length==1&&resourceNames[0]=="DriftFlight.Logo.png","Only the icon is embedded in the DLL.");
     Require(new FileInfo(args[1]).Length<1024*1024,"Maykr DLL is less than 1 MB.");
     string temp=Path.Combine(Path.GetTempPath(),"FlightXPackTest-"+Guid.NewGuid().ToString("N"));
@@ -409,6 +417,25 @@ if(args.Length==2&&args[0]=="--packed"){
         string key18=model.GetProperty("key").GetString()!;
         if(key18=="ufo")continue;
         var seat=CrewStation.For(key18)!;
+        var profile=FleetCatalog.All.Single(p=>p.Key==key18);
+        if(profile.Imported){
+            var camera=model.GetProperty("eye");
+            Require(Math.Abs(seat.X-camera[0].GetSingle())<.0001f&&Math.Abs(seat.Y-camera[1].GetSingle())<.0001f&&Math.Abs(seat.Z-camera[2].GetSingle())<.0001f,"Seat matches imported eye "+key18);
+            var maxZ=model.GetProperty("bounds")[1][2].GetSingle();
+            Require(profile.NoseCamera==(seat.Z>maxZ),"View matches model interior availability "+key18);
+            bool transport=key18=="kc135"||key18=="c130j";
+            if(transport)Require(!profile.NoseCamera&&model.GetProperty("roles").GetProperty("6").GetInt32()>0,"Cockpit and glazing "+key18);
+            if(key18=="mi28"){
+                var roles=model.GetProperty("roles");
+                Require(roles.GetProperty("5").GetInt32()==2&&roles.GetProperty("6").GetInt32()==1,"Havoc rotor pair and canopy.");
+            }
+            if(!profile.FixedGear){
+                var units=model.GetProperty("gearUnits").EnumerateArray().Select(u=>u.GetInt32());
+                Require(units.SequenceEqual(key18=="spitfire"?new[]{1,2}:new[]{0,1,2}),"Retractable gear assemblies "+key18);
+            }
+            Require(Sightline.Check(Path.Combine(dir,"Source","Assets","Fleet",key18+".flx"),seat,true)==(transport||key18=="mi28"?15:1),"Clear forward view without cutting imported aircraft "+key18);
+            continue;
+        }
         int count=Sightline.Check(Path.Combine(dir,"Source","Assets","Fleet",key18+".flx"),seat);
         Require(count==36,$"Clear cockpit static sightlines {key18} {count}/36");
         var instruments=new PanelFace(key18);

@@ -58,6 +58,7 @@ for p in [assets/'Plume.bin',assets/'Pilot.bin',assets/'Aircraft.bin',assets/'Ri
     (output/(name+'.gz')).write_bytes(packed)
     manifest.append(dict(resource='DriftFlight.'+name+'.gz',kind='gzip',original=str(p.relative_to(source)),raw_sha256=hashlib.sha256(b).hexdigest(),original_bytes=len(b),packed_bytes=len(packed)))
 for p in sorted((assets/'Decks').glob('*.bin')):
+    if p.stem.split('-')[0] not in {'b1','b2','an12','il76','il78','tu160'}:continue
     b=p.read_bytes()
     manifest.append(dict(resource='DriftFlight.Deck.'+p.name+'.gz',kind='deck',original=str(p.relative_to(source)),raw_sha256=hashlib.sha256(b).hexdigest(),original_bytes=len(b),packed_bytes=len(b)))
 for p in (assets/'Logo.png',assets/'Albedo.jpg',assets/'Mask.png'):

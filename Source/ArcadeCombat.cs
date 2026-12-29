@@ -190,7 +190,7 @@ namespace DriftFlight.CarX
                 Vector3 muzzle;
                 switch(flight.Profile.Key){
                     case "ah1s":muzzle=new Vector3(0,-1.08f,5.74f);break;
-                    case "mi24":muzzle=new Vector3(0,-1.08f,7.18f);break;
+                    case "mi28":muzzle=new Vector3(-.007f,-.797f,5.53f);break;
                     case "ah6":muzzle=new Vector3(-1.34f,-.59f,1.2f);break;
                     case "ka52":muzzle=new Vector3(1.07f,-.52f,3.38f);break;
                     case "f35":muzzle=new Vector3(-1.12f,.33f,3.53f);break;

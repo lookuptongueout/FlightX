@@ -71,7 +71,9 @@ namespace DriftFlight.CarX {
             bool fitted=link.Profile.Key=="f15"||link.Profile.Key=="an12";
             if(fitted)LoadInterior();
             if(link.Profile.Key!="f15")LoadInstruments(fitted);
-            stick=channels["stick"];lever=channels["lever"];posts=channels["post"];
+            stick=channels["stick"];
+            channels.TryGetValue("lever",out lever);
+            channels.TryGetValue("post",out posts);
             panel.gameObject.SetActive(false);
         }
         void LoadInstruments(bool onlyYoke){
@@ -113,11 +115,11 @@ namespace DriftFlight.CarX {
         static Vector3 Read(System.IO.BinaryReader r)=>new Vector3(Mathf.HalfToFloat(r.ReadUInt16()),Mathf.HalfToFloat(r.ReadUInt16()),Mathf.HalfToFloat(r.ReadUInt16()));
         public void Update(float yaw,float pitch,float roll,float throttle,float speed,float rpm,bool clear){
             if(!inside)return;
-            if(posts.gameObject.activeSelf==clear)posts.gameObject.SetActive(!clear);
+            if(posts&&posts.gameObject.activeSelf==clear)posts.gameObject.SetActive(!clear);
             Grips(link.Profile.Key,pitch,roll,throttle,out var l,out var r);
             stick.localPosition=yoke?(l+r)*.5f:r;
             stick.localRotation=Quaternion.Euler(0,0,yoke?-roll*48:-roll*14);
-            lever.localPosition=link.Profile.Key=="an12"?new Vector3(.32f,-.75f,.524f+throttle*.098f):yoke?new Vector3(.33f,-.336f,.225f+throttle*.13f):l;
+            if(lever)lever.localPosition=link.Profile.Key=="an12"?new Vector3(.32f,-.75f,.524f+throttle*.098f):yoke?new Vector3(.33f,-.336f,.225f+throttle*.13f):l;
             var angles=link.Body.transform.eulerAngles;
             foreach(var p in channels){
                 if(p.Key.StartsWith("pedal")){

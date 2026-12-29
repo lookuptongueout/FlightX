@@ -44,7 +44,7 @@ turn=1.10
 | plane | armed | f15, f16, f22, a10, su27, mig29, su25, su57 |
 | plane | bombs | b1, b2 |
 | helicopter | none | mh6 |
-| helicopter | armed | ah1s, mi24, ah6, ka52 |
+| helicopter | armed | ah1s, mi28, ah6, ka52 |
 
 Use lower-case template keys. A mismatched type or weapon set prevents loading. The F-35 and flying saucer have special rigs and cannot serve as templates. Choose a template with a similar shape and gear height. The imported exterior is static, including any rotors and wheels modeled into it. In cockpit view FlightX hides the imported mesh for visibility.
 

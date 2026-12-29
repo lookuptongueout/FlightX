@@ -6,7 +6,7 @@ using System.IO.Compression;
 
 static class Release184 {
     public static void Run(Assembly asm,Action<bool,string> check){
-        foreach(var key in new[]{"an12","f15"}){
+        foreach(var key in new[]{"an12"}){
             using var file=PackedAsset.Open(asm,"DriftFlight.Deck."+key+"-interior.bin");
             using var r=new BinaryReader(file);
             check(r.ReadInt32()==0x31424143,"Textured interior "+key);

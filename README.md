@@ -1,12 +1,18 @@
 # FlightX CarX Mod — Planes and Helicopters for CarX Drift Racing Online
 
-The **FlightX CarX mod** by [lookuptongueout](https://github.com/lookuptongueout) adds 22 planes and five helicopters to CarX Drift Racing Online on PC. Fly solo in Freeride, join friends in formation or try synced multiplayer combat with guns, missiles, bombs and flares. FlightX runs with Kino and KSL.
+The **FlightX CarX mod** by [lookuptongueout](https://github.com/lookuptongueout) adds 34 aircraft, including six helicopters and five vehicles from Halo, to CarX Drift Racing Online on PC. Fly solo in Freeride, join friends in formation or try synced multiplayer combat with guns, missiles, bombs and flares. FlightX runs with Kino and KSL.
 
 [Download FlightX and learn to fly in CarX](https://lookuptongueout.github.io/FlightX/) · [Plane controls](#plane-controls) · [Helicopter controls](#helicopter-controls)
 
-**Current release — 1.8.16 (public test release)**
+**Current release — 1.8.22 (public test release)**
 
-[Download FlightX 1.8.16](https://github.com/lookuptongueout/FlightX/releases/tag/v1.8.16) and follow the installation instructions below.
+[Download FlightX 1.8.22](https://github.com/lookuptongueout/FlightX/releases/tag/v1.8.22) and follow the installation instructions below.
+
+Press **F6** during flight and choose **Swap aircraft**. The Mi-28N Havoc takes the former Hind slot. Use the same version on all clients for matching aircraft.
+
+[Aircraft authors, source links and license notices](AircraftSources.md)
+
+Halo, Halo Reach and Microsoft Flight Simulator © Microsoft Corporation. FlightX was created under Microsoft's [Game Content Usage Rules](https://www.xbox.com/en-US/Developers/Rules) using assets from Halo, Halo Reach and Microsoft Flight Simulator, and it is not endorsed by or affiliated with Microsoft.
 
 ![FlightX logo](Previews/FlightX_Logo.png)
 
@@ -14,26 +20,26 @@ This is an independent mod. You can install **FlightX** by **lookuptongueout** f
 
 ## Install and roll back
 
-**Mod DB installs and updates** — Restart CarX with KSL automatic updates on. Look for **FlightX 1.8.16** in Kino. A single KSM in `kino/mods` is a supported starting point. If the pack is missing, leave the game at the menu while FlightX downloads and verifies it. Both files belong in `kino/mods/FlightX/` after startup. If KSL shows “bad zip” on an older version, check for updates again and use the manual steps below if it persists.
+**Mod DB installs and updates** — Restart CarX with KSL automatic updates on. Look for **FlightX 1.8.22** in Kino. A single KSM in `kino/mods` is a supported starting point. If the pack is missing, leave the game at the menu while FlightX downloads and verifies it. Both files belong in `kino/mods/FlightX/` after startup. If KSL shows “bad zip” on an older version, check for updates again and use the manual steps below if it persists.
 
 **Manual installation and recovery** — Use these steps for a clean install, a renamed module, unrecognized duplicate entries or a stuck update.
 
 1. Close CarX. Back up the old `FlightX` folder and any loose FlightX KSMs by moving them outside `kino/mods`. Leave `FlightXAircraft` and your Kino preferences in place.
-2. Create `CarX Drift Racing Online/kino/mods/FlightX`. Extract **FlightX_v1.8.16_Install.zip** directly into it. The archive contains two files at its root.
+2. Create `CarX Drift Racing Online/kino/mods/FlightX`. Extract **FlightX_v1.8.22_Install.zip** directly into it. The archive contains two files at its root.
 3. Start CarX. The ZIP uses a compatibility filename ending in `v1.8.8.ksm` so older updaters can replace their existing file. Leave it as extracted. The new module renames itself once the data is verified. Check these paths after startup.
 
 ```text
-kino/mods/FlightX/FlightX.CarX.v1.8.16.ksm
-kino/mods/FlightX/FlightX.v1.8.16.assets
+kino/mods/FlightX/FlightX.CarX.v1.8.22.ksm
+kino/mods/FlightX/FlightX.v1.8.22.assets
 ```
 
-Verify **1.8.16** in Kino, select an aircraft, park upright in Freeride and press Ctrl+F9. To roll back, close CarX and restore the backup. Automatic updates may apply again on startup.
+Verify **1.8.22** in Kino, select an aircraft, park upright in Freeride and press Ctrl+F9. To roll back, close CarX and restore the backup. Automatic updates may apply again on startup.
 
 ## Updates
 
 **Older installations** — After verifying the current aircraft pack, FlightX moves recognized old KSMs and packs from 1.8 through 1.8.15 into `kino/FlightX-backups/`, outside KSL's mod search. It also checks the old nested `FlightX/FlightX` folder. Existing backups, custom aircraft, modified packs and preferences stay in place. An unrecognized FlightX module can still trigger a warning. Close CarX and move that file to a safe location before restarting.
 
-After installing through Mod DB, restart CarX and open **Kino > FlightX**. FlightX collects a loose module and matching data in `kino/mods/FlightX/`. If the installed KSM has no data, FlightX looks for an identical local pack first. It then requests the matching release ZIP from GitHub and reads just the data. If that fails, this build can use the identical aircraft data published with 1.8.11. Neither repair needs a release API lookup. Only the data matching the size, SHA-256 and record checks built into your KSM will load.
+After installing through Mod DB, restart CarX and open **Kino > FlightX**. FlightX collects a loose module and matching data in `kino/mods/FlightX/`. If the installed KSM has no data, FlightX looks for an identical local pack first. It then requests the matching release ZIP from GitHub and reads just the data. Retry the matching ZIP if the download fails. Only the data matching the size, SHA-256 and record checks built into your KSM will load.
 
 **Retry aircraft asset pack** checks disk and restarts a failed download. Report the stage and error shown in Kino if it fails again. If saving is blocked, verified data can still load for that session. If a different KSM already occupies the folder, follow the backup and manual installation steps above.
 
@@ -112,13 +118,13 @@ During flight, FlightX suppresses the CarX voting wheel so D-pad Right can start
 
 On armed helicopters, LB + RB cycles single, two-shot salvo, full salvo and four-shot ripple. Full salvo uses the remaining missiles or a 12-round gun burst. Each missile requires lock and follows the normal cooldown. The MH-6 is a utility helicopter.
 
-**Saucer** controls retain W/S collective, Q/E yaw, arrow keys for cyclic, Space for brakes, C for freelook, Shift for warp, L for beam and K to select or release. On Xbox use Y for warp, LB for beam and LS click to select or release. H or D-pad Down toggles saucer autohover. Starting warp turns autohover off. If you already assigned H, set a free key for saucer autohover. With warp active, use cyclic to direct travel and collective input for vertical movement. With no directional input, warp follows the horizontal heading and gravity still acts vertically. The shell spins continuously. Pitch and roll work at zero collective while airborne with the engine running and parking released.
+**Saucer** controls retain W/S collective, Q/E yaw, arrow keys for cyclic, Space for brakes, C for freelook, Shift for warp, L for beam and K to select or release. On Xbox use Y for warp, LB for beam and LS click to select or release. H or D-pad Down toggles saucer autohover. Starting warp turns autohover off. If you already assigned H, set a free key for saucer autohover. Warp follows the nose, including climbs and dives. Releasing warp caps speed at 6 m/s. The shell spins continuously. Pitch and roll work at zero collective while airborne with the engine running and parking released.
 
 Use J or RT for twin lasers and N or LT for the barrier. The shield lasts 2.5 seconds and can be activated every 7 seconds. It blocks weapon hits and blast damage. The shield has no effect on collision damage. Reset to replenish 180 pulses and 48 charges. DualSense uses R2 and L2.
 
 ## Multiplayer
 
-The 1.8.2 flight packet is unchanged. For testing, use 1.8.16 on both clients, enable sync, and join the same room with matching group codes. Keep native position mirroring on. Each client checks native vehicle identity and motion, including a repeated pose match when identity is unavailable. Ambiguous matches stay visible to avoid hiding unrelated drivers. A client without FlightX will still see the native car.
+The 1.8.2 flight packet is unchanged. For testing, use 1.8.22 on both clients, enable sync, and join the same room with matching group codes. Keep native position mirroring on. Each client checks native vehicle identity and motion, including a repeated pose match when identity is unavailable. Ambiguous matches stay visible to avoid hiding unrelated drivers. A client without FlightX will still see the native car.
 
 - **B-1B and B-2** — X opens the bay. Wait for OPEN, then Space drops up to 12 bombs from a load of 24. Peers receive release position and velocity, simulate the fall against their own map and render blast effects. The bomb event includes a duplicate send with sequence filtering. Ground drivers need no aircraft to see it. Map differences, latency and lost packets can affect timing.
 - **Ground cars** — Enabling aircraft sync includes combat and tractor beams automatically, including when driving. Turn sync off to leave both systems. The local client checks distance, obstruction and cooldown. The impulse sends it up and outward with falloff to 56 m. There is no car health bar, disable state or remote hit command. Aircraft use the existing combat damage system.
@@ -139,7 +145,7 @@ The 1.8.2 flight packet is unchanged. For testing, use 1.8.16 on both clients, e
 
 ![Blender preview of the Cobra](Previews/ah1s.png)
 
-[Hind](Previews/mi24.png) · [AH-6](Previews/ah6.png) · [MH-6](Previews/mh6.png) · [Ka-52](Previews/ka52.png) · [F-16 cockpit](Previews/deck-f16.png) · [Engine fire and wing damage](Previews/damage-volume.png)
+[Havoc](Previews/mi28.jpg) · [AH-6](Previews/ah6.png) · [MH-6](Previews/mh6.png) · [Ka-52](Previews/ka52.png) · [F-16 cockpit](Previews/deck-f16.png) · [Engine fire and wing damage](Previews/damage-volume.png)
 
 ## Verification
 

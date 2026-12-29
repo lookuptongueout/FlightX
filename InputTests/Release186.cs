@@ -19,6 +19,11 @@ static class Release186 {
         cursor.Release();check(Cursor.visible&&Cursor.lockState==CursorLockMode.Confined,"Restore cursor");
         cursor.Capture();Cursor.lockState=CursorLockMode.None;cursor.Release();
         check(Cursor.lockState==CursorLockMode.None,"Respect lock change by menu");
+        Cursor.visible=false;Cursor.lockState=CursorLockMode.Confined;
+        cursor.Capture();cursor.ShowMenu();cursor.ShowMenu();
+        check(Cursor.visible&&Cursor.lockState==CursorLockMode.None,"Flight menu releases pointer");
+        cursor.Release();
+        check(!Cursor.visible&&Cursor.lockState==CursorLockMode.Confined,"Flight menu preserves original cursor state");
         var mouse=new MousePilot();var flight=new FlightSession();
         var t=flight.FlightBody.transform;
         mouse.Move(t,90/1.4f,0,1);

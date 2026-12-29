@@ -51,15 +51,15 @@ static class Release189 {
             bool ready=false;
             var diagnostics=new List<string>();
             var checker=new UpdateChecker();
-            checker.Load(disk,()=>ready,p=>ready=p.Count==78,diagnostics.Add);
+            checker.Load(disk,()=>ready,p=>ready=p.Count==AssetPackIdentity.EntryCount,diagnostics.Add);
             checker.Tick(true);check(UnityWebRequest.Last==null,"No checks in flight");
             checker.Tick(false);var req=UnityWebRequest.Last;
             string direct="https://github.com/lookuptongueout/FlightX/releases/download/v"+v+"/"+ReleaseInstall.ZipName(ReleaseRules.Current);
             string backup="https://github.com/lookuptongueout/FlightX/releases/download/v1.8.11/FlightX.v1.8.11.assets";
             check(req.url==direct&&req.redirectLimit>0,"KSM-only startup requests the exact pack without an API lookup");
             req.responseCode=403;req.isDone=true;checker.Tick(false);
-            check(req.disposed&&UnityWebRequest.Last.url==backup,"HTTP failure falls back to pinned data");
-            req=UnityWebRequest.Last;
+            check(req.disposed&&!checker.Busy&&UnityWebRequest.Last.url!=backup,"Never request stale 1.8.11 assets for a new fleet");
+            checker.Retry();req=UnityWebRequest.Last;
             req.responseCode=502;req.isDone=true;checker.Tick(false);checker.Draw();
             check(!checker.Busy&&Kino.UI.LastLabel.Contains("HTTP 502")&&diagnostics[0].Contains("HTTP 403"),"Report failing stage and HTTP response");
             checker.Retry();req=UnityWebRequest.Last;
@@ -67,7 +67,7 @@ static class Release189 {
             var bytes=File.ReadAllBytes(AssetPackIdentity.FileName);
             req.data=Archive(v,bytes);req.isDone=true;checker.Tick(false);
             module=Path.Combine(folder,ReleaseInstall.ModuleName);
-            check(ready&&new AssetPack(pack).Count==78&&File.ReadAllText(module)=="original","Restore valid assets and preserve KSM bytes");
+            check(ready&&new AssetPack(pack).Count==AssetPackIdentity.EntryCount&&File.ReadAllText(module)=="original","Restore valid assets and preserve KSM bytes");
             check(!File.Exists(loose)&&disk.InPlace&&Directory.GetFiles(folder).Length==2,"Mod DB loose KSM and downloaded data finish together in mods/FlightX");
             var again=new ReleaseInstall(dir.FullName,module);
             again.FinishLayout();
@@ -77,17 +77,17 @@ static class Release189 {
             var tampered=(byte[])bytes.Clone();tampered[10]^=1;req.data=Archive(v,tampered);req.isDone=true;checker.Tick(false);
             check(!ready&&!File.Exists(pack)&&req.disposed,"Decline corrupt ZIP data before saving or mounting");
             req=UnityWebRequest.Last;
-            req.data=bytes;req.isDone=true;checker.Tick(false);
-            check(ready&&new AssetPack(pack).Count==78&&File.ReadAllText(module)=="original","Load and cache the backup data without installing any code");
+            checker.Retry();req=UnityWebRequest.Last;req.data=Archive(v,bytes);req.isDone=true;checker.Tick(false);
+            check(ready&&new AssetPack(pack).Count==AssetPackIdentity.EntryCount&&File.ReadAllText(module)=="original","Retry with a valid archive without installing any code");
             var session=new UpdateChecker();
             bool mounted=false;
-            session.Load(null,()=>mounted,p=>mounted=p.Count==78,diagnostics.Add);
+            session.Load(null,()=>mounted,p=>mounted=p.Count==AssetPackIdentity.EntryCount,diagnostics.Add);
             session.Tick(false);req=UnityWebRequest.Last;
             req.data=Archive(v,bytes);req.isDone=true;session.Tick(false);session.Draw();
             check(mounted&&Kino.UI.LastLabel.Contains("this session"),"Allow play even if installation storage is unavailable");
             File.Move(pack,Path.Combine(dir.FullName,"FlightX.v1.8.8.assets"));
             File.WriteAllText(pack,"damaged");
-            check(disk.ReusePrevious()&&new AssetPack(pack).Count==78,"Recover corrupt pack offline from byte-identical old data");
+            check(disk.ReusePrevious()&&new AssetPack(pack).Count==AssetPackIdentity.EntryCount,"Recover corrupt pack offline from byte-identical old data");
             string mods=Directory.CreateDirectory(Path.Combine(dir.FullName,"other","mods")).FullName;
             string outer=Directory.CreateDirectory(Path.Combine(mods,"FlightX")).FullName;
             string nested=Directory.CreateDirectory(Path.Combine(outer,"FlightX")).FullName;
@@ -97,7 +97,7 @@ static class Release189 {
             File.WriteAllText(old,"old module");
             File.Copy(pack,Path.Combine(nested,"FlightX.v1.8.9.assets"));
             var repair=new ReleaseInstall(mods,original);
-            check(repair.ReusePrevious()&&new AssetPack(Path.Combine(outer,AssetPackIdentity.FileName)).Count==78,"Recover known nested data for a KSM-only upgrade");
+            check(repair.ReusePrevious()&&new AssetPack(Path.Combine(outer,AssetPackIdentity.FileName)).Count==AssetPackIdentity.EntryCount,"Recover known nested data for a KSM-only upgrade");
             check(File.ReadAllText(original)=="hotfix"&&File.ReadAllText(old)=="old module","Never load or copy nested code");
             var data=new byte[]{70,76,88,65,49,1,0,0,0,1,2,3};
             bool Reject(byte[] b,string digest,Version version){
@@ -108,7 +108,7 @@ static class Release189 {
             File.WriteAllText(raw,"current");
             File.Copy(pack,Path.Combine(flat,AssetPackIdentity.FileName));
             var staged=new ReleaseInstall(flat,raw);
-            check(staged.ReusePrevious()&&new AssetPack(staged.AssetPath).Count==78,"Normalize KSL extraction of a flat ZIP");
+            check(staged.ReusePrevious()&&new AssetPack(staged.AssetPath).Count==AssetPackIdentity.EntryCount,"Normalize KSL extraction of a flat ZIP");
             var conflict=Path.Combine(flat,"FlightX",ReleaseInstall.ModuleName);
             File.WriteAllText(conflict,"other");
             try{staged.FinishLayout();check(false,"Expected conflicting KSM refusal");}
@@ -134,7 +134,9 @@ static class Release189 {
             var currentPack=Path.Combine(home,AssetPackIdentity.FileName);
             File.Copy(pack,currentPack);
             var obsolete=Path.Combine(home,"FlightX.v1.8.12.assets");
-            File.Copy(pack,obsolete);
+            var fixture=Environment.GetEnvironmentVariable("FLIGHTX_PREVIOUS_PACK");
+            bool known=File.Exists(fixture);
+            File.Copy(known?fixture:pack,obsolete);
             var oldKsm=Path.Combine(home,"FlightX.CarX.v1.8.3.ksm");
             File.WriteAllText(oldKsm,"unverified");
             var oldPack=Path.Combine(home,"FlightX.v1.8.3.assets");
@@ -154,9 +156,9 @@ static class Release189 {
             var monitor=new UpdateChecker();
             monitor.Load(cleanup,()=>true,p=>{},diagnostics.Add);
             monitor.FinishLayout();
-            check(File.Exists(active)&&!File.Exists(oldKsm)&&!File.Exists(obsolete)&&!File.Exists(Path.Combine(isolated,ReleaseInstall.TransportName)),"Already versioned KSM still clears multiple verified leftovers across both locations");
+            check(File.Exists(active)&&!File.Exists(oldKsm)&&File.Exists(obsolete)!=known&&!File.Exists(Path.Combine(isolated,ReleaseInstall.TransportName)),"Already versioned KSM still clears multiple verified leftovers across both locations");
             check(File.ReadAllText(custom)=="custom"&&File.ReadAllText(oldPack)=="changed","Keep custom models and unknown asset data");
-            check(Directory.GetFiles(backups,"*",SearchOption.AllDirectories).Length==3,"Backup is outside KSL discovery and contains all retired files");
+            check(Directory.GetFiles(backups,"*",SearchOption.AllDirectories).Length==(known?3:2),"Backup is outside KSL discovery and contains all retired files");
             monitor.FinishLayout();
             check(Directory.GetDirectories(backups).Length==1&&File.Exists(active),"Second start leaves backup untouched");
             check(ReleaseHistory.KnownModule("sha256:eac4e64d658a74bfcb7a1e1a800d427a8972835662627282075384c88d85095c")&&

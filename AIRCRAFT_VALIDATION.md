@@ -177,7 +177,7 @@ For each plane verify the camera at neutral, maximum freelook, and on returning 
 | Supermarine Spitfire Mk Vb | — | — | — | — | — | — |
 | UFO • Flying Saucer | — | — | — | — | — | — |
 | AH-1S Cobra | — | — | — | — | — | — |
-| Mi-24 Hind | — | — | — | — | — | — |
+| Mi-28N Havoc | — | — | — | — | — | — |
 | AH-6 Little Bird | — | — | — | — | — | — |
 | MH-6 Little Bird | — | — | — | — | — | — |
 | Ka-52 Alligator | — | — | — | — | — | — |

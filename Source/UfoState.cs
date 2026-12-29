@@ -36,8 +36,14 @@ namespace DriftFlight {
         }
     }
     public static class TractorRules {
-        public const float WarpSpeed=425f,FollowSpeed=475f,FollowAcceleration=640f;
+        public const float WarpSpeed=425f,ExitSpeed=6f,FollowSpeed=475f,FollowAcceleration=640f;
         public static float WarpClimb(float height)=>(float)Math.Sqrt(125*125+Math.Max(0,2*245*(3200-height)))-125;
+        // Slow along the nose near the ceiling. Clamping just Y bends the trajectory.
+        public static float ExitFactor(float magnitude)=>magnitude>ExitSpeed?ExitSpeed/magnitude:1f;
+        public static float NoseSpeed(float forwardSpeed,float noseY,float height,float dt){
+            float limit=noseY>0?Math.Min(WarpSpeed,WarpClimb(height)/noseY):WarpSpeed;
+            return Math.Min(limit,Math.Max(0,forwardSpeed)+345f*dt);
+        }
         public const float Range=42f,MinHeight=4f,HoldHeight=7.5f,MaxCaptureSeconds=120f;
         // Acquisition remains narrow. Travel tolerates network lag only after consent.
         public static bool InTransit(float distance,float speed=0)=>distance>=0 &&

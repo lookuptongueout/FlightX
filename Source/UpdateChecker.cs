@@ -7,7 +7,7 @@ namespace DriftFlight.CarX {
     internal sealed class UpdateChecker {
         const string Endpoint="https://api.github.com/repos/lookuptongueout/FlightX/releases/latest";
         const string Page="https://github.com/lookuptongueout/FlightX/releases/";
-        enum Step { Pack, RepairZip, Metadata, Upgrade }
+        enum Step { RepairZip, Metadata, Upgrade }
         [Serializable] sealed class Asset {
             public string name="",state="",digest="";
             public int size=0;
@@ -79,19 +79,6 @@ namespace DriftFlight.CarX {
             string details=step+" failed ("+reason+")";
             log?.Invoke(details);
             Close();
-            // This previously published pack is byte-identical. Never use it
-            // after a data change, even if a future ZIP download fails.
-            if(step==Step.RepairZip&&!ready()&&string.Equals(AssetPackIdentity.Sha256,
-               "76a2dda10dcae69022128a25c0a44ac0d6ead30e962e46c585e14389f37728ad",StringComparison.Ordinal)){
-                try{
-                    Get(Step.Pack,Download(new Version(1,8,11),"FlightX.v1.8.11.assets"));
-                    status="Trying verified backup data…";
-                    return;
-                }catch(Exception ex){
-                    details="Pack failed ("+ex.GetType().Name+")";
-                    log?.Invoke(details);
-                }
-            }
             status=details+". Retry or use the release ZIP.";
             failed=true;
             nextPoll=Time.realtimeSinceStartup+300;
@@ -117,7 +104,7 @@ namespace DriftFlight.CarX {
             Get(Step.Upgrade,Download(target,file.name));
         }
         void Repair(byte[] bytes){
-            var pack=step==Step.Pack?new AssetPack(bytes):ReleaseInstall.ReadRepairZip(bytes);
+            var pack=ReleaseInstall.ReadRepairZip(bytes);
             // Keep flying even if the Steam folder is read-only.
             mount(pack);
             try{
@@ -140,14 +127,14 @@ namespace DriftFlight.CarX {
                 return;
             }
             try{
-                int cap=step==Step.Metadata?524288:step==Step.Pack?AssetPackIdentity.ByteCount:
+                int cap=step==Step.Metadata?524288:
                     step==Step.Upgrade?file.size:ReleaseInstall.Limit;
                 if(request.isDone&&(request.result!=UnityWebRequest.Result.Success||request.responseCode!=200)){
                     Fail(request.responseCode>0?"HTTP "+request.responseCode:request.result.ToString());return;
                 }
                 if(request.downloadedBytes>(ulong)cap){Fail("oversized response");return;}
-                if(step==Step.Pack||step==Step.Upgrade)
-                    status=(step==Step.Pack?"Downloading aircraft pack":"Downloading FlightX "+target)+" • "+(100*request.downloadedBytes/(ulong)cap)+"%";
+                if(step==Step.RepairZip||step==Step.Upgrade)
+                    status=(step==Step.RepairZip?"Downloading aircraft pack":"Downloading FlightX "+target)+" • "+(100*request.downloadedBytes/(ulong)cap)+"%";
                 if(!request.isDone)return;
                 if(step==Step.Metadata){Metadata();return;}
                 var bytes=request.downloadHandler.data;Close();

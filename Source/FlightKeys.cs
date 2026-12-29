@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using KSL.API;
 using UnityEngine;
@@ -104,7 +104,7 @@ namespace DriftFlight.CarX {
             var key=entry==null?original:entry.Key;
             return layout==0&&original!=KeyCode.Mouse2&&entry!=null&&entry.Key==original?LiveName(entry.Id,Label(key)):Label(key);
         }
-        public void Tick(bool allowed){
+        public void Tick(bool allowed,bool menu=false){
             if(!Kino.UI.IsVisible)Cancel();
             if(Recording&&Time.frameCount>frame){
                 if(Input.GetKeyDown(KeyCode.Escape)){Cancel();return;}
@@ -118,6 +118,10 @@ namespace DriftFlight.CarX {
                     catch{note="Could not save key";}
                     Cancel();return;
                 }
+            }
+            if(menu){
+                foreach(var b in entries)if(b.Original==KeyCode.F6&&b.Key!=KeyCode.None&&(layout!=0||b.Key!=b.Original)&&Input.GetKeyDown(b.Key))b.Action();
+                return;
             }
             if(!allowed||Recording)return;
             foreach(var b in entries)if(Visible(b)&&b.Key!=KeyCode.None&&(layout!=0||b.Original==KeyCode.Mouse2||b.Key!=b.Original)&&(b.Hold?Input.GetKey(b.Key):Input.GetKeyDown(b.Key)))b.Action();

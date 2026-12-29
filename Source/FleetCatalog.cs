@@ -7,6 +7,8 @@ namespace DriftFlight {
   public AircraftProfile(int id,string key,string name,string group,float dimension,float thrust,float turn,float dry,float boost,float lift,bool burner,bool fixedGear,string propulsion,bool armed){
    Id=id;Key=key;Name=name;Group=group;Dimension=dimension;Thrust=thrust;Turn=turn;Dry=dry;Boost=boost;Lift=lift;Burner=burner;FixedGear=fixedGear;Propulsion=propulsion;Armed=armed;
   }
+  public bool Imported => Key=="il76" || Key=="falcon" || Key=="sabre" || Key=="seraph" || Key=="banshee" || Key=="pelican" || Key=="ah6" || Key=="mh6" || Key=="ah64" || Key=="ah1s" || Key=="ka52" || Key=="mi28" || Key=="f15" || Key=="f16" || Key=="f22" || Key=="su27" || Key=="su57" || Key=="a10" || Key=="mig29" || Key=="su25" || Key=="spitfire" || Key=="c172" || Key=="c208" || Key=="c130j" || Key=="kc135" || Key=="tu22" || Key=="tu95";
+  public bool NoseCamera => Key=="banshee" || Key=="pelican" || Key=="seraph";
   public bool Bomber=>Key=="b1"||Key=="b2"; public bool Countermeasures=>Armed||Bomber;
   public bool Rotor=>Propulsion=="rotor";public bool Hover=>Rotor||Ufo;
   public bool Prop=>Propulsion=="prop";public bool Ufo=>Propulsion=="ufo";
@@ -38,15 +40,21 @@ namespace DriftFlight {
    new AircraftProfile(16,"tu160","Tu-160 Blackjack","Russia / USSR",30,0.91f,0.51f,245,340,106,true,false,"jet",false),
    new AircraftProfile(17,"tu22","Tu-22 Blinder","Russia / USSR",28,0.84f,0.52f,230,320,98,true,false,"jet",false),
    new AircraftProfile(18,"tu95","Tu-95MR Bear","Russia / USSR",29,0.7f,0.42f,175,175,82,false,false,"prop",false),
-   new AircraftProfile(19,"c172","Cessna 172P Skyhawk","Light aircraft",11,0.47f,0.85f,120,120,53,false,true,"prop",false),
+   new AircraftProfile(19,"c172","Cessna 172SP Skyhawk","Light aircraft",11,0.47f,0.85f,120,120,53,false,true,"prop",false),
    new AircraftProfile(20,"c208","Cessna 208 Caravan","Light aircraft",12,0.58f,0.68f,155,155,65,false,true,"prop",false),
    new AircraftProfile(21,"spitfire","Supermarine Spitfire Mk Vb","Light aircraft",11,0.69f,1.08f,185,185,65,false,false,"prop",false),
    new AircraftProfile(22,"ufo","UFO • Flying Saucer","Experimental",11,0.95f,1.2f,260,260,70,false,true,"ufo",false),
-   new AircraftProfile(23,"ah1s","AH-1S Cobra","Helicopters",13.5f,1,1,239,239,1,false,true,"rotor",true),
-   new AircraftProfile(24,"mi24","Mi-24 Hind","Helicopters",17.2f,.84f,.79f,268,268,1,false,false,"rotor",true),
+   new AircraftProfile(23,"ah1s","AH-1 Cobra","Helicopters",13.5f,1,1,239,239,1,false,true,"rotor",true),
+   new AircraftProfile(24,"mi28","Mi-28N Havoc","Helicopters",17.2f,.84f,.79f,268,268,1,false,true,"rotor",true),
    new AircraftProfile(25,"ah6","AH-6 Little Bird","Helicopters",8.4f,1.21f,1.31f,214,214,1,false,true,"rotor",true),
    new AircraftProfile(26,"mh6","MH-6 Little Bird","Helicopters",8.4f,1.24f,1.32f,211,211,1,false,true,"rotor",false),
    new AircraftProfile(27,"ka52","Ka-52 Alligator","Helicopters",14.5f,1.08f,1.04f,257,257,1,false,false,"rotor",true),
+   new AircraftProfile(28,"ah64","AH-64E Apache Guardian","Helicopters",17.8f,.97f,.96f,260,260,1,false,true,"rotor",true),
+   new AircraftProfile(29,"falcon","UH-144 Falcon","Halo",13,1.06f,1.02f,260,260,1,false,true,"rotor",true),
+   new AircraftProfile(30,"sabre","YSS-1000 Sabre","Halo",18,1.15f,1.07f,267,390,98,true,true,"jet",true),
+   new AircraftProfile(31,"seraph","Seraph","Halo",17,1.1f,1.12f,264,380,97,true,true,"jet",true),
+   new AircraftProfile(32,"banshee","Space Banshee","Halo",10,1.14f,1.24f,239,335,81,true,true,"jet",true),
+   new AircraftProfile(33,"pelican","Pelican","Halo",20,.91f,.76f,238,238,1,false,true,"rotor",false),
   };
   public static bool Valid(int id)=>id>=0&&id<All.Length;
   public static AircraftProfile Get(int id)=>Valid(id)?All[id]:All[0];

@@ -62,11 +62,24 @@ namespace DriftFlight.CarX {
                             // The imported mesh is often explicitly double-sided (canopy, control panels).
                             if(mat.HasProperty("_DoubleSidedEnable")){mat.SetFloat("_DoubleSidedEnable",1);mat.EnableKeyword("_DOUBLESIDED_ON");}
                             if(mat.HasProperty("_CullMode"))mat.SetInt("_CullMode",0);
+                            if(mat.HasProperty("_CullModeForward"))mat.SetInt("_CullModeForward",0);
                         }
                         var v=new Vector3[n];var normals=new Vector3[n];var uv=new Vector2[n];var ix=new int[n];
                         using(var vertices=new BinaryReader(new MemoryStream(PackedAsset.ReadVertices(r,n,indexed),false)))
                         for(int j=0;j<n;j++){v[j]=V(vertices);normals[j]=V(vertices);uv[j]=new Vector2(vertices.ReadSingle(),vertices.ReadSingle());ix[j]=j;}
                         var mesh=new Mesh{name=profile.Key+" "+p.Name};created.Add(mesh);mesh.vertices=v;mesh.normals=normals;mesh.uv=uv;mesh.triangles=ix;mesh.RecalculateBounds();
+                        if(p.Role==6){
+                            if(!materials.TryGetValue("glass",out mat)){
+                                mat=VaporFx.GlowMaterial(new Color(.15f,.24f,.29f,profile.Key=="f16"?.035f:.085f),true);
+                                if(mat){
+                                    if(mat.HasProperty("_EmissiveColor"))mat.SetColor("_EmissiveColor",Color.black);
+                                    if(mat.HasProperty("_UnlitColorMap"))mat.SetTexture("_UnlitColorMap",Texture2D.whiteTexture);
+                                    created.Add(mat);
+                                }
+                                materials["glass"]=mat;
+                            }
+                            if(!mat)continue;
+                        }
                         p.Mesh=mesh;p.Mat=mat;g.Parts.Add(p);
                     }
                 }
@@ -96,6 +109,12 @@ namespace DriftFlight.CarX {
                     }
                     go.AddComponent<MeshFilter>().sharedMesh=p.Mesh;
                     var mr=go.AddComponent<MeshRenderer>();mr.sharedMaterial=p.Mat;
+                    if(p.Name.StartsWith("deck20_",StringComparison.Ordinal)){
+                        link.FleetVisual.Deck.Add(mr);mr.enabled=false;
+                    }
+                    if(p.Name.StartsWith("outer20_",StringComparison.Ordinal))link.FleetVisual.ExteriorOnly.Add(mr);
+                    if(p.Name=="pilot_stick"){link.FleetVisual.Stick=go.transform;}
+                    if(p.Name=="pilot_yoke"||p.Name=="deck20_yoke"){link.FleetVisual.Yoke=go.transform;link.FleetVisual.YokeHome=p.Pivot;}
                     if(p.Role==0)link.FleetVisual.Hull.Add(go.GetComponent<MeshFilter>());
                     if(!link.Aircraft&&p.Role==0)link.Aircraft=go.transform;
                     if(p.Role==6){link.FleetVisual.Glass.Add(mr);if(!link.AssetCanopy)link.AssetCanopy=go.transform;}
@@ -146,7 +165,14 @@ namespace DriftFlight.CarX {
         }
     }
     internal sealed class FleetInstance {
-        public Transform Shell;
+        public Transform Shell,Yoke,Stick;
+        public Vector3 YokeHome;
+        public void PoseYoke(float pitch,float roll){
+            if(Stick)Stick.localRotation=Quaternion.Euler(-pitch*10f,0,-roll*12f);
+            if(!Yoke)return;
+            Yoke.localPosition=YokeHome-Vector3.forward*(.024f*pitch);
+            Yoke.localRotation=Quaternion.AngleAxis(-32f*roll,Vector3.forward);
+        }
         public readonly List<FleetMotion> Motions=new List<FleetMotion>();
         float sweep,bay;
         public bool BayCommand;
@@ -159,6 +185,7 @@ namespace DriftFlight.CarX {
         }
         public readonly List<FleetGearPart> Gear=new List<FleetGearPart>(),Doors=new List<FleetGearPart>();
         public readonly List<MeshFilter> Hull=new List<MeshFilter>();
+        public readonly List<Renderer> Deck=new List<Renderer>(),ExteriorOnly=new List<Renderer>();
         public readonly List<Renderer> Glass=new List<Renderer>(),Frame=new List<Renderer>();
         public readonly List<Transform> Props=new List<Transform>();
         public readonly List<Renderer> Lights=new List<Renderer>();
@@ -177,6 +204,8 @@ namespace DriftFlight.CarX {
         public bool Rotor;float angle;
         public void Update(float rpm,bool cockpit,bool clear,bool visible){
             UpdateLights(rpm,visible);
+            foreach(var r in Deck)if(r)r.enabled=visible&&cockpit;
+            foreach(var r in ExteriorOnly)if(r)r.enabled=visible&&!cockpit;
             foreach(var r in Glass)if(r)r.enabled=visible&&!cockpit;
             foreach(var r in Frame)if(r)r.enabled=visible&&(!cockpit||!clear);
             if(!visible)return;

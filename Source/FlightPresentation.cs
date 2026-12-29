@@ -51,6 +51,8 @@ namespace DriftFlight.CarX
         }
         float orbitYaw,orbitPitch=10,zoomFactor=1f,nextDonorScan;
         IPilot pilot;
+        // Some source models already contain crew. An exterior-only view has no seat.
+        bool IncludePilot=>!link.Profile.Ufo&&!link.Profile.NoseCamera&&link.Profile.Key!="ah64";
         void StartPilot(){
             string key=link.Profile.Key;
             pilot=key=="c172"||key=="c208"?(IPilot)new NativePilot(link):new MilitaryPilot(link);
@@ -75,24 +77,17 @@ namespace DriftFlight.CarX
         public void Recenter(){orbitYaw=0;orbitPitch=view==2?0:10;Freelook=false;LookX=LookY=0;}
         public string Status {get;private set;}="";
         public string PilotStatus=>pilot?.Description??"";
-        public string View => view==0?"NATIVE":view==1?"CHASE":link.Profile.Ufo?"FIRST PERSON":"COCKPIT";
+        public string View => view==0?"NATIVE":view==1?"CHASE":(link.Profile.Ufo||link.Profile.NoseCamera)?"FIRST PERSON":"COCKPIT";
         public FlightPresentation(CarXBinding binding){link=binding;view=binding.Standalone?1:0;}
         void Attempt(string name,Action a){try{a();}catch(Exception e){Status+=(Status.Length==0?"":" | ")+name+": "+CarXBinding.Root(e);}}
-        void Glazing(){
-            if(link.FleetVisual==null||link.FleetVisual.Glass.Count==0)return;
-            var mat=VaporFx.GlowMaterial(new Color(.22f,.43f,.53f,.15f),true);
-            if(!mat)return;
-            created.Add(mat);
-            foreach(var r in link.FleetVisual.Glass)if(r)r.sharedMaterial=mat;
-        }
         public void Start()
         {
-            if(!link.Profile.Ufo)Attempt("Pilot",()=>{StartPilot();});
-            if(link.AircraftId!=0&&!link.Profile.Ufo)Attempt("Fleet cockpit",()=>{
+            if(IncludePilot)Attempt("Pilot",()=>{StartPilot();});
+            if(link.AircraftId!=0&&!link.Profile.Ufo&&!link.Profile.Imported)Attempt("Fleet cockpit",()=>{
                 cockpit=new FleetCockpit(link);
                 try{cockpit.Build();}catch{cockpit.Dispose();cockpit=null;throw;}
             });
-            Attempt("Glazing",Glazing);
+
             Attempt("Car visuals",HideDonor);
             Attempt("Car sound",MuteDonor);
             Attempt("Jet audio",()=>CreateAudio(false));
@@ -128,6 +123,11 @@ namespace DriftFlight.CarX
                 {muted[b]=b.enabled;b.enabled=false;}
             }
             if(muted.Count==0)throw new InvalidOperationException("No matching local FMOD car audio components.");
+            foreach(var root in new Component[]{(Component)link.Car,link.Anchor})if(root)
+                foreach(var light in root.GetComponentsInChildren<Light>(true))
+                    if(light&&light.type!=LightType.Directional&&!muted.ContainsKey(light)&&!light.transform.IsChildOf(link.Body.transform)){
+                        muted.Add(light,light.enabled);light.enabled=false;
+                    }
         }
         void CreateAudio(bool remote){
             fmod=new FmodJetAudio(link.Profile.Propulsion,remote);
@@ -233,7 +233,7 @@ namespace DriftFlight.CarX
                 orbitPitch=Mathf.Lerp(orbitPitch,view==2?0:10,t0);
             }
             var look=Quaternion.Euler(orbitPitch,orbitYaw,0);
-            if(link.AssetCanopy){var canopy=link.AssetCanopy.GetComponent<Renderer>();if(canopy)canopy.enabled=view!=2&&crashHidden.Count==0;}
+            if(link.FleetVisual==null&&link.AssetCanopy){var canopy=link.AssetCanopy.GetComponent<Renderer>();if(canopy)canopy.enabled=view!=2&&crashHidden.Count==0;}
             if(link.CockpitFrame){
                 var frame=link.CockpitFrame.GetComponent<Renderer>();
                 if(frame)frame.enabled=crashHidden.Count==0&&(view!=2||!ClearCockpit);
@@ -244,8 +244,10 @@ namespace DriftFlight.CarX
                 var cb=link.CanopyBounds;
                 var eye=t.TransformPoint(link.AircraftId==0?new Vector3(cb.center.x,1.00f,4.58f):link.FleetGeometry.Eye);
                 if(cockpit!=null)eye=cockpit.Eye;
-                if(pilot!=null&&(link.Profile.Key!="an12"&&link.Profile.Key!="f15"||cockpit==null)&&pilot.Eye(out var actualEye))eye=actualEye;
-                c.transform.SetPositionAndRotation(eye,t.rotation*look);
+                if(cockpit==null&&!link.Profile.Imported&&pilot!=null&&pilot.Eye(out var actualEye))eye=actualEye;
+                float tilt=link.Profile.Key=="mi28"?4f:link.Profile.Key=="c130j"?9f:link.Profile.Key=="tu22"?7f:
+                    link.Profile.Key=="mh6"||link.Profile.Key=="c172"||link.Profile.Key=="c208"?6f:0f;
+                c.transform.SetPositionAndRotation(eye,t.rotation*Quaternion.Euler(orbitPitch+tilt,orbitYaw,0));
                 c.fieldOfView=Mathf.Clamp(CockpitFov,75f,105f)+extraFov*.42f;c.nearClipPlane=.025f;
             }else{
                 var target=t.TransformPoint(b.center+Vector3.forward*b.size.z*.08f);
@@ -279,10 +281,11 @@ namespace DriftFlight.CarX
             if(fmod!=null)try{fmod.Update(e.Rpm,speed,burner,paused,view==2,(int)e.Mode);}catch{fmod.Dispose();fmod=null;Status+=" | FMOD playback lost";}
             if(!paused)SmoothCrew(ref pitch,ref roll,ref yaw,lever);
             if(link.Controls!=null)link.Controls.Update(e,pitch,roll,yaw);
+            link.FleetVisual?.PoseYoke(pitch,roll);
             if(pilot!=null&&crashHidden.Count==0)Attempt("Pilot pose",()=>pilot.Update(e,pitch,roll,yaw,power));
             if(cockpit!=null&&crashHidden.Count==0){
                 cockpit.SetCockpit(view==2);
-                cockpit.Update(yaw,pitch,roll,power,speed,e.Rpm,ClearCockpit);
+                cockpit.Update(yaw,pitch,roll,power,speed,e.Rpm,false);
             }
             Exhaust(e.Rpm,burner,e.Ready);
             if(link.CustomExterior)link.CustomExterior.forceRenderingOff=view==2;
@@ -297,7 +300,7 @@ namespace DriftFlight.CarX
             var rel=link.Body.position-listener.transform.position;
             fmod.Pass(rel.magnitude,speed,Vector3.Dot(rel.normalized,listener.transform.right));
         }
-        public void StartRemote(){Attempt("Glazing",Glazing);Attempt("Remote exhaust",CreatePlume);Attempt("Remote surfaces",PrepareMesh);if(!link.Profile.Ufo)Attempt("Remote vapor",()=>vapor.Build(link));}
+        public void StartRemote(){Attempt("Remote exhaust",CreatePlume);Attempt("Remote surfaces",PrepareMesh);if(!link.Profile.Ufo)Attempt("Remote vapor",()=>vapor.Build(link));}
         public void UpdateRemote(float rpm,float speed,bool burner,float pitch,float roll,float yaw,bool vaporOn,float gear=0,float throttle=0,int engineState=0,bool airbrake=false)
         {
             var audioCam=Camera.main;
@@ -310,13 +313,14 @@ namespace DriftFlight.CarX
             link.FleetVisual?.UpdateMotion(speed,gear,crashHidden.Count==0);
             if(crashHidden.Count>0)return;
             SmoothCrew(ref pitch,ref roll,ref yaw,throttle);throttle=power;
+            link.FleetVisual?.PoseYoke(pitch,roll);
             link.Controls?.UpdateVisual((EngineSpool.State)engineState,throttle,pitch,roll,yaw);
             var cam=Camera.main;
             float distance=cam?Vector3.Distance(cam.transform.position,link.Body.position):1000f;
             if(pilot!=null&&(distance>110f||(pilot is NativePilot&&link.PilotSource&&link.PilotSource!=pilotSource))){
                 pilot.Dispose();pilot=null;
             }
-            if(!link.Profile.Ufo&&distance<75f&&pilot==null&&!remotePilotFailed){
+            if(IncludePilot&&distance<75f&&pilot==null&&!remotePilotFailed){
                 try{pilotSource=link.PilotSource;StartPilot();}
                 catch{pilot?.Dispose();pilot=null;remotePilotFailed=true;}
             }

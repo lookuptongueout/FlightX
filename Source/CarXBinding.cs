@@ -103,13 +103,14 @@ namespace DriftFlight.CarX
                 if(RoomScope.Flag(ctrl,"blockControl"))throw new InvalidOperationException("Close menus and stop the car before spawning.");
                 if(anchor.velocity.magnitude>1.5f||anchor.transform.up.y<.94f)throw new InvalidOperationException("Park upright in a clear area before spawning.");
                 var forward=Vector3.ProjectOnPlane(anchor.transform.forward,Vector3.up).normalized;
-                var rotation=Quaternion.LookRotation(forward,Vector3.up);
+                var heading=Quaternion.LookRotation(forward,Vector3.up);
+                var rotation=heading;
                 Vector3 pos=Vector3.zero;bool found=false;
                 var model=aircraftId==0?null:assets.FleetGeometry(aircraftId);
                 if(model!=null)rotation*=Quaternion.Euler(-model.GroundPitch,0,0);
                 float spacing=model==null?1:Mathf.Max(1,model.Bounds.size.magnitude/17f);
                 foreach(var offset in new[]{Vector3.zero,new Vector3(0,0,18),new Vector3(15,0,12),new Vector3(-15,0,12),new Vector3(0,0,-18),new Vector3(0,0,35),new Vector3(25,0,25),new Vector3(-25,0,25),new Vector3(0,0,-35)}){
-                    var center=anchor.position+rotation*(offset*spacing);
+                    var center=anchor.position+heading*(offset*spacing);
                     if(FindSpawn(center,rotation,anchor,out pos,model)){found=true;break;}
                 }
                 if(!found)throw new InvalidOperationException("No clear flat aircraft spawn near car. Park on an open road or wide area.");
@@ -126,7 +127,7 @@ namespace DriftFlight.CarX
                 h=hit.point.y;best=hit.distance;found=true;
             }return found;
         }
-        static bool FindSpawn(Vector3 center,Quaternion rotation,Rigidbody anchor,out Vector3 pos,FleetAsset.Geometry model=null){
+        static bool FindSpawn(Vector3 center,Quaternion rotation,Rigidbody anchor,out Vector3 pos,FleetAsset.Geometry model=null,Rigidbody outgoing=null){
             pos=center;float ground;if(!Ground(center,out ground)||Mathf.Abs(ground-center.y)>4f)return false;
             foreach(var delta in model==null?new[]{new Vector3(-4,0,0),new Vector3(4,0,0),new Vector3(0,0,6),new Vector3(0,0,-6)}:model.Wheels){
                 float h;if(!Ground(center+rotation*new Vector3(delta.x,0,delta.z),out h)||Mathf.Abs(h-ground)>1.1f)return false;
@@ -136,9 +137,38 @@ namespace DriftFlight.CarX
             pos=new Vector3(center.x,ground+support,center.z);
             var boxCenter=model==null?pos+Vector3.up*.3f:pos+rotation*model.Bounds.center;
             var boxHalf=model==null?new Vector3(5.8f,1.7f,7.25f):model.Bounds.extents*.94f;
+            // A pitched taildragger has empty space under its tail. The low rear
+            // corner of the tilted bounds must not turn the runway into an obstacle.
+            if(model!=null && Mathf.Abs(model.GroundPitch)>.01f){
+                float theta=Mathf.Abs(model.GroundPitch)*Mathf.Deg2Rad;
+                float sn=Mathf.Sin(theta),cs=Mathf.Cos(theta);
+                float top=boxCenter.y+boxHalf.y*cs+boxHalf.z*sn;
+                float floor=ground+.09f;
+                boxHalf.z=boxHalf.z*cs+boxHalf.y*sn;
+                boxHalf.y=(top-floor)*.5f;
+                boxCenter.y=floor+boxHalf.y;
+                rotation=Quaternion.LookRotation(Vector3.ProjectOnPlane(rotation*Vector3.forward,Vector3.up),Vector3.up);
+            }
             foreach(var collider in Physics.OverlapBox(boxCenter,boxHalf,rotation,~0,QueryTriggerInteraction.Ignore))
-                if(collider&&collider.attachedRigidbody!=anchor&&!collider.transform.IsChildOf(anchor.transform))return false;
+                if(collider&&(!outgoing||collider.attachedRigidbody!=outgoing)&&collider.attachedRigidbody!=anchor&&!collider.transform.IsChildOf(anchor.transform))return false;
             return true;
+        }
+        public CarXBinding Replacement(AircraftAsset assets,int id,Vector3 start,Quaternion heading,bool airborne){
+            if(!StillValid()||Paused)throw new InvalidOperationException("Flight unavailable");
+            var model=id==0?null:assets.FleetGeometry(id);
+            var rotation=heading*Quaternion.Euler(-(model?.GroundPitch??0f),0,0);
+            if(!FindSpawn(start,rotation,Anchor,out var pos,model,Body))
+                throw new InvalidOperationException("No space for this aircraft at the reset point.");
+            if(airborne){
+                Bounds bounds=model==null?new Bounds(Vector3.zero,new Vector3(11.6f,5.5f,16f)):model.Bounds;
+                foreach(var c in Physics.OverlapBox(Body.position+Body.rotation*bounds.center,bounds.extents,Body.rotation,~0,QueryTriggerInteraction.Ignore))
+                    if(c&&c.attachedRigidbody!=Body&&c.attachedRigidbody!=Anchor)
+                        throw new InvalidOperationException("Move clear of obstacles before swapping.");
+            }
+            var next=assets.Create(pos,rotation,false,id);
+            next.Control=Control;next.Car=Car;next.Anchor=Anchor;next.Scope=Scope;next.originalBlock=originalBlock;
+            next.Bound=true;next.MirrorEnabled=MirrorEnabled;next.Mirrored=Mirrored;
+            return next;
         }
         public void SuspendNative(){
             if(!Bound||!Body||!Alive(Control)||!Scope.Valid)throw new InvalidOperationException("Flight scope not ready.");
