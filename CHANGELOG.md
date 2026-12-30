@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.8.24
+
+- Fly the UFO with the same mouse pitch and roll response used by modern helicopters. Mouse steering starts enabled. **Z** toggles it independently of helicopter preferences. **C** switches to freelook.
+- Removed the center-screen tractor release prompt for passengers. **K** and **F5** still release you.
+- Reduced the number of transparent effects in tractor beams, shared vehicle scans across players and skipped detailed collision tests for vehicles whose paths cannot overlap.
+- Active UFO and tractor updates aim for 24 sends per second across different frame rates. A stalled frame no longer shifts every later update. The sync format, release controls and two-minute limit are unchanged.
+
 ## 1.8.23
 
 - Pitch, roll and yaw move the exterior flight controls on 21 planes. Added hinges to 15 aircraft and corrected conventional rudder direction. The B-1 uses roll spoilers and the B-2 uses elevons and split drag rudders. The F-35, helicopters, UFO and Halo vehicles keep their existing controls.

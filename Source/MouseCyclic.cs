@@ -3,6 +3,8 @@ namespace DriftFlight.CarX {
     // Integrate relative mouse travel once per render frame. Deliver it to the
     // existing cyclic inputs over physics ticks, including frames with no tick.
     internal sealed class MouseCyclic {
+        internal static bool Enabled(int layout,bool classicHeli,bool heliMouse,bool ufoMouse)=>
+            layout==3?ufoMouse:layout==2&&!classicHeli&&heliMouse;
         float pitchTravel,rollTravel;
         const float MaxTravel=.075f;
         public void Clear(){pitchTravel=rollTravel=0;}

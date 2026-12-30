@@ -28,6 +28,16 @@ static class Release187 {
         keys.SelectLayout(2);check(keys.Name(KeyCode.J)=="J","Classic helicopter preset retained");
         keys.SelectLayout(1);check(keys.Name(KeyCode.K)=="X","Plane target remains X");
         keys.SelectLayout(4);check(keys.Name(KeyCode.K)=="T","Helicopter target restored");
+        keys.SelectLayout(3);
+        actions.Clear();Input.key=KeyCode.Z;keys.Tick(false);
+        check(actions.Count==0,"UFO mouse toggle respects blocked input");
+        keys.Tick(true);
+        check(actions.SequenceEqual(new[]{KeyCode.Z}),"Z toggles UFO mouse steering");
+        Input.key=KeyCode.None;
+        check(MouseCyclic.Enabled(3,true,false,true)&&!MouseCyclic.Enabled(3,false,true,false),"UFO mouse preference independent of helicopter bindings");
+        check(MouseCyclic.Enabled(2,false,true,false)&&!MouseCyclic.Enabled(2,true,true,true)&&!MouseCyclic.Enabled(2,false,false,true),"Helicopter steering preferences retained");
+        check(!MouseCyclic.Enabled(1,false,true,true)&&!MouseCyclic.Enabled(0,false,true,true),"Planes do not use cyclic");
+        keys.SelectLayout(4);
         var cyclic=new MouseCyclic();
         float pitch=0,roll=0;
         cyclic.Add(1,1,1);cyclic.Apply(.02f,ref pitch,ref roll);

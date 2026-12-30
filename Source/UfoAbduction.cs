@@ -8,6 +8,7 @@ namespace DriftFlight.CarX {
     internal sealed class UfoAbduction:IDisposable {
         readonly FlightSync sync;
         readonly List<ulong> ids=new List<ulong>();
+        readonly UfoState outgoing=new UfoState();
         FlightSession flight;
         ulong selected,pending,captor,blocked;
         ulong lastRoom;
@@ -20,10 +21,8 @@ namespace DriftFlight.CarX {
         public bool Pending=>pending!=0;
         public string Status{get;private set;}="";
         readonly FlightKeys keys;
-        readonly PadInput pad;
-        string SelectLabel=>keys.Name(KeyCode.K)+(pad.Enabled&&pad.Button(9)!="Unavailable"&&pad.Button(9)!="Unassigned"?" / "+pad.Button(9):"");
         string ReleaseLabel=>keys.Name(KeyCode.F5);
-        public UfoAbduction(FlightSync s,FlightKeys keys,PadInput pad){sync=s;this.keys=keys;this.pad=pad;}
+        public UfoAbduction(FlightSync s,FlightKeys keys){sync=s;this.keys=keys;}
         public void DrawSettings(){
             Kino.UI.Label($"Tractor beams capture automatically during sync. {ReleaseLabel} releases.");
         }
@@ -37,7 +36,8 @@ namespace DriftFlight.CarX {
             int n=RoomScope.NetworkId(car);if(n<0)n=int.MaxValue;
             b=RoomScope.Get(car,"getRigidbody") as Rigidbody;nativeId=n;return b&&!b.isKinematic;
         }
-        static bool InBeam(Vector3 source,Vector3 target,bool traveling=false,float speed=0){
+        readonly RaycastHit[] beamHits=new RaycastHit[32];
+        bool InBeam(Vector3 source,Vector3 target,bool traveling=false,float speed=0){
             if(source==target)return false;
             var d=target-source;float h=-d.y,side=new Vector2(d.x,d.z).magnitude;
             if(traveling?!TractorRules.InTransit(d.magnitude,speed):!TractorRules.InBeam(h,side))return false;
@@ -45,8 +45,17 @@ namespace DriftFlight.CarX {
             if(len<.01f)return false;
             // Never pull through scenery. Ignore all rigidbodies here; safety comes
             // from independently verified local target and existing collision physics.
-            foreach(var hit in Physics.RaycastAll(origin,d/len,len,~0,QueryTriggerInteraction.Ignore))
+            var hits=beamHits;
+            int count=Physics.RaycastNonAlloc(origin,d/len,hits,len,~0,QueryTriggerInteraction.Ignore);
+            // A saturated buffer cannot prove clear line of sight.
+            if(count==hits.Length){
+                hits=Physics.RaycastAll(origin,d/len,len,~0,QueryTriggerInteraction.Ignore);
+                count=hits.Length;
+            }
+            for(int i=0;i<count;i++){
+                var hit=hits[i];
                 if(hit.collider&&!hit.rigidbody&&!BarrierFilter.Marked(hit.collider))return false;
+            }
             return true;
         }
         bool ValidUfo=>flight!=null&&flight.Profile.Ufo&&!flight.Crashed&&!flight.Paused&&flight.Engine.Ready&&!flight.ParkingBrake;
@@ -54,13 +63,13 @@ namespace DriftFlight.CarX {
             if(Captured){Release();return;}
             if(flight==null||!flight.Profile.Ufo)return;
             if(selected!=0){TurnOff();return;}
-            SelectTarget(false);
+            SelectTarget();
         }
         public void ToggleBeam(){
             if(beam){TurnOff();return;}
             if(Captured){Status="Release your own capture first";return;}
             if(!ValidUfo){Status="Start the UFO and release parking brake";return;}
-            beam=true;SelectTarget(false);Status=selected!=0?"Tractor beam — acquiring":"Tractor beam active — no target";
+            beam=true;SelectTarget();Status=selected!=0?"Tractor beam — acquiring":"Tractor beam active — no target";
         }
         public void TurnOff(){beam=false;selected=0;if(flight!=null&&flight.FlightBody&&flight.Profile.Ufo)UfoBeamFx.Set(flight.FlightBody,false,0);}
         public void Release(){
@@ -69,18 +78,23 @@ namespace DriftFlight.CarX {
             captor=0;pending=0;captureStart=0;
         }
         public void Escape(){Release();TurnOff();}
-        void SelectTarget(bool cycle){
+        void SelectTarget(){
             if(!ValidUfo){selected=0;return;}
             sync.TractorIds(ids);
-            ids.RemoveAll(id=>!sync.TryTractor(id,out var p,out var b,out var ufo)||ufo&&(p.Flags&UfoState.Beam)!=0||(p.Flags&UfoState.Allows)==0||(p.Flags&UfoState.Captured)!=0&&p.Captor!=sync.LocalId||!InBeam(flight.FlightBody.position,b));
-            ids.Sort((a,b)=>{
-                sync.TryTractor(a,out _,out var aa,out _);sync.TryTractor(b,out _,out var bb,out _);
-                return (aa-flight.FlightBody.position).sqrMagnitude.CompareTo((bb-flight.FlightBody.position).sqrMagnitude);
-            });
-            if(ids.Count==0){selected=0;return;}
-            int old=ids.IndexOf(selected);
-            if(old<0||cycle)selected=ids[0];
-            if(cycle)Status="Tractor target "+(selected&0xffff).ToString("X4");
+            var origin=flight.FlightBody.position;
+            ulong best=0;
+            float nearest=float.MaxValue;
+            foreach(var id in ids){
+                if(!sync.TryTractor(id,out var p,out var pos,out var ufo)||
+                    (ufo&&(p.Flags&UfoState.Beam)!=0)||(p.Flags&UfoState.Allows)==0||
+                    ((p.Flags&UfoState.Captured)!=0&&p.Captor!=sync.LocalId))continue;
+                float distance=(pos-origin).sqrMagnitude;
+                if(id!=selected&&distance>=nearest)continue;
+                if(!InBeam(origin,pos))continue;
+                if(id==selected)return;
+                best=id;nearest=distance;
+            }
+            selected=best;
         }
         bool RequestValid(ulong who,Rigidbody local){
             return who!=0&&sync.TryTractor(who,out var p,out var b,out var ufo)&&ufo&&(p.Flags&UfoState.Beam)!=0&&p.Target==sync.LocalId&&InBeam(b,local.worldCenterOfMass,captor==who,sync.PeerVelocity(who).magnitude);
@@ -103,7 +117,7 @@ namespace DriftFlight.CarX {
             }
             if(beam&&Time.unscaledTime>=nextScan){
                 nextScan=Time.unscaledTime+.17f;
-                if(selected==0||!sync.TryTractor(selected,out var target,out var targetBody,out _)||(target.Flags&UfoState.Allows)==0||!InBeam(f.FlightBody.position,targetBody,(target.Flags&UfoState.Captured)!=0&&target.Captor==sync.LocalId,Mathf.Max(f.FlightBody.velocity.magnitude,sync.PeerVelocity(selected).magnitude)))SelectTarget(false);
+                if(selected==0||!sync.TryTractor(selected,out var target,out var targetBody,out _)||(target.Flags&UfoState.Allows)==0||!InBeam(f.FlightBody.position,targetBody,(target.Flags&UfoState.Captured)!=0&&target.Captor==sync.LocalId,Mathf.Max(f.FlightBody.velocity.magnitude,sync.PeerVelocity(selected).magnitude)))SelectTarget();
                 if(selected!=0&&sync.TryTractor(selected,out var t,out _,out _)&&(t.Flags&UfoState.Captured)!=0&&t.Captor==sync.LocalId)Status="Tractor beam — engaged";
             }
             bool local=LocalBody(out var body,out var nativeId);
@@ -118,7 +132,10 @@ namespace DriftFlight.CarX {
                     foreach(var id in ids)if(id!=blocked&&RequestValid(id,body)){pending=id;Accept();break;}
                 }
             }
-            var state=new UfoState();
+            // SendTractor serializes immediately. Clear every optional field
+            // when switching from a car to flight or leaving a beam.
+            var state=outgoing;
+            state.ResetPayload();
             if(Allow&&local){state.Flags|=UfoState.Allows;if(nativeId>=0){state.Flags|=UfoState.NativeCar;state.NativeId=nativeId;var p=body.worldCenterOfMass;state.X=p.x;state.Y=p.y;state.Z=p.z;}}
             if(beam){state.Flags|=UfoState.Beam;state.Target=selected;}
             if(Captured){state.Flags|=UfoState.Captured;state.Captor=captor;}
@@ -141,9 +158,6 @@ namespace DriftFlight.CarX {
             local.angularVelocity*=Mathf.Exp(-dt*5f);
         }
         public string Guide=>Captured?$"TRACTOR CAPTURE • {ReleaseLabel} release":beam?selected==0?"TRACTOR ACTIVE • no target":"TRACTOR ACTIVE • target "+(selected&0xffff).ToString("X4"):"TRACTOR STANDBY";
-        public void Draw(){
-            if(Captured)GUI.Box(new Rect((Screen.width-470)*.5f,Screen.height*.17f,470,38),$"TRACTOR CAPTURE • {SelectLabel} or {ReleaseLabel} releases");
-        }
         public void Dispose(){Escape();flight=null;}
     }
 }

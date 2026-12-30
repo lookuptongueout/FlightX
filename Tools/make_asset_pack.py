@@ -6,7 +6,7 @@ from pathlib import Path
 root=Path(__file__).resolve().parent.parent
 source=root/'Source'
 manifest=json.loads((root/'PackedResources.json').read_text())
-filename='FlightX.v1.8.23.assets'
+filename='FlightX.v1.8.24.assets'
 records=[]
 for entry in manifest:
     name=entry['resource']
@@ -32,5 +32,5 @@ sha=hashlib.sha256(out).hexdigest()
     f'        internal const string Sha256="{sha}";\n'
     f'        internal const int ByteCount={len(out)};\n'
     f'        internal const int EntryCount={len(records)};\n'
-    '    }\n}\n')
+    '    }\n}\n', encoding='utf-8', newline='\n')
 print(f'{filename}: {len(records)} data records, {len(out)} bytes, SHA-256 {sha}')

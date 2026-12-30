@@ -11,6 +11,9 @@ namespace DriftFlight {
         public byte Flags;
         public int NativeId=-1;
         public float X,Y,Z;
+        internal void ResetPayload(){
+            Flags=0;Captor=Target=0;NativeId=-1;X=Y=Z=0;
+        }
         public byte[] Encode(){
             using(var s=new MemoryStream(Size))using(var w=new BinaryWriter(s)){
                 w.Write(0x314F4655);w.Write((byte)1);w.Write(Flags);w.Write((ushort)0);
@@ -30,7 +33,7 @@ namespace DriftFlight {
                 if((p.Flags&Captured)!=0?((p.Flags&Allows)==0||p.Captor==0):p.Captor!=0)return false;
                 if((p.Flags&NativeCar)!=0?((p.Flags&Allows)==0||p.NativeId<0):p.NativeId!=-1)return false;
                 if((p.Flags&NativeCar)!=0&&(p.Flags&Beam)!=0)return false;
-                foreach(float f in new[]{p.X,p.Y,p.Z})if(float.IsNaN(f)||float.IsInfinity(f)||Math.Abs(f)>1_000_000)return false;
+                if(!(Math.Abs(p.X)<=1_000_000&&Math.Abs(p.Y)<=1_000_000&&Math.Abs(p.Z)<=1_000_000))return false;
                 state=p;return true;
             }}catch{return false;}
         }
@@ -44,6 +47,17 @@ namespace DriftFlight {
             float limit=noseY>0?Math.Min(WarpSpeed,WarpClimb(height)/noseY):WarpSpeed;
             return Math.Min(limit,Math.Max(0,forwardSpeed)+345f*dt);
         }
+        // Preserve fractional frame time at 24 Hz instead of rounding every
+        // interval up to a whole frame. Never replay missed sends after a stall.
+        public static bool SendDue(float now,bool fast,float idleInterval,ref bool wasFast,ref float due){
+            if(fast&&!wasFast)due=now;
+            wasFast=fast;
+            if(now<due)return false;
+            const float interval=1f/24f;
+            due=fast?(now-due>=interval?now:due)+interval:now+idleInterval;
+            return true;
+        }
+        public static int BeamDetail(float distance)=>distance<45f?8:distance<130f?5:3;
         public const float Range=42f,MinHeight=4f,HoldHeight=7.5f,MaxCaptureSeconds=120f;
         // Acquisition remains narrow. Travel tolerates network lag only after consent.
         public static bool InTransit(float distance,float speed=0)=>distance>=0 &&

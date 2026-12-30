@@ -55,6 +55,7 @@ namespace DriftFlight.CarX {
                 if(b.Original==KeyCode.K)return "Toggle nearest target";
                 if(b.Original==KeyCode.L)return "Launch missile";
             }
+            if(layout==3&&b.Original==KeyCode.Z)return "Toggle mouse pitch and roll";
             if(layout==3&&b.Original==KeyCode.J)return "Twin lasers";
             if(layout==3&&b.Original==KeyCode.N)return "Barrier shield";
             if(layout>=2){
@@ -64,13 +65,16 @@ namespace DriftFlight.CarX {
             }
             return b.Label;
         }
-        bool Visible(Binding b)=>b.Original==KeyCode.H?layout==3:b.Original==KeyCode.Z?layout==1||layout==4:b.Original==KeyCode.C?layout!=0:
+        bool Visible(Binding b)=>b.Original==KeyCode.H?layout==3:b.Original==KeyCode.Z?layout==1||layout==3||layout==4:b.Original==KeyCode.C?layout!=0:
             b.Original!=KeyCode.Mouse1||layout!=0;
         public void SelectLayout(int next){
             if(next==layout)return;
             Cancel();layout=next;note="";
             foreach(var b in entries)b.Key=(KeyCode)Kino.Prefs.Get(Prefix+b.Original,(int)Default(b.Original));
             if(layout==3){
+                // Previously Z was available for custom UFO bindings.
+                var steering=entries.Find(b=>b.Original==KeyCode.Z);
+                if(steering!=null&&entries.Exists(b=>b!=steering&&Visible(b)&&b.Key==steering.Key))steering.Key=KeyCode.None;
                 var hold=entries.Find(b=>b.Original==KeyCode.H);
                 if(hold!=null&&entries.Exists(b=>b!=hold&&Visible(b)&&b.Key==hold.Key))hold.Key=KeyCode.None;
             }

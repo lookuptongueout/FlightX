@@ -41,7 +41,7 @@ namespace DriftFlight.CarX {
                 if(age>.18f){rays.RemoveAt(i);continue;}
                 float alpha=Mathf.Clamp01(1-age/.14f);
                 if(!SoftFx.Visible(p.From,1))continue;
-                foreach(int side in new[]{-1,1}){
+                for(int side=-1;side<=1;side+=2){
                     var a=camera.WorldToScreenPoint(p.From+p.Right*(side*1.85f));
                     var b=camera.WorldToScreenPoint(p.End);
                     if(a.z<.2f||b.z<.2f)continue;

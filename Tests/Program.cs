@@ -282,6 +282,31 @@ Require(UfoState.TryDecode(participant.Encode(),out var decodedParticipant)&&dec
 participant.Flags=UfoState.NativeCar;Require(!UfoState.TryDecode(participant.Encode(),out _),"Reject native car participation without opt-in.");
 participant.Flags=UfoState.Captured;participant.NativeId=-1;participant.Captor=91;Require(!UfoState.TryDecode(participant.Encode(),out _),"Reject capture state without local opt-in.");
 participant.Flags=UfoState.Allows|UfoState.Captured;Require(UfoState.TryDecode(participant.Encode(),out _),"Valid accepted capture state.");
+foreach(int hz in new[]{30,45,60,90,120,144}){
+    bool wasFast=false;
+    float due=0;
+    int count=0;
+    for(int frame=0;frame<hz*60;frame++){
+        float now=(float)frame/hz;
+        if(TractorRules.SendDue(now,true,.22f,ref wasFast,ref due))count++;
+    }
+    Require(Math.Abs(count-1440)<=1,"UFO and tractor cadence over one minute at "+hz+" FPS, sent "+count);
+    Require(TractorRules.SendDue(62,true,.22f,ref wasFast,ref due)&&!TractorRules.SendDue(62.01f,true,.22f,ref wasFast,ref due),"No replay burst after a stall at "+hz+" FPS.");
+}
+{
+    float due=0;bool fast=false;
+    Require(TractorRules.SendDue(0,false,.22f,ref fast,ref due)&&!TractorRules.SendDue(.1f,false,.22f,ref fast,ref due)&&TractorRules.SendDue(.11f,true,.22f,ref fast,ref due),"Active tractor wakes from slow idle updates.");
+}
+Require(TractorRules.BeamDetail(1)==8&&TractorRules.BeamDetail(80)==5&&TractorRules.BeamDetail(150)==3,"Bounded tractor beam samples near and far.");
+{
+    var state=new UfoState{Channel=1,Sender=2,Sequence=8,Flags=UfoState.NativeCar|UfoState.Captured|UfoState.Allows,NativeId=3,Captor=4,X=1,Y=2,Z=3};
+    var first=state.Encode();
+    state.ResetPayload();
+    Require(UfoState.TryDecode(state.Encode(),out var idle)&&idle.Flags==0&&idle.NativeId==-1&&idle.Captor==0&&idle.Target==0&&idle.X==0&&idle.Y==0&&idle.Z==0,"Release clears recycled tractor payload.");
+    Require(UfoState.TryDecode(first,out var oldState)&&oldState.Captor==4&&oldState.NativeId==3,"Reusing tractor state preserves sent data.");
+    state.Flags=UfoState.Beam;state.Target=7;state.ResetPayload();
+    Require(state.Flags==0&&state.Target==0,"No stale beam target after release.");
+}
 Require(TractorRules.InBeam(15,3)&&!TractorRules.InBeam(15,20)&&!TractorRules.InBeam(-5,0)&&!TractorRules.InBeam(43,0),"Tractor beam bounds.");
 Require(!TractorRules.CanCapture(false,true,true,true,15,3)&&!TractorRules.CanCapture(true,false,true,true,15,3)&&!TractorRules.CanCapture(true,true,true,false,15,3)&&TractorRules.CanCapture(true,true,true,true,15,3),"Capture requires opt-in, local acceptance, active beam, UFO and geometry.");
 Require(TractorRules.LiftAccel(200,0)<=30&&TractorRules.LiftAccel(-200,0)>=-20,"Bounded local game lift acceleration.");

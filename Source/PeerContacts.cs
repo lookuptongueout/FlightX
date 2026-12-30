@@ -6,6 +6,7 @@ namespace DriftFlight.CarX {
     internal sealed class PeerContacts {
         Rigidbody local;
         Collider[] hull;
+        readonly System.Collections.Generic.List<BoxCollider> boxes=new System.Collections.Generic.List<BoxCollider>();
         float refresh,shoved=-1;
         public Rigidbody Local(FlightSession flight){
             Rigidbody body=null;
@@ -32,10 +33,20 @@ namespace DriftFlight.CarX {
             if(speed<=7||Vector3.Distance(mine.position,other.position+correction)>45+speed*dt)return;
             if(flight==null&&Time.time<shoved+.45f)return;
             int steps=Mathf.Clamp(Mathf.CeilToInt(speed*dt/.23f),1,64);
-            foreach(var b in other.GetComponentsInChildren<BoxCollider>()){
+            var travel=relative*dt;
+            other.GetComponentsInChildren<BoxCollider>(false,boxes);
+            foreach(var b in boxes){
                 if(!b||!b.enabled||b.isTrigger||b.attachedRigidbody!=other)continue;
+                var otherBounds=b.bounds;
                 foreach(var a in hull){
                     if(!a||!a.enabled||!a.gameObject.activeInHierarchy||a.isTrigger||a.attachedRigidbody!=mine||a.GetType().Name=="WheelCollider")continue;
+                    // Reject disjoint swept bounds before sampling up to 65 poses.
+                    var swept=a.bounds;
+                    swept.center-=correction;
+                    var end=swept;
+                    end.center+=travel;
+                    swept.Encapsulate(end);
+                    if(!swept.Intersects(otherBounds))continue;
                     var center=a.transform.position-correction;
                     for(int i=0;i<=steps;i++){
                         if(!Physics.ComputePenetration(b,b.transform.position,b.transform.rotation,
