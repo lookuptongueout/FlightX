@@ -9,7 +9,7 @@
 
 ## 1.8.23
 
-- Pitch, roll and yaw move the exterior flight controls on 21 planes. Added hinges to 15 aircraft and corrected conventional rudder direction. The B-1 uses roll spoilers and the B-2 uses elevons and split drag rudders. The F-35, helicopters, UFO and Halo vehicles keep their existing controls.
+- Pitch, roll and yaw move the exterior flight controls on 21 planes. Added hinges to 15 aircraft and corrected conventional rudder direction. The B-1 uses roll spoilers and the B-2 uses elevons and split drag rudders. The F-35, helicopters, UFO and Halo-inspired vehicles keep their existing controls.
 - Use the CarX player list (**Tab**) to spectate during flight. FlightX releases the cursor, camera and flight controls, then resumes your previous view when you return. Your aircraft continues to simulate while you watch.
 
 ## 1.8.22
@@ -17,7 +17,7 @@
 - The Mi-28N Havoc replaces the Mi-24 Hind in slot 24. Existing selections carry over. The Havoc uses its own cockpit, cyclic, main rotor, tail rotor and fixed landing gear.
 - Open **F6 → Swap aircraft** during flight to switch aircraft. Finish recovery, tractor operations or warp first.
 - Point the saucer's nose in the direction you want to warp. On exit, speed drops to at most 6 m/s.
-- The roster now has 34 entries, including the AH-64E Apache Guardian, Falcon, Sabre, Seraph, Space Banshee and Pelican.
+- The roster now has 34 entries, including the AH-64E Apache Guardian and five Halo-inspired vehicles. [Fliqpy717](https://sketchfab.com/Fliqpy717) uploaded the Falcon, Sabre, Seraph and Space Banshee to Sketchfab. [dunealex](https://sketchfab.com/dunealex) uploaded the Pelican and credits kduffers’ Halo ships mod.
 - Updated cockpit views, pilot poses and controls on multiple aircraft, including the Cessnas. Corrected Spitfire spawning. The Pelican, Seraph and Space Banshee use nose views.
 
 ## 1.8.16
