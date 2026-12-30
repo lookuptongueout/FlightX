@@ -17,78 +17,145 @@
 <meta property="og:image" content="https://lookuptongueout.github.io/FlightX/flightx.png">
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:radial-gradient(ellipse at 80% 20%,#143957 0,transparent 50%),#081425;color:#eef9ff;font:1.05rem/1.55 system-ui,sans-serif}
-main,header,footer{width:min(100% - 44px,1050px);margin:auto}
-header,footer,nav{display:flex;justify-content:space-between;gap:1em;align-items:center;flex-wrap:wrap}
-header,footer{padding:1.3em 0;color:#aac5d7;font-size:.95rem}
-header{border-bottom:1px solid #345066}
-a{color:#6ce2ed;text-underline-offset:4px}
+:root{color-scheme:dark;--ink:#edf8ff;--muted:#bdd3e2;--cyan:#6fe8f4;--line:#29465c;--mint:#83f0c6;--gold:#ffd08a}
+body{margin:0;color:var(--ink);background:radial-gradient(ellipse 68% 38rem at 82% 12rem,#123856,transparent),#081425;font:1rem/1.6 system-ui,sans-serif}
+main,header,footer{width:min(100% - 44px,1080px);margin:auto}
+header,footer,nav,.actions,.brand{display:flex;align-items:center;gap:1.6rem;flex-wrap:wrap}
+header,footer{justify-content:space-between;padding:1.4rem 0;font-size:.94rem}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.75rem;font-weight:800;letter-spacing:.06em}
+.brand img{border-radius:14%}
+a{color:var(--cyan);text-underline-offset:4px}
+nav a,.brand{color:var(--ink);text-decoration:none}
+nav a:hover{text-decoration:underline;text-decoration-color:var(--cyan)}
 a:hover{color:white}
-a:focus-visible{outline:3px solid #ffcd86;outline-offset:6px}
-.hero{display:grid;grid-template-columns:1.65fr 1fr;align-items:center;gap:5%;padding:clamp(42px,7vw,92px) 0}
-h1{font-size:clamp(2rem,4vw,3.35rem);line-height:1.09;letter-spacing:-.04em;margin:.2em 0 .4em}
-h1 span{display:block;font-size:1.65em;letter-spacing:-.06em;color:#65ebf2}
-p,li{color:#c5dbe8;max-width:55ch}
-.hero img{width:100%;height:auto;border-radius:16%;box-shadow:0 24px 80px #020b16aa}
-nav{margin-top:2em;justify-content:flex-start;gap:1.4em}
-.cta{padding:.85em 1.2em;border-radius:7px;background:#63e5ee;color:#071523;font-weight:750;text-decoration:none}
+a:focus-visible{outline:3px solid var(--gold);outline-offset:5px}
+.hero{display:grid;grid-template-columns:1.7fr 1fr;align-items:center;gap:7%;padding:clamp(42px,6vw,78px) 0}
+h1,h2,h3,p{margin:0}h1,h2{text-wrap:balance}p,li{text-wrap:pretty}
+h1{font-size:clamp(2.2rem,4.6vw,3.85rem);line-height:1.06;letter-spacing:-.048em;margin:.25em 0 .38em}
+h1 span{color:var(--cyan)}
+h2{font-size:clamp(1.5rem,3vw,2rem);line-height:1.2;letter-spacing:-.03em;margin-bottom:.65em}
+h3{font-size:1.25rem;line-height:1.25;margin:.45em 0}
+p,li,td,footer{color:var(--muted)}
+.hero p{font-size:1.085rem;max-width:53ch}
+.hero img{width:100%;max-width:350px;justify-self:center;height:auto;border-radius:15%;box-shadow:0 24px 70px #020b1666}
+.label{font:700 .8rem/1.5 ui-monospace,Consolas,monospace;letter-spacing:.09em;text-transform:uppercase;color:var(--cyan)}
+.actions{margin-top:1.65rem}
+.cta{display:inline-flex;align-items:center;gap:.7em;padding:.82em 1.15em;border-radius:7px;background:var(--cyan);color:#071523;font-weight:750;text-decoration:none}
 .cta:hover{color:#071523;background:white}
-section[aria-labelledby="flying"]{padding:2.2em 0;border-bottom:1px solid #345066}
-section[aria-labelledby="flying"] p{max-width:76ch}
-h3{margin:1.3em 0 0;font-size:1.1rem}
-.guide{border-block:1px solid #345066;padding:2.2em 0;display:grid;grid-template-columns:1.5fr 1fr;gap:7%}
-h2{margin:0 0 .6em;font-size:1.4rem}
+small{display:block;color:#a9c3d5;margin-top:.8em}
+section[id]{scroll-margin-top:1rem;padding:2.65rem 0;border-block-start:1px solid var(--line)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:6%}
+.pair div+div{border-left:1px solid var(--line);padding-left:12%}
+#updates{padding:1.8rem 0}
+#updates h2{font-size:1.35rem;margin:.5rem 0}
+.current{color:var(--mint)}
+.preview{color:var(--gold)}
+#install p+ol,ol+p,p+p{margin-top:.9em}
 ol{padding-left:1.35em;margin:0}
 li{padding:0 0 .65em .3em}
-li::marker{font-weight:bold;color:#68e3eb}
-code,kbd{color:white;font-size:.95em;overflow-wrap:anywhere}
-kbd{border:1px solid #47718a;border-radius:4px;padding:.15em .4em}
-@media(max-width:740px){.hero,.guide{display:block}.hero img{display:none}.guide aside{margin-top:1.35em}header,footer{font-size:.85rem}nav{gap:1em}header:before{content:"";width:54px;height:54px;background:url(flightx.png) center/cover;border-radius:15%}header span{flex:1}}
+li::marker{font-weight:bold;color:var(--cyan)}
+strong,code,kbd{color:var(--ink)}
+code,kbd{font:600 .92em/1.6 ui-monospace,Consolas,monospace}
+code{overflow-wrap:anywhere}
+kbd{border:1px solid #46647d;border-radius:4px;padding:.1em .35em;background:#12293e;white-space:nowrap}
+table{border-collapse:collapse;width:100%;margin:1rem 0}
+th,td{text-align:left;padding:1rem 1rem 1rem 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{width:19%}
+td:nth-child(2){width:40%}
+footer{border-top:1px solid var(--line);padding-bottom:2rem}
+@media(max-width:780px){
+main,header,footer{width:min(100% - 36px,640px)}
+header,footer,nav,.actions{gap:1rem}
+header,footer{font-size:.9rem}
+.hero,.pair{display:block}
+.hero img{display:none}
+.hero p{font-size:1rem}
+.pair div+div{border-left:none;padding:1.6rem 0 0}
+section[id]{padding:2rem 0}
+table,tbody,tr,th,td{display:block}
+tr{padding:.85em 0;border-bottom:1px solid var(--line)}
+th,td,td:nth-child(2){border:none;width:auto;padding:.15em 0}
+th{color:var(--cyan)}
+}
 </style>
 </head>
 <body>
-<header><span>FlightX &nbsp; / &nbsp; PC · Kino · KSL</span><a href="https://github.com/lookuptongueout/FlightX">GitHub project</a></header>
+<header>
+<div class="brand"><img src="flightx.png" width="36" height="36" alt="">FlightX</div>
+<nav aria-label="Main"><a href="#updates">Updates</a><a href="#install">Install</a><a href="#controls">Controls</a><a href="#multiplayer">Multiplayer</a></nav>
+</header>
 <main>
 <section class="hero">
 <div>
-<h1><span>FlightX</span> CarX mod for planes and helicopters</h1>
-<p>FlightX brings 34 aircraft, including six helicopters and five vehicles from Halo, to CarX Drift Racing Online on PC. Take off from a road in Freeride, switch to cockpit view and fly solo or join friends in synced multiplayer combat.</p>
-<nav aria-label="Download and setup">
-<a class="cta" href="https://github.com/lookuptongueout/FlightX/releases/latest">Download FlightX ↓</a>
+<div class="label">PC &nbsp; / &nbsp; Kino + KSL</div>
+<h1><span>FlightX</span> for CarX Drift Racing Online</h1>
+<p>Choose from 34 aircraft in Freeride, including six helicopters, five Halo vehicles and a flying saucer. Fly a solo circuit in a Cessna 172SP or join friends for formation flying and combat.</p>
+<div class="actions">
+<a class="cta" href="https://github.com/lookuptongueout/FlightX/releases/download/v1.8.23/FlightX_v1.8.23_Install.zip">Download FlightX 1.8.23 <span aria-hidden="true">↓</span></a>
 <a href="#install">How to install</a>
-</nav>
+</div>
+<small>Windows · ZIP with aircraft pack · <a href="https://github.com/lookuptongueout/FlightX/releases/tag/v1.8.23">Release notes</a></small>
 </div>
 <img alt="FlightX jet emblem" src="flightx.png" width="512" height="512">
 </section>
-<section class="guide" id="install">
+<section class="pair" id="updates" aria-label="Patch notes">
 <div>
-<h2>Install FlightX with Kino and KSL</h2>
-<p>In the KSL Mod DB, look for <strong>FlightX</strong> by <strong>lookuptongueout</strong> and select <strong>Install</strong>. For a manual install, follow these steps.</p>
+<span class="label current">Available now · 1.8.23</span>
+<h2>Control surfaces and spectating</h2>
+<p>Watch 21 planes respond to pitch, roll and yaw with moving control surfaces. Press <kbd>Tab</kbd> to spectate from the CarX player list. Your aircraft keeps flying while you watch, so park first if you want it to stay put.</p>
+</div>
+<div>
+<span class="label preview">Coming next · 1.8.24</span>
+<h2>Mouse steering for the UFO</h2>
+<p>Steer the UFO like a helicopter and toggle mouse steering with <kbd>Z</kbd>. This patch also reduces the work of drawing tractor beams and steadies sync timing. Passengers can still press <kbd>K</kbd> or <kbd>F5</kbd> to break free without the popup.</p>
+</div>
+</section>
+<section class="pair" id="install" aria-label="Getting started">
+<div>
+<h2>Install FlightX</h2>
+<p>With Kino and KSL installed, open the KSL Mod DB and install <strong>FlightX</strong> by <strong>lookuptongueout</strong>. Restart CarX and let the aircraft pack finish downloading.</p>
+<h3>Manual installation</h3>
 <ol>
-<li>With Kino and KSL installed, close CarX. Back up the old FlightX folder and any loose FlightX KSM outside <code>kino/mods</code>.</li>
-<li>Open the <a href="https://github.com/lookuptongueout/FlightX/releases/latest">latest FlightX release</a> and download the ZIP ending in <code>_Install.zip</code> under Assets. The ZIP already includes the aircraft pack.</li>
-<li>Create <code>CarX Drift Racing Online/kino/mods/FlightX/</code> and extract both files directly into it. Start CarX and check the version in Kino. The module renames itself after verifying the aircraft pack. A Mod DB install with only a KSM downloads missing data automatically.</li>
-<li>Choose an aircraft in Kino’s FlightX menu. During flight, use <kbd>F6</kbd> to swap aircraft. Park in an open Freeride area and press <kbd>Ctrl</kbd> + <kbd>F9</kbd>.</li>
+<li>Close CarX. Back up your FlightX folder and move any loose FlightX KSM files outside <code>kino/mods</code>.</li>
+<li>Extract both files from <code>FlightX_v1.8.23_Install.zip</code> directly into <code>CarX Drift Racing Online/kino/mods/FlightX/</code>.</li>
+<li>Keep the filename ending in <code>v1.8.8.ksm</code>. Start CarX and check for <strong>1.8.23</strong> in Kino. FlightX renames the file after verifying the pack.</li>
 </ol>
 </div>
-<aside>
-<h2>Flight controls</h2>
-<p>Start the engine with <kbd>I</kbd>. Wait for it to spool up, then release the parking brake with <kbd>P</kbd>. Press <kbd>F8</kbd> for your current bindings.</p>
-<p><a href="https://github.com/lookuptongueout/FlightX#plane-controls">Plane controls →</a></p>
-<p><a href="https://github.com/lookuptongueout/FlightX#helicopter-controls">Helicopter controls →</a></p>
-</aside>
+<div>
+<h2>Your first flight</h2>
+<ol>
+<li>Pick an aircraft in <strong>Kino → FlightX</strong>. Park upright in an open area in Freeride and close the menu.</li>
+<li>Press <kbd>Ctrl</kbd> + <kbd>F9</kbd> to enter flight mode. Start the engine with <kbd>I</kbd>. Wait for it to spool up, then release the parking brake with <kbd>P</kbd>.</li>
+<li>For a plane, hold <kbd>Shift</kbd> to build speed and gently pitch up. For a helicopter or UFO, hold <kbd>W</kbd> to climb.</li>
+</ol>
+<p>Press <kbd>V</kbd> to change camera, <kbd>F6</kbd> to open the flight menu and choose <strong>Swap aircraft</strong>, or <kbd>F10</kbd> to return to your car.</p>
+</div>
 </section>
-<section aria-labelledby="flying">
-<h2 id="flying">What can you fly in modded CarX?</h2>
-<p>Try the Cessna 172SP for a first circuit, roll into a turn in the F-35 Lightning II or fly the B-2 Spirit. For a vertical takeoff, choose a helicopter such as the AH-1 Cobra, Mi-28N Havoc or AH-6 Little Bird.</p>
-<h3>How do I fly a plane or helicopter?</h3>
-<p>With the default keyboard layout, hold Shift to increase plane throttle and steer with the mouse. In a helicopter, W and S raise and lower collective, A and D control yaw, and the mouse controls pitch and roll. You can rebind your keyboard or controller in FlightX.</p>
-<h3>Can I fly with friends?</h3>
-<p>Install the same version of FlightX, join the same Freeride room, enable aircraft sync and use matching group codes. Fly in formation or try guns, guided missiles, bombs and flares on equipped aircraft. Players without FlightX see the original car.</p>
-<p><a href="https://github.com/lookuptongueout/FlightX#multiplayer">FlightX multiplayer setup and combat controls →</a></p>
+<section id="controls" aria-labelledby="control-heading">
+<h2 id="control-heading">Flight controls in 1.8.23</h2>
+<p>These are the default keyboard and mouse controls. Press <kbd>F8</kbd> in flight to see your current bindings.</p>
+<table aria-label="Keyboard and mouse controls by aircraft">
+<tbody>
+<tr><th scope="row">Planes</th><td>Steer with the mouse. <kbd>Z</kbd> toggles steering. Use <kbd>W</kbd> / <kbd>S</kbd> for pitch and <kbd>A</kbd> / <kbd>D</kbd> for roll.</td><td><kbd>Shift</kbd> increases throttle and <kbd>Ctrl</kbd> reduces it. Use <kbd>Q</kbd> / <kbd>E</kbd> for yaw, <kbd>G</kbd> for gear and <kbd>C</kbd> for freelook.</td></tr>
+<tr><th scope="row">Helicopters</th><td>Move the mouse for pitch and roll. Use <kbd>W</kbd> / <kbd>S</kbd> for collective and <kbd>A</kbd> / <kbd>D</kbd> for yaw.</td><td><kbd>H</kbd> toggles autohover. Press <kbd>Z</kbd> to toggle mouse steering or <kbd>Alt</kbd> for freelook.</td></tr>
+<tr><th scope="row">UFO</th><td>Use the arrow keys for pitch and roll, <kbd>W</kbd> / <kbd>S</kbd> for lift and <kbd>Q</kbd> / <kbd>E</kbd> for yaw.</td><td><kbd>C</kbd> toggles freelook. <kbd>H</kbd> holds altitude. Point the nose where you want to go and press <kbd>Shift</kbd> to toggle warp. Warp turns autohover off.</td></tr>
+</tbody>
+</table>
+<p>For controller layouts and weapon bindings, see the <a href="https://github.com/lookuptongueout/FlightX#plane-controls">plane guide</a> and <a href="https://github.com/lookuptongueout/FlightX#helicopter-controls">helicopter guide</a>.</p>
+</section>
+<section class="pair" id="multiplayer" aria-label="Multiplayer">
+<div>
+<h2>Fly with friends</h2>
+<p>Use the same FlightX version, join the same Freeride room and enable aircraft sync with matching group codes. Keep native position mirroring on. Players without FlightX see your car.</p>
+<p><a href="https://github.com/lookuptongueout/FlightX#multiplayer">Multiplayer and combat guide →</a></p>
+</div>
+<div>
+<h2>Tractor beams</h2>
+<p>Aircraft sync also enables combat and tractor beams for drivers. In the UFO, press <kbd>L</kbd> to toggle the beam beneath you. Synced cars and aircraft can be picked up automatically. Press <kbd>K</kbd> or <kbd>F5</kbd> to break free. Turn sync off to opt out.</p>
+</div>
 </section>
 </main>
-<footer><span>Independent mod by <a href="https://github.com/lookuptongueout">lookuptongueout</a></span><a href="https://github.com/lookuptongueout/FlightX/releases">Release history</a><p><a href="https://github.com/lookuptongueout/FlightX/blob/main/AircraftSources.md">Aircraft credits and licenses</a></p>
-</footer>
+<footer><span>Independent mod by <a href="https://github.com/lookuptongueout">lookuptongueout</a></span><a href="https://github.com/lookuptongueout/FlightX">GitHub project</a><a href="https://github.com/lookuptongueout/FlightX/releases">Release history</a><a href="https://github.com/lookuptongueout/FlightX/blob/main/AircraftSources.md">Aircraft credits and licenses</a></footer>
 </body>
 </html>
