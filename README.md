@@ -1,6 +1,6 @@
 # FlightX CarX Mod — Planes and Helicopters for CarX Drift Racing Online
 
-The **FlightX CarX mod** by [lookuptongueout](https://github.com/lookuptongueout) adds 34 aircraft, including six helicopters and five vehicles from Halo, to CarX Drift Racing Online on PC. Fly solo in Freeride, join friends in formation or try synced multiplayer combat with guns, missiles, bombs and flares. FlightX runs with Kino and KSL.
+The **FlightX CarX mod** by [lookuptongueout](https://github.com/lookuptongueout) adds 34 aircraft, including six helicopters and five Halo-inspired vehicles, to CarX Drift Racing Online on PC. Fly solo in Freeride, join friends in formation or try synced multiplayer combat with guns, missiles, bombs and flares. FlightX runs with Kino and KSL.
 
 [Download FlightX and learn to fly in CarX](https://lookuptongueout.github.io/FlightX/) · [Plane controls](#plane-controls) · [Helicopter controls](#helicopter-controls)
 
@@ -18,7 +18,9 @@ Press **F6** during flight and choose **Swap aircraft**. The Mi-28N Havoc takes 
 
 [Aircraft authors, source links and license notices](AircraftSources.md)
 
-Halo, Halo Reach and Microsoft Flight Simulator © Microsoft Corporation. FlightX was created under Microsoft's [Game Content Usage Rules](https://www.xbox.com/en-US/Developers/Rules) using assets from Halo, Halo Reach and Microsoft Flight Simulator, and it is not endorsed by or affiliated with Microsoft.
+**Halo-inspired models** · [Fliqpy717](https://sketchfab.com/Fliqpy717) uploaded the Falcon, Sabre, Seraph and Space Banshee to Sketchfab. [dunealex](https://sketchfab.com/dunealex) uploaded the Pelican and credits kduffers’ Halo ships mod. All five listings specify [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+**KC-135R** · [MirzaArrafiERV_45](https://sketchfab.com/3d-models/boeing-kc-135r-stratotanker-86f1e11310e546db9bf323fa1a62f069) describes the Stratotanker as a conversion from Microsoft Flight Simulator. Microsoft Flight Simulator © Microsoft Corporation. FlightX follows Microsoft's [Game Content Usage Rules](https://www.xbox.com/en-US/Developers/Rules) and is independent of Microsoft.
 
 ![FlightX logo](Previews/FlightX_Logo.png)
 

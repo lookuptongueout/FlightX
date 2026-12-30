@@ -25,7 +25,7 @@ The original creator and listing are credited below for each supplied model. Cha
 - Tu-22 Blinder · [Tupolev-Tu22-Blinder](https://sketchfab.com/3d-models/tupolev-tu22-blinder-eb6fe03160f943c4adc5c731a435124e) by [helijah](https://sketchfab.com/helijah) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - Tu-95MR Bear · [Tu-95 BEAR](https://sketchfab.com/3d-models/tu-95-bear-8b535275901f421086bbd9fe7626878e) by [meminbiyikli](https://sketchfab.com/meminbiyikli) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 
-## Halo vehicles
+## Halo-inspired models from Sketchfab
 
 - [Falcon Halo reach](https://sketchfab.com/3d-models/falcon-halo-reach-b03074732f9b40bfa426dd2b42a161a7) uploaded by [Fliqpy717](https://sketchfab.com/Fliqpy717)
 - [pelican](https://sketchfab.com/3d-models/pelican-f1a5aadc7ae74fb69f85945415663bf3) uploaded by [dunealex](https://sketchfab.com/dunealex), who credits kduffers’ Halo ships mod
@@ -33,9 +33,7 @@ The original creator and listing are credited below for each supplied model. Cha
 - [Seraph covenant halo Reach](https://sketchfab.com/3d-models/seraph-covenant-halo-reach-fd3ef28f15f449059c80a2c1d50db12c) uploaded by [Fliqpy717](https://sketchfab.com/Fliqpy717)
 - [Space_banshee covenant halo Reach](https://sketchfab.com/3d-models/space-banshee-covenant-halo-reach-d8cf702a97284ebab3598f31f6cb7d8b) uploaded by [Fliqpy717](https://sketchfab.com/Fliqpy717)
 
-The five Sketchfab listings identify [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). FlightX adapted the scale, coordinates, textures and camera positions for the fleet. Listing credits describe the supplied files. They do not grant additional rights in underlying game content.
-
-Halo, Halo Reach and Microsoft Flight Simulator © Microsoft Corporation. FlightX was created under Microsoft's [Game Content Usage Rules](https://www.xbox.com/en-US/Developers/Rules) using assets from Halo, Halo Reach and Microsoft Flight Simulator, and it is not endorsed by or affiliated with Microsoft.
+All five listings specify [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). FlightX adapted the scale, coordinates, textures and camera positions for the fleet. The credits above identify the uploaders of the model files. Halo refers to the vehicle designs.
 
 ## Landing gear
 
@@ -61,4 +59,4 @@ First-person cockpit sections from three additional user-supplied files. The ori
 
 - [MH-6 Little Bird (Low Poly)](https://sketchfab.com/3d-models/mh-6-little-bird-low-poly-d7068144bfeb4d91bde5d30755657d97) by Muhamad Mirza Arrafi (MirzaArrafiERV_45) · [CC BY](https://creativecommons.org/licenses/by/4.0/)
 - [Ilyushin Il-76](https://sketchfab.com/3d-models/ilyushin-il-76-ab71a5f790f940798cc755246a7a8a7f) by helijah · [CC BY](https://creativecommons.org/licenses/by/4.0/)
-- [Boeing KC-135R Stratotanker](https://sketchfab.com/3d-models/boeing-kc-135r-stratotanker-86f1e11310e546db9bf323fa1a62f069) by Muhamad Mirza Arrafi (MirzaArrafiERV_45) · listing marked [CC BY](https://creativecommons.org/licenses/by/4.0/). The uploader describes this as a Microsoft Flight Simulator conversion. Microsoft Flight Simulator assets remain subject to their original terms.
+- [Boeing KC-135R Stratotanker](https://sketchfab.com/3d-models/boeing-kc-135r-stratotanker-86f1e11310e546db9bf323fa1a62f069) by Muhamad Mirza Arrafi (MirzaArrafiERV_45) · listing marked [CC BY](https://creativecommons.org/licenses/by/4.0/). The uploader describes this as a Microsoft Flight Simulator conversion. Microsoft Flight Simulator © Microsoft Corporation. FlightX was created under Microsoft's [Game Content Usage Rules](https://www.xbox.com/en-US/Developers/Rules) and is not endorsed by or affiliated with Microsoft.
