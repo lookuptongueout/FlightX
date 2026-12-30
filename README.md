@@ -1,8 +1,10 @@
-# FlightX CarX Mod — Planes and Helicopters for CarX Drift Racing Online
+# FlightX — CarX Flying Mod for Kino and KSL
 
-The **FlightX CarX mod** by [lookuptongueout](https://github.com/lookuptongueout) adds 34 aircraft, including six helicopters and five Halo-inspired vehicles, to CarX Drift Racing Online on PC. Fly solo in Freeride, join friends in formation or try synced multiplayer combat with guns, missiles, bombs and flares. FlightX runs with Kino and KSL.
+**FlightX** by [lookuptongueout](https://github.com/lookuptongueout) is a plane and helicopter mod for **CarX Drift Racing Online** on Windows. Fly a Cessna 172SP, hover in an Apache or try the UFO in Freeride. The 34 aircraft include 22 planes, six helicopters, five Halo-inspired vehicles and a flying saucer.
 
-[Download FlightX and learn to fly in CarX](https://lookuptongueout.github.io/FlightX/) · [Plane controls](#plane-controls) · [Helicopter controls](#helicopter-controls)
+Fly solo with a cockpit HUD, join friends in formation or try synced multiplayer combat. In Freeride, park on a clear stretch of road and press **Ctrl+F9** to enter flight mode.
+
+[Download FlightX and learn to fly in CarX](https://lookuptongueout.github.io/FlightX/) · [Browse all 34 aircraft](#aircraft-gallery) · [Plane controls](#plane-controls) · [Helicopter controls](#helicopter-controls)
 
 **FlightX 1.8.24 — public test build**
 
@@ -14,7 +16,7 @@ Pitch, roll and yaw now move the corresponding control surfaces on all 21 conven
 
 Use **Tab** to open the CarX player list and watch another player while in flight mode. FlightX releases the camera and flight inputs until you return. Your aircraft keeps simulating, so park before watching if you want it to stay put.
 
-Press **F6** during flight and choose **Swap aircraft**. The Mi-28N Havoc takes the former Hind slot. Use the same version on all clients for matching aircraft.
+Press **F6** during flight and choose **Swap aircraft**. Use the same version on all clients for matching aircraft.
 
 [Aircraft authors, source links and license notices](AircraftSources.md)
 
@@ -24,9 +26,9 @@ Press **F6** during flight and choose **Swap aircraft**. The Mi-28N Havoc takes 
 
 ![FlightX logo](Previews/FlightX_Logo.png)
 
-This is an independent mod. You can install **FlightX** by **lookuptongueout** from the KSL Mod DB or use the manual download below.
-
 ## Install and roll back
+
+Install [Kino for CarX](https://github.com/trbflxr/kino) and the [KSL mod loader](https://github.com/trbflxr/ksl) first. In the KSL Mod DB, search for **FlightX** by **lookuptongueout**, or use the manual download above.
 
 **Mod DB installs and updates** — Restart CarX with KSL automatic updates on. Look for **FlightX 1.8.24** in Kino. A single KSM in `kino/mods` is a supported starting point. If the pack is missing, leave the game at the menu while FlightX downloads and verifies it. Both files belong in `kino/mods/FlightX/` after startup. If KSL shows “bad zip” on an older version, check for updates again and use the manual steps below if it persists.
 
@@ -146,14 +148,76 @@ The 1.8.2 flight packet is unchanged. For testing, use 1.8.24 on both clients, e
 - Both the flight readout and cockpit HUD show signed G along the aircraft’s up axis. Steady level flight shows +1 G, free fall shows 0 G and steady inverted flight shows −1 G. Amber begins at +4 or −2 G and red at +7 or −3 G. These are gameplay thresholds. Above +4 G the edges of the screen gradually darken, reaching at most 75% opacity in the corners at +8 G. The center stays clear. Flight controls remain active throughout. Easing off restores peripheral vision.
 
 - V changes view. Toggle freelook with Alt on the new helicopter layout, RMB on classic planes, or C on the remaining layouts. Middle-click exits freelook, clears the mouse steering command and centers the camera on the aircraft heading. FlightX stores its own sensitivity and field-of-view preferences. The speed setting adds up to 12 degrees by default in chase and about 5 degrees in the cockpit. Set the gain to zero to disable the effect. The game and mod share the active Unity camera. FlightX saves its pose, near clip and FOV before applying flight values and restores unchanged overrides at frame end and on exit.
-- Leave **Clear first-person frames and propellers** enabled for an open forward view. The exterior model is restored in chase. Look down to see the suit, arms and controls. Military pilots use the bundled articulated Spitfire pilot with a period or contemporary helmet. The head, collar, mask, hose and wires are excluded from first person. The Cessnas use a CarX driver skin when available. Nearby remote Cessnas can use a local stand-in until a matched native driver is available.
-- The original F-35 cockpit is retained. The F-15C and An-12BK use sourced FlightGear interiors with static instrument textures, moving controls and the FlightX HUD. The An-12BK retains the FlightX yoke. Other panels approximate the layouts of the represented aircraft with working FlightX telemetry and animated controls. These are simplified game instruments. The 26 Blender-built layouts share instrument designs and use moving needles, pedals and flight controls. Pilot motion is smoothed locally and on remote aircraft. The UFO uses its own first-person view.
+- Leave **Clear first-person frames and propellers** enabled for an open forward view. The exterior model is restored in chase. Where a pilot is fitted, look down to see the flight controls. The AH-64E uses its own crew. The Cessnas use a CarX driver skin when available. Nearby remote Cessnas can use a local stand-in until a matched native driver is available.
+- The F-35 retains its original cockpit. The B-1B, B-2, An-12BK, Il-78 and Tu-160 use separate FlightX cockpit assemblies. The Pelican, Seraph and Space Banshee use a nose camera. The UFO has its own first-person view.
 - DualSense uses the equivalent physical buttons. In Input settings, use **Restore matching controller defaults** if previous saved assignments differ. Rebind records a key, button or axis. Esc cancels. A DualSense presented as virtual Xbox hardware follows the Xbox profile.
 - Afterburner pulses, vapor, gun effects, blast fire, soot and tractor lighting use projected transparent textures. The renderer approximates occlusion against scenery. Check overlapping aircraft and terrain in the game.
 
-![Blender preview of the Cobra](Previews/ah1s.png)
+## Aircraft gallery
 
-[Havoc](Previews/mi28.jpg) · [AH-6](Previews/ah6.png) · [MH-6](Previews/mh6.png) · [Ka-52](Previews/ka52.png) · [F-16 cockpit](Previews/deck-f16.png) · [Engine fire and wing damage](Previews/damage-volume.png)
+These Blender renders use the models and textures from the **FlightX 1.8.24** aircraft pack. Each aircraft is framed individually. Lighting, pilots and moving parts can look different in CarX. Select an image for a larger view.
+
+Choose an aircraft in **Kino → FlightX** or use **F6 → Swap aircraft** during flight. [Aircraft credits and licenses](AircraftSources.md)
+
+### Fighters and attack planes
+
+| F-35 Lightning II | F-15C Eagle | F-16 Fighting Falcon |
+| :---: | :---: | :---: |
+| [![F-35 Lightning II](Previews/Fleet/f35.jpg)](Previews/Fleet/f35.jpg) | [![F-15C Eagle](Previews/Fleet/f15.jpg)](Previews/Fleet/f15.jpg) | [![F-16 Fighting Falcon](Previews/Fleet/f16.jpg)](Previews/Fleet/f16.jpg) |
+
+| F-22 Raptor | Su-27 Flanker | Su-57 Felon |
+| :---: | :---: | :---: |
+| [![F-22 Raptor](Previews/Fleet/f22.jpg)](Previews/Fleet/f22.jpg) | [![Su-27 Flanker](Previews/Fleet/su27.jpg)](Previews/Fleet/su27.jpg) | [![Su-57 Felon](Previews/Fleet/su57.jpg)](Previews/Fleet/su57.jpg) |
+
+| A-10 Thunderbolt II | MiG-29 Fulcrum | Su-25 Frogfoot |
+| :---: | :---: | :---: |
+| [![A-10 Thunderbolt II](Previews/Fleet/a10.jpg)](Previews/Fleet/a10.jpg) | [![MiG-29 Fulcrum](Previews/Fleet/mig29.jpg)](Previews/Fleet/mig29.jpg) | [![Su-25 Frogfoot](Previews/Fleet/su25.jpg)](Previews/Fleet/su25.jpg) |
+
+### Bombers, reconnaissance and refueling
+
+| B-1B Lancer | B-2 Spirit | Tu-160 Blackjack |
+| :---: | :---: | :---: |
+| [![B-1B Lancer](Previews/Fleet/b1.jpg)](Previews/Fleet/b1.jpg) | [![B-2 Spirit](Previews/Fleet/b2.jpg)](Previews/Fleet/b2.jpg) | [![Tu-160 Blackjack](Previews/Fleet/tu160.jpg)](Previews/Fleet/tu160.jpg) |
+
+| Tu-22 Blinder | Tu-95MR Bear | KC-135 Stratotanker |
+| :---: | :---: | :---: |
+| [![Tu-22 Blinder](Previews/Fleet/tu22.jpg)](Previews/Fleet/tu22.jpg) | [![Tu-95MR Bear](Previews/Fleet/tu95.jpg)](Previews/Fleet/tu95.jpg) | [![KC-135 Stratotanker](Previews/Fleet/kc135.jpg)](Previews/Fleet/kc135.jpg) |
+
+### Transports and tankers
+
+| C-130J Super Hercules | An-12BK Cub |
+| :---: | :---: |
+| [![C-130J Super Hercules](Previews/Fleet/c130j.jpg)](Previews/Fleet/c130j.jpg) | [![An-12BK Cub](Previews/Fleet/an12.jpg)](Previews/Fleet/an12.jpg) |
+
+| Il-76 Candid | Il-78 Midas |
+| :---: | :---: |
+| [![Il-76 Candid](Previews/Fleet/il76.jpg)](Previews/Fleet/il76.jpg) | [![Il-78 Midas](Previews/Fleet/il78.jpg)](Previews/Fleet/il78.jpg) |
+
+### Light aircraft
+
+| Cessna 172SP Skyhawk | Cessna 208 Caravan | Supermarine Spitfire Mk Vb |
+| :---: | :---: | :---: |
+| [![Cessna 172SP Skyhawk](Previews/Fleet/c172.jpg)](Previews/Fleet/c172.jpg) | [![Cessna 208 Caravan](Previews/Fleet/c208.jpg)](Previews/Fleet/c208.jpg) | [![Supermarine Spitfire Mk Vb](Previews/Fleet/spitfire.jpg)](Previews/Fleet/spitfire.jpg) |
+
+### Helicopters
+
+| AH-1 Cobra | Mi-28N Havoc | AH-64E Apache Guardian |
+| :---: | :---: | :---: |
+| [![AH-1 Cobra](Previews/Fleet/ah1s.jpg)](Previews/Fleet/ah1s.jpg) | [![Mi-28N Havoc](Previews/Fleet/mi28.jpg)](Previews/Fleet/mi28.jpg) | [![AH-64E Apache Guardian](Previews/Fleet/ah64.jpg)](Previews/Fleet/ah64.jpg) |
+
+| AH-6 Little Bird | MH-6 Little Bird | Ka-52 Alligator |
+| :---: | :---: | :---: |
+| [![AH-6 Little Bird](Previews/Fleet/ah6.jpg)](Previews/Fleet/ah6.jpg) | [![MH-6 Little Bird](Previews/Fleet/mh6.jpg)](Previews/Fleet/mh6.jpg) | [![Ka-52 Alligator](Previews/Fleet/ka52.jpg)](Previews/Fleet/ka52.jpg) |
+
+### Halo-inspired vehicles and UFO
+
+| UH-144 Falcon | YSS-1000 Sabre | Pelican |
+| :---: | :---: | :---: |
+| [![UH-144 Falcon](Previews/Fleet/falcon.jpg)](Previews/Fleet/falcon.jpg) | [![YSS-1000 Sabre](Previews/Fleet/sabre.jpg)](Previews/Fleet/sabre.jpg) | [![Pelican](Previews/Fleet/pelican.jpg)](Previews/Fleet/pelican.jpg) |
+
+| Seraph | Space Banshee | UFO • Flying Saucer |
+| :---: | :---: | :---: |
+| [![Seraph](Previews/Fleet/seraph.jpg)](Previews/Fleet/seraph.jpg) | [![Space Banshee](Previews/Fleet/banshee.jpg)](Previews/Fleet/banshee.jpg) | [![UFO • Flying Saucer](Previews/Fleet/ufo.jpg)](Previews/Fleet/ufo.jpg) |
 
 ## Verification
 
