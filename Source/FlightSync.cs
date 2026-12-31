@@ -139,6 +139,19 @@ namespace DriftFlight.CarX
             foreach(var p in peers.Values)if(p.Mirrors(nativeId))return true;
             return false;
         }
+        public bool SyncedDriver(int nativeId,Rigidbody body){
+            if(!body||nativeId<0||nativeId==int.MaxValue||tractorPeers.Count==0||!TractorReady||HiddenMirror(body))return false;
+            // Only the existing, room-scoped FlightX ground-car announcement
+            // qualifies. Unknown, stale, flying and carried peers are non-solid.
+            foreach(var pair in tractorPeers){
+                var state=pair.Value.State;
+                if(state==null||state.NativeId!=nativeId||(state.Flags&(UfoState.NativeCar|UfoState.Captured))!=UfoState.NativeCar||
+                    !peers.TryGetValue(pair.Key,out var driver)||driver.Link!=null)continue;
+                float gap=Vector3.Distance(body.worldCenterOfMass,new Vector3(state.X,state.Y,state.Z));
+                if(SyncRules.DriverContact(nativeId,state.NativeId,Time.unscaledTime-pair.Value.Last,gap,body.linearVelocity.magnitude))return true;
+            }
+            return false;
+        }
         public bool HiddenMirror(Rigidbody body){
             if(!body)return false;
             foreach(var p in peers.Values)if(p.Hides(body))return true;
@@ -252,7 +265,7 @@ namespace DriftFlight.CarX
                 Send(airborne?flight:null);
             bool flying=flight!=null&&flight.Online&&!flight.Crashed&&Scope.CollisionsAllowed;
             bool refresh=Time.unscaledTime>=nextIgnore;
-            if(refresh){nextIgnore=Time.unscaledTime+.7f;if(flying)flight.IgnoreNativeCars(HiddenMirror);}
+            if(refresh)nextIgnore=Time.unscaledTime+.7f;
             UnityEngine.Object[] carScan=null;
             foreach(var pair in peers){
                 bool linked=localCaptor==pair.Key||localPassenger==pair.Key&&tractorPeers.TryGetValue(pair.Key,out var occupant)&&occupant.State.Captor==id;

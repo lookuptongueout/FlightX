@@ -32,7 +32,9 @@ namespace DriftFlight.CarX {
             return !c.GetComponentInChildren<Renderer>(true)&&!c.GetComponentInParent<Renderer>()&&
                    !c.GetComponentInChildren<LODGroup>(true)&&!c.GetComponentInParent<LODGroup>();
         }
-        public void Check(Rigidbody b){
+        static readonly System.Type raceCar=RoomScope.GameType("RaceCar");
+        public static bool NativeCar(Collider c)=>c&&raceCar!=null&&c.GetComponentInParent(raceCar);
+        public void Check(Rigidbody b,CarXBinding online){
             if(hull==null){
                 hull=b.GetComponentsInChildren<Collider>(true);
                 foreach(var c in hull)if(c&&c.attachedRigidbody==b)
@@ -46,7 +48,9 @@ namespace DriftFlight.CarX {
             }
             for(int i=0;i<n;i++){
                 var c=nearby[i];nearby[i]=null;
-                if(!IgnoreForFlight(c))continue;
+                // Catch cars that just spawned or re-enabled their colliders
+                // between full scans. FlightX handles peer impacts separately.
+                if(!IgnoreForFlight(c)&&!(online!=null&&c&&c.attachedRigidbody!=b&&online.NativeCollider(c)))continue;
                 for(int j=0;j<hull.Length;j++){
                     var own=hull[j];
                     if(!own||!own.enabled||own.attachedRigidbody!=b||Physics.GetIgnoreCollision(own,c))continue;

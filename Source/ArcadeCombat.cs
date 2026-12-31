@@ -44,7 +44,7 @@ namespace DriftFlight.CarX
         }
         public void Crash(Vector3 pos){try{ClearShots();fx.Crash(pos);}catch(Exception e){Say("Crash effect: "+CarXBinding.Root(e));}}
         public void Detach(){
-            StopVolley();preview=missile=false;mode=0;nextPrediction=0;lastView=null;fx.Lock(false);flight=null;nativeTargets.Clear();nextNativeScan=0;selected=0;lockProgress=flareUntil=0;nextMissile=nextGun=nextFlare=0;RemoveDrone();ClearShots();sync.LocalFlaring=false;
+            StopVolley();plane.Reset();preview=missile=false;mode=0;nextPrediction=0;lastView=null;fx.Lock(false);flight=null;nativeTargets.Clear();nextNativeScan=0;selected=0;lockProgress=flareUntil=0;nextMissile=nextGun=nextFlare=0;RemoveDrone();ClearShots();sync.LocalFlaring=false;
         }
         void ClearShots(){
             foreach(var b in bombs)Kill(b.Visual);bombs.Clear();releaseRemaining=0;
@@ -107,16 +107,25 @@ namespace DriftFlight.CarX
                 foreach(var t in nativeTargets.Values)if(t.Body&&TryTarget(t.Id,out var updated))targets.Add(updated);
             }
         }
+        readonly PlaneWeapons plane=new PlaneWeapons();
         bool preview,missile,trigger;
         int mode,queued;
-        public string Weapon=>missile?"Missile":"Gun";
+        public string Weapon=>(flight!=null&&flight.Profile.MissilePlane?plane.Missile:missile)?"Missile":"Gun";
         public string Mode=>WeaponReadout.Mode(mode);
         public int Guns=>ammo.Gun;
         public int Missiles=>ammo.Missiles;
         public int Bombs=>bombAmmo;
         public int Flares=>ammo.Flares;
-        public string Selector=>"PAD "+(missile?"MSL":"GUN")+" • "+Mode.ToUpperInvariant();
-        public void StopVolley(){queued=0;trigger=false;}
+        public string Selector=>flight!=null&&flight.Profile.MissilePlane?Weapon.ToUpperInvariant():"PAD "+(missile?"MSL":"GUN")+" • "+Mode.ToUpperInvariant();
+        public void StopVolley(){queued=0;trigger=false;plane.Stop();}
+        public void PlaneFire(bool fire,bool swap){
+            if(!Ready||!flight.Profile.MissilePlane)return;
+            switch(plane.Step(fire,swap)){
+                case PlaneWeapons.Action.Switched: Say(Weapon+" selected");break;
+                case PlaneWeapons.Action.Gun: Gun();break;
+                case PlaneWeapons.Action.Launch: FireMissile();break;
+            }
+        }
         public void HelicopterFire(bool fire,bool swap,bool cycle){
             if(!Ready||!flight.Profile.Armed||!flight.Profile.Rotor){StopVolley();return;}
             if(swap||cycle){
@@ -150,16 +159,27 @@ namespace DriftFlight.CarX
                 if(preview){preview=false;Say("Locking target");return;}
                 selected=0;Say("Target cleared");return;
             }
-            preview=findOnly;selected=0;
+            preview=findOnly;selected=PickTarget(0);
+            if(selected==0)Say("No target ahead in lock range");
+        }
+        ulong PickTarget(ulong current){
             RefreshTargets();
             var b=flight.FlightBody;
-            float best=460f*460f;
+            var options=new LockCandidates(current);
             foreach(var t in targets){
                 var offset=t.Position-b.position;
-                if(!ArcadeRules.Nearer(offset.sqrMagnitude,best,t.Eligible&&Vector3.Dot(b.transform.forward,offset.normalized)>.30f))continue;
-                selected=t.Id;best=offset.sqrMagnitude;
+                options.Consider(t.Id,offset.sqrMagnitude,Vector3.Dot(b.transform.forward,offset.normalized),t.Eligible);
             }
-            if(selected==0)Say("No target ahead in lock range");
+            return options.Pick();
+        }
+        public void CycleTarget(){
+            if(!Ready||!flight.Profile.CanCycleTargets)return;
+            ulong next=PickTarget(selected);
+            if(next==0){Say("No target ahead in lock range");return;}
+            if(next==selected){Say("No other target in range");return;}
+            // Never carry a helicopter salvo across a target change.
+            queued=0;selected=next;preview=false;lockProgress=0;fx.Lock(false);
+            Say("Locking target");
         }
         public void Tick(float dt)
         {
@@ -169,7 +189,7 @@ namespace DriftFlight.CarX
             roomKey=key;wasCombat=enabled;
             if(flight==null){sync.LocalFlaring=false;fx.Lock(false);return;}
             if(resetGeneration!=flight.ResetGeneration){
-                StopVolley();preview=false;selected=0;lastView=null;nextPrediction=0;
+                StopVolley();plane.Reset();preview=false;selected=0;lastView=null;nextPrediction=0;
                 resetGeneration=flight.ResetGeneration;ammo.Rearm();bombAmmo=WeaponReadout.BombsMax;releaseRemaining=0;nextBomb=0;ClearShots();flareUntil=0;lockProgress=0;nextMissile=nextGun=nextFlare=0;Say("Aircraft reset / rearmed");
             }
             if(!Ready){selected=0;lockProgress=0;}
@@ -397,7 +417,7 @@ namespace DriftFlight.CarX
         {
             if(flight!=null&&flight.Paused)return;
             if(flight!=null&&resetGeneration!=flight.ResetGeneration)Tick(0);
-            if(gunHeld&&flight!=null)Gun();
+            if(gunHeld&&flight!=null&&!flight.Profile.MissilePlane)Gun();
             if(drone?.Body){
                 droneAngle+=dt*.35f;
                 var next=droneOrigin+new Vector3(Mathf.Sin(droneAngle)*24f,Mathf.Sin(droneAngle*.65f)*5f,(Mathf.Cos(droneAngle)-1f)*24f);

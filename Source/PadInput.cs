@@ -29,9 +29,10 @@ namespace DriftFlight.CarX
         float lookX,lookY;
         float Relative(int index)=>index>=0&&index<neutral.Length?Mathf.Clamp(ReadAxis(index)-neutral[index],-1,1):0;
         bool LookingWith(int slot)=>BumperLook&&(axes[slot]==lookHorizontal||axes[slot]==lookVertical);
-        bool combo,modeHeld,solo;
+        bool combo,modeHeld,zoomTap;
         public bool FindPressed{get;private set;}
         public bool ModePressed{get;private set;}
+        public bool PlaneLightsPressed{get;private set;}
         bool Trigger(int i)=>axes[4]==axes[5]?values[4]*(InvertCombinedThrottle?-1:1)*(i==4?1:-1)>.28f:Mathf.Abs(values[i])>.28f;
         public bool Fire=>Layout!=0&&Trigger(4);
         public bool Zoom=>Layout==1&&Trigger(5);
@@ -92,13 +93,13 @@ namespace DriftFlight.CarX
         float ReadAxis(int i)=>i>=0&&i<axisCount?(float)getAxis.Invoke(device,new object[]{i}):0;
         bool ReadButton(int i)=>i>=0&&i<buttonCount&&(bool)getButton.Invoke(device,new object[]{i});
         void Recenter(){if(device==null)return;neutral=new float[axisCount];for(int i=0;i<axisCount;i++)neutral[i]=ReadAxis(i);}
-        public void Poll(bool active)
+        public void Poll(bool active,bool missilePlane=false)
         {
-            Activity=FindPressed=ModePressed=bumperLook=false;lookX=lookY=0;
+            Activity=FindPressed=ModePressed=PlaneLightsPressed=bumperLook=false;lookX=lookY=0;
             try{
                 if(Time.unscaledTime>=nextScan){nextScan=Time.unscaledTime+1f;Connect();}
                 if(!Kino.UI.IsVisible)Cancel();
-                if(!Enabled||device==null){combo=modeHeld=solo=false;Cancel();Array.Clear(values,0,values.Length);Array.Clear(held,0,held.Length);Array.Clear(pressed,0,pressed.Length);return;}
+                if(!Enabled||device==null){combo=modeHeld=zoomTap=false;Cancel();Array.Clear(values,0,values.Length);Array.Clear(held,0,held.Length);Array.Clear(pressed,0,pressed.Length);return;}
                 Record();
                 for(int i=0;i<axes.Length;i++)
                 {
@@ -108,21 +109,32 @@ namespace DriftFlight.CarX
                     bool b=ReadButton(buttons[i]);pressed[i]=active&&b&&!held[i];held[i]=b;}
                 if(!active)CenterLook();
                 if(!held[4])chordConsumed=false;
+                if(missilePlane&&Layout==1&&held[4]&&pressed[5]){
+                    PlaneLightsPressed=chordConsumed=true;
+                    pressed[5]=false;
+                }
                 if(Layout==2&&active){
                     bool both=held[10]&&held[4];
                     ModePressed=both&&!modeHeld;modeHeld=both;
                     if(both)chordConsumed=true;
-                    if(pressed[9])solo=true;
-                    FindPressed=held[9]&&held[0]&&!combo;
-                    if(FindPressed){combo=true;solo=false;}
-                    pressed[9]=!held[9]&&solo;
-                    if(!held[9])solo=false;
+                    // A shared LB/L1 is zoom on release unless both bumpers
+                    // were used for firing mode, in either order.
+                    if(buttons[14]==buttons[10]){
+                        if(pressed[14])zoomTap=true;
+                        if(both)zoomTap=false;
+                        pressed[14]=!held[14]&&zoomTap;
+                        if(!held[14])zoomTap=false;
+                    }else zoomTap=false;
+                    // Lock immediately on D-pad Left. Brake + lock previews.
+                    FindPressed=pressed[9]&&held[0]&&!combo;
+                    if(FindPressed)combo=true;
+                    if(combo)pressed[9]=false;
                     if(!held[0]&&!held[9])combo=false;
-                }else combo=modeHeld=solo=false;
+                }else combo=modeHeld=zoomTap=false;
                 bumperLook=active&&held[4]&&!chordConsumed;
                 if(bumperLook){lookX=Relative(lookHorizontal);lookY=Relative(lookVertical);}
                 if(!active)Array.Clear(pressed,0,pressed.Length);
-                if(active){foreach(bool b in pressed)Activity|=b;Activity|=Mathf.Abs(Pitch)>.15f||Mathf.Abs(Roll)>.15f||Mathf.Abs(Yaw)>.15f||Mathf.Abs(Throttle)>.15f||bumperLook||Mathf.Abs(LookX)>.15f||Mathf.Abs(LookY)>.15f||Brake||Gun||Fire||Zoom||FlareHeld;}
+                if(active){foreach(bool b in pressed)Activity|=b;Activity|=Mathf.Abs(Pitch)>.15f||Mathf.Abs(Roll)>.15f||Mathf.Abs(Yaw)>.15f||Mathf.Abs(Throttle)>.15f||bumperLook||Mathf.Abs(LookX)>.15f||Mathf.Abs(LookY)>.15f||Brake||Gun||Fire||Zoom||FlareHeld||ModePressed||FindPressed;}
             }catch(Exception e){device=null;Array.Clear(values,0,values.Length);Array.Clear(held,0,held.Length);Array.Clear(pressed,0,pressed.Length);Status="Controller unavailable: "+CarXBinding.Root(e);}
         }
         public void Draw(FlightKeys keys)

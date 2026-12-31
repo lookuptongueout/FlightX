@@ -10,6 +10,8 @@ namespace DriftFlight {
   public bool Imported => Key=="il76" || Key=="falcon" || Key=="sabre" || Key=="seraph" || Key=="banshee" || Key=="pelican" || Key=="ah6" || Key=="mh6" || Key=="ah64" || Key=="ah1s" || Key=="ka52" || Key=="mi28" || Key=="f15" || Key=="f16" || Key=="f22" || Key=="su27" || Key=="su57" || Key=="a10" || Key=="mig29" || Key=="su25" || Key=="spitfire" || Key=="c172" || Key=="c208" || Key=="c130j" || Key=="kc135" || Key=="tu22" || Key=="tu95";
   public bool NoseCamera => Key=="banshee" || Key=="pelican" || Key=="seraph";
   public bool Bomber=>Key=="b1"||Key=="b2"; public bool Countermeasures=>Armed||Bomber;
+  public bool MissilePlane=>Armed&&!Hover&&!Bomber;
+  public bool CanCycleTargets=>MissilePlane||(Rotor&&Armed);
   public bool Rotor=>Propulsion=="rotor";public bool Hover=>Rotor||Ufo;
   public bool Prop=>Propulsion=="prop";public bool Ufo=>Propulsion=="ufo";
   public float Governor(float speed,bool boost){

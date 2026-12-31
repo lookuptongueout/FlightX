@@ -8,12 +8,13 @@
     <DefineConstants Condition="'$(FlightXNewIdentity)'=='true'">$(DefineConstants);FLIGHTX_NEW_IDENTITY</DefineConstants>
     <DebugType>none</DebugType>
     <Deterministic>true</Deterministic>
-    <Version>1.8.29</Version>
+    <Version>1.8.32</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
   </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="Assets/Logo.png" LogicalName="DriftFlight.Logo.png" />
     <Reference Include="System.IO.Compression" />
+    <Reference Include="Assembly-CSharp"><Aliases>CarXGame</Aliases><HintPath>$(GameManaged)/Assembly-CSharp.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.UnityWebRequestModule"><HintPath>$(GameManaged)/UnityEngine.UnityWebRequestModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.JSONSerializeModule"><HintPath>$(GameManaged)/UnityEngine.JSONSerializeModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="netstandard"><HintPath>$(GameManaged)/netstandard.dll</HintPath><Private>false</Private></Reference>

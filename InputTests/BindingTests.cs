@@ -4,6 +4,8 @@ using UnityEngine;
 
 static class BindingTests {
     public static void Run(Action<bool,string> check){
+        NewControls(check);
+        HelicopterControls(check);
         foreach(int layout in new[]{1,3,4,2,0})StandardLayout(check,layout);
         foreach(int layout in new[]{1,2,3,4,0}){
             Kino.Prefs.Clear();
@@ -80,6 +82,88 @@ static class BindingTests {
         }
         Input.key=KeyCode.None;
     }
+    static void HelicopterControls(Action<bool,string> check){
+        foreach(var (name,count,left,right,ls,rs) in new[]{
+            ("Xbox Controller",15,14,12,9,10),("Xbox Controller",14,13,11,8,9),("DualSense",18,17,15,10,11)}){
+            Kino.Prefs.Clear();Kino.UI.IsVisible=false;
+            var d=new Device{name=name,button=new bool[count]};
+            string prefix="fx185.2."+(name=="DualSense"?"ps.":"pad.")+"button_";
+            void OldDefaults(){
+                Kino.Prefs.Set(prefix+6,left);Kino.Prefs.Set(prefix+8,right);
+                Kino.Prefs.Set(prefix+9,ls);Kino.Prefs.Set(prefix+14,rs);
+            }
+            PadInput Make(){
+                var p=new PadInput();p.SelectLayout(2);p.TestDevice(d);return p;
+            }
+            OldDefaults();Kino.Prefs.Set(prefix+5,-1);
+            var pad=Make();
+            check(pad.TestSlot(false,5)==-1&&pad.TestSlot(false,14)==4,"Upgrade saved helicopter defaults without changing custom weapon swap "+name);
+            pad=Make();
+            foreach(var (button,action) in new[]{(left,9),(right,6),(ls,7),(rs,8)}){
+                d.button[button]=true;d.axis[1]=.8f;pad.Poll(true);
+                check(Enumerable.Range(0,16).Where(i=>pad.Take(i)).SequenceEqual(new[]{action})&&pad.Throttle>.6f&&!pad.Fire,"Helicopter single action "+action+" on "+name+" "+count);
+                pad.Poll(true);check(!pad.Take(action),"No repeat on held helicopter button "+button);
+                d.button[button]=false;pad.Poll(true);check(!pad.Take(action)&&!pad.Take(14),"No duplicate on release "+button);
+            }
+            foreach(int first in new[]{4,5}){
+                d.button[first]=true;pad.Poll(true);
+                d.button[9-first]=true;pad.Poll(true);
+                check(pad.ModePressed&&!pad.Freelook&&!pad.Take(14),"Bumpers select firing mode "+name+" "+first);
+                d.button[first]=false;pad.Poll(true);
+                check(!pad.Take(14)&&!pad.Freelook,"No extra zoom or freelook on first release");
+                d.button[9-first]=false;pad.Poll(true);
+                check(!pad.Take(14),"No extra zoom on second release");
+            }
+            d.button[4]=true;pad.Poll(true);pad.Poll(false);d.button[4]=false;pad.Poll(true);
+            check(!pad.Take(14),"Opening menu cancels pending zoom");
+            Kino.Prefs.Clear();OldDefaults();Kino.Prefs.Set(prefix+8,-1);pad=Make();
+            check(pad.TestSlot(false,8)==-1&&pad.TestSlot(false,9)==ls&&pad.TestSlot(false,7)==-1,"Custom lock remains unique and cleared engine stays clear "+name);
+            Kino.UI.IsVisible=true;Kino.UI.Next="Restore matching controller defaults";pad.Draw(new FlightKeys());
+            check(pad.TestSlot(false,8)==rs&&pad.TestSlot(false,7)==ls&&pad.TestSlot(false,6)==right&&pad.TestSlot(false,9)==left,"Restore helicopter defaults "+name);
+            Kino.UI.IsVisible=false;
+        }
+        Kino.Prefs.Clear();
+    }
+    static void NewControls(Action<bool,string> check){
+        Kino.Prefs.Clear();Kino.UI.IsVisible=false;
+        foreach(bool sony in new[]{false,true}){
+            var d=new Device{name=sony?"DualSense":"Xbox Controller"};
+            var p=new PadInput();p.SelectLayout(1);p.TestDevice(d);
+            int up=sony?14:11,left=sony?17:14,stick=sony?10:9,rb=5;
+            d.button[left]=true;p.Poll(true,true);
+            check(p.Take(9)&&!p.Take(10),"D-pad left locks once "+d.name);
+            p.Poll(true,true);check(!p.Take(9),"No second lock from held D-pad "+d.name);
+            d.button[left]=false;d.button[stick]=true;d.axis[1]=.9f;p.Poll(true,true);
+            check(p.Take(10)&&p.Throttle>.7f&&!p.Fire,"Stick click cycles without firing or stealing throttle "+d.name);
+            d.button[stick]=false;d.button[3]=true;p.Poll(true,true);
+            check(p.Take(3)&&!p.Take(5)&&!p.Fire,"Face button selects weapon only "+d.name);
+            d.button[3]=false;d.button[up]=true;p.Poll(true,true);
+            check(p.Take(5)&&!p.PlaneLightsPressed&&!p.Take(3),"D-pad up afterburner only "+d.name);
+            d.button[up]=false;p.Poll(true,true);
+            d.button[rb]=d.button[up]=true;p.Poll(true,true);
+            check(p.PlaneLightsPressed&&!p.Take(5)&&!p.BumperLook,"Lights chord cannot toggle boost "+d.name);
+            p.Poll(true,true);check(!p.PlaneLightsPressed,"Held chord toggles lights once "+d.name);
+            Array.Clear(d.button);p.Poll(true,false);d.button[up]=true;p.Poll(true,false);
+            check(p.Take(5)&&!p.PlaneLightsPressed,"Other planes retain lights "+d.name);
+            p.Poll(false,true);check(!p.Take(5)&&!p.Fire,"Inactive controller suppressed "+d.name);
+        }
+        var k=new FlightKeys();
+        int cycle=0,laser=0,primary=0;
+        k.Bind(KeyCode.J,()=>primary++,"Fire",ActionType.Hold);
+        k.Bind(KeyCode.K,()=>{},"Lock",ActionType.Pressed);
+        k.Bind(KeyCode.L,()=>{},"Swap",ActionType.Pressed);
+        k.RegisterLayouts();
+        k.Bind(KeyCode.T,()=>cycle++,"Next lock target",ActionType.Pressed);
+        k.Bind(KeyCode.Mouse0,()=>laser++,"Twin lasers (alternate)",ActionType.Hold);
+        k.RegisterLayouts();
+        k.SelectLayout(1);Input.key=KeyCode.T;k.Tick(true);Input.key=KeyCode.Mouse0;k.Tick(true);
+        check(cycle==1&&primary==1&&laser==0&&k.Name(KeyCode.K)=="X"&&k.Name(KeyCode.L)=="Space","Fighter lock, cycle, select, fire");
+        k.SelectLayout(3);k.Tick(true);Input.key=KeyCode.J;k.Tick(true);Input.key=KeyCode.T;k.Tick(true);
+        check(cycle==1&&laser==1&&primary==2,"UFO fires with mouse or J, without plane targeting");
+        k.SelectLayout(4);Input.key=KeyCode.T;k.Tick(true);Input.key=KeyCode.Mouse0;k.Tick(true);
+        check(cycle==1&&laser==1&&primary==3,"Helicopter controls isolated from new actions");
+        Input.key=KeyCode.None;
+    }
     static string[] Rows(Action draw){
         Kino.UI.Rows=new();draw();
         var rows=Kino.UI.Rows.ToArray();Kino.UI.Rows=null;return rows;
@@ -87,9 +171,9 @@ static class BindingTests {
     static void Keyboard(Action<bool,string> check,int layout){
         var pad=new PadInput();
         var calls=new List<KeyCode>();
-        var holds=new[]{KeyCode.DownArrow,KeyCode.UpArrow,KeyCode.B,KeyCode.J,KeyCode.N,
+        var holds=new[]{KeyCode.Mouse0,KeyCode.DownArrow,KeyCode.UpArrow,KeyCode.B,KeyCode.J,KeyCode.N,
             KeyCode.RightArrow,KeyCode.LeftArrow,KeyCode.E,KeyCode.Q,KeyCode.W,KeyCode.S,KeyCode.Space,KeyCode.Mouse1};
-        var presses=new[]{KeyCode.F10,KeyCode.I,KeyCode.P,KeyCode.G,KeyCode.R,KeyCode.V,KeyCode.F8,
+        var presses=new[]{KeyCode.T,KeyCode.F10,KeyCode.I,KeyCode.P,KeyCode.G,KeyCode.R,KeyCode.V,KeyCode.F8,
             KeyCode.K,KeyCode.F5,KeyCode.L,KeyCode.F6,KeyCode.F7,KeyCode.LeftShift,KeyCode.H,KeyCode.Z,KeyCode.C,KeyCode.Mouse2};
         FlightKeys Make(){
             var k=new FlightKeys();
@@ -102,8 +186,8 @@ static class BindingTests {
         Kino.Prefs.Clear();Kino.UI.IsVisible=true;
         var keys=Make();
         var rows=Rows(()=>keys.Draw(pad));
-        check(rows.Length==new[]{27,29,28,30,29}[layout]&&rows.All(s=>!s.Contains("[Unbound]")),"Unique keyboard preset "+layout);
-        check(Kino.Input.ids.Count==88,"KSL has distinct plane, helicopter and UFO entries "+layout);
+        check(rows.Length==new[]{27,30,28,31,29}[layout]&&rows.All(s=>!s.Contains("[Unbound]")),"Unique keyboard preset "+layout);
+        check(Kino.Input.ids.Count==90,"KSL has distinct plane, helicopter and UFO entries "+layout);
         foreach(var slot in Kino.Input.current.Values)slot.Keys=Array.Empty<KeyCode>();
         check(Rows(()=>keys.Draw(pad)).SequenceEqual(rows),"All visible defaults survive empty KSL records "+layout);
         Kino.UI.IsVisible=false;
@@ -158,7 +242,7 @@ static class BindingTests {
         var pad=Make();
         var rows=Rows(()=>pad.Draw(keys));
         int[] axisSlots=layout==0?new[]{0,1,2,4,5}:new[]{0,1,2,3,4,5};
-        int[] buttonSlots=Enumerable.Range(0,16).Where(i=>layout==0?i!=5&&i!=14:layout==1?i!=11&&i!=14:i!=7&&i!=12).ToArray();
+        int[] buttonSlots=Enumerable.Range(0,16).Where(i=>layout==0?i!=5&&i!=14:layout==1?i!=11&&i!=14:layout==2?i!=12:i!=7&&i!=12).ToArray();
         check(rows.Length==axisSlots.Length+buttonSlots.Length,"Editable controller slots "+name+" layout "+layout);
         for(int n=0;n<rows.Length;n++){
             bool axis=n<axisSlots.Length;
@@ -167,7 +251,6 @@ static class BindingTests {
             bool Active(){
                 if(axis)return slot switch{0=>pad.Roll>.9,1=>pad.Pitch<-.9,2=>pad.Yaw>.9,3=>pad.Throttle>.9,
                     4=>layout==0?pad.Throttle>.9:pad.Fire,_=>layout==0?pad.Throttle<-.9:layout==1?pad.Zoom:pad.FlareHeld};
-                if(slot==9&&layout==2){Set(false);pad.Poll(true);}
                 return slot switch{0=>pad.Brake,4=>pad.BumperLook,11 when layout==0=>pad.Gun,12=>pad.FlareHeld,_=>pad.Take(slot)};
             }
             Kino.Prefs.Clear();Kino.UI.IsVisible=true;pad=Make();Kino.UI.Next=rows[n];
@@ -180,7 +263,6 @@ static class BindingTests {
             if(old>=0){
                 if(axis)device.axis[old]=1;else device.button[old]=true;
                 pad.Poll(true);
-                if(!axis&&slot==9&&layout==2)device.button[old]=false;
                 check(!Active(),"Controller former input inactive "+name+" "+layout+" "+rows[n]);
                 Array.Clear(device.axis);Array.Clear(device.button);pad.Poll(true);
             }

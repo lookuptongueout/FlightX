@@ -40,20 +40,27 @@ namespace DriftFlight.CarX
             get{try{return Scope!=null&&RoomScope.Flag(Scope.State,"isFreeCamActive");}catch{return false;}}
         }
         public string Failure{get;private set;}
-        public Func<Rigidbody,bool> Mirrored;
-        readonly List<Collider> nativeContacts=new List<Collider>();
+        public FlightSync DriverSync;
+        readonly HashSet<Collider> carColliders=new HashSet<Collider>();
+        public bool NativeCollider(Collider c)=>c&&(carColliders.Contains(c)||BarrierFilter.NativeCar(c));
+        readonly Dictionary<Collider,int> nativeContacts=new Dictionary<Collider,int>();
+        bool DriverContact(Collider other){
+            return other&&nativeContacts.TryGetValue(other,out var id)&&
+                DriverSync?.SyncedDriver(id,other.attachedRigidbody)==true;
+        }
         Collider[] ownContacts;Vector3 previousContactPosition;bool contactPositionKnown;
         public bool NativeContact(out Vector3 normal,out float speed){
             normal=Vector3.zero;speed=0;
-            if(!Body||Scope==null||!Scope.Online||!Scope.CollisionsAllowed)return false;
+            if(!Body||Scope==null||!Scope.Online||!Scope.CollisionsAllowed||DriverSync==null||nativeContacts.Count==0)return false;
             if(ownContacts==null)ownContacts=Body.GetComponentsInChildren<Collider>(true);
             var previous=contactPositionKnown?previousContactPosition:Body.position;
             previousContactPosition=Body.position;contactPositionKnown=true;
             float deepest=0;
             Collider chosen=null;
-            foreach(var other in nativeContacts){
-                if(!other||Mirrored?.Invoke(other.attachedRigidbody)==true||!other.enabled||!other.gameObject.activeInHierarchy||other.isTrigger)continue;
+            foreach(var other in nativeContacts.Keys){
+                if(!other||!other.enabled||!other.gameObject.activeInHierarchy||other.isTrigger)continue;
                 if((other.bounds.center-Body.position).sqrMagnitude>Mathf.Pow(VisualBounds.extents.magnitude+12f,2))continue;
+                if(!DriverContact(other))continue;
                 foreach(var own in ownContacts){
                     if(!own||!own.enabled||!own.bounds.Intersects(other.bounds))continue;
                     if(Physics.ComputePenetration(own,own.transform.position,own.transform.rotation,other,other.transform.position,other.transform.rotation,out Vector3 n,out float depth)&&depth>deepest){
@@ -61,14 +68,14 @@ namespace DriftFlight.CarX
                     }
                 }
             }
-            // Catch our aircraft sweeping into an ordinary car in one physics tick.
+            // The high-speed sweep requires the same live FlightX match as overlap contact.
             // This is local response only; the native car and room rules are untouched.
             if(!chosen){
                 var delta=Body.position-previous;
                 if(delta.sqrMagnitude>.04f&&delta.sqrMagnitude<64f){
                     float dist=delta.magnitude;
                     foreach(var h in Physics.SphereCastAll(previous,Mathf.Clamp(VisualBounds.size.x*.09f,.45f,1.5f),delta/dist,dist,~0,QueryTriggerInteraction.Ignore)){
-                        if(!h.collider||!nativeContacts.Contains(h.collider)||Mirrored?.Invoke(h.rigidbody)==true||h.distance>dist)continue;
+                        if(h.distance>dist||!DriverContact(h.collider))continue;
                         float approach=-Vector3.Dot(Body.velocity,h.normal);
                         if(approach>0){chosen=h.collider;normal=h.normal;deepest=Mathf.Max(.026f,dist-h.distance);break;}
                     }
@@ -168,7 +175,7 @@ namespace DriftFlight.CarX
             }
             var next=assets.Create(pos,rotation,false,id);
             next.Control=Control;next.Car=Car;next.Anchor=Anchor;next.Scope=Scope;next.originalBlock=originalBlock;
-            next.Bound=true;next.MirrorEnabled=MirrorEnabled;next.Mirrored=Mirrored;
+            next.Bound=true;next.MirrorEnabled=MirrorEnabled;next.DriverSync=DriverSync;
             return next;
         }
         public void SuspendNative(){
@@ -197,21 +204,27 @@ namespace DriftFlight.CarX
             if(!Body)return;
             Type type=RoomScope.GameType("RaceCar");if(type==null)return;
             var mine=Body.GetComponentsInChildren<Collider>(true);ownContacts=mine;
-            nativeContacts.Clear();
-            bool allow=Scope!=null&&Scope.Online&&Scope.CollisionsAllowed;
+            nativeContacts.Clear();carColliders.Clear();
+            bool allow=DriverSync!=null&&Scope!=null&&Scope.Online&&Scope.CollisionsAllowed;
             var anchorColliders=allow&&Anchor?Anchor.GetComponentsInChildren<Collider>(true):Array.Empty<Collider>();
             foreach(var o in UObject.FindObjectsByType(type,FindObjectsSortMode.None)){
                 if(!(o is Component c))continue;
                 bool contact=allow&&!RoomScope.Flag(c,"isLocalPlayer")&&RoomScope.Flag(c,"isNetworkCar")&&!RoomScope.Flag(c,"isGhost");
+                int networkId=contact?RoomScope.NetworkId(c):-1;
                 var colliders=new HashSet<Collider>(c.GetComponentsInChildren<Collider>(true));
                 var nativeBody=RoomScope.Get(c,"getRigidbody") as Rigidbody;
                 if(nativeBody)foreach(var collider in nativeBody.GetComponentsInChildren<Collider>(true))colliders.Add(collider);
+                // CarX collision strategies also use CarModel.colliders.
+                // Some network models keep these outside the RaceCar subtree.
+                if(RoomScope.Get(RoomScope.Get(c,"carModel"),"colliders") is Collider[] model)
+                    foreach(var collider in model)colliders.Add(collider);
                 foreach(var native in colliders){
                     if(!native||native.attachedRigidbody==Body)continue;
-                    if(contact&&native.enabled&&!native.isTrigger){
+                    carColliders.Add(native);
+                    if(networkId>=0&&networkId!=int.MaxValue&&native.enabled&&!native.isTrigger){
                         foreach(var anchor in anchorColliders)
                             if(anchor&&anchor.enabled&&!anchor.isTrigger&&!Physics.GetIgnoreLayerCollision(anchor.gameObject.layer,native.gameObject.layer)&&!Physics.GetIgnoreCollision(anchor,native)){
-                                nativeContacts.Add(native);break;
+                                nativeContacts[native]=networkId;break;
                             }
                     }
                     foreach(var own in mine)if(own&&native!=own&&!Physics.GetIgnoreCollision(own,native))Physics.IgnoreCollision(own,native,true);

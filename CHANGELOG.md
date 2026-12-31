@@ -1,5 +1,38 @@
 # Changelog
 
+## 1.8.32
+
+### Helicopter handling
+
+- Helicopters are less likely to tip over during takeoff and landing. Skid friction acts through the centre of mass, and you keep full pitch, roll and yaw control down to touchdown.
+- At low speed, leveling assistance starts only when the gear touches the ground. It waits a quarter second after you release pitch or roll and stops as soon as you lift off.
+
+### Helicopter controller defaults
+
+- Press the **right stick (R3)** to start or stop the engine. Press **D-pad Right** to change camera view.
+- On armed helicopters, **D-pad Left** locks or clears a target. Press the **left stick (L3)** to cycle targets and start a fresh lock. Switching targets cancels the remaining shots in a salvo. Hold the brake and press **D-pad Left** to preview a target.
+- Tap **LB / L1** to toggle zoom. Press both bumpers together to change firing mode without toggling zoom. **Y / Triangle** still swaps weapons, **RT / R2** fires and **LT / L2** deploys flares.
+- Saved standard layouts update automatically. If you've customized these buttons and want the new defaults, open **Kino → FlightX → Controls → Helicopter controls → Restore matching controller defaults**. This resets the helicopter controller layout.
+
+### Planes with missiles
+
+| Action | Keyboard and mouse | Xbox | PlayStation |
+|---|---|---|---|
+| Lock or clear a target | X | D-pad Left | D-pad Left |
+| Cycle targets | T | Left stick click | L3 |
+| Switch gun and missile | Space | Y | Triangle |
+| Fire selected weapon | Left click | RT | R2 |
+| Toggle afterburner where fitted | H | D-pad Up | D-pad Up |
+| Toggle lights | FlightX menu | RB + D-pad Up | R1 + D-pad Up |
+
+- The first lock picks the nearest eligible target ahead. Cycling skips unavailable targets and wraps around. Moving the left stick still controls yaw and throttle.
+- The HUD and flight guide show the selected weapon. Hold fire for the gun or press once per missile after lock. If you switch weapons while holding fire, release and press again. Resetting the aircraft selects the gun.
+- Other planes keep their existing afterburner and lights controls. Bombers keep **X / Space** or **D-pad Left / left stick click** for bomb bay and release.
+
+### UFO
+
+- Fire the twin lasers with **left click**. **J**, **RT** and **R2** still work. The extra mouse binding can be remapped under **UFO controls**.
+
 ## 1.8.29
 
 ### Separate controls for planes, helicopters and the UFO

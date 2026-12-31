@@ -10,6 +10,8 @@ namespace DriftFlight.CarX
     internal sealed class NativePositionMirror : MonoBehaviour
     {
         CarXBinding link;
+        readonly SuspendedDriver driver=new SuspendedDriver();
+        bool mirroring;
         Rigidbody anchor;
         Vector3 originalPos,originalVelocity,originalAngular;
         Quaternion originalRot;
@@ -20,12 +22,12 @@ namespace DriftFlight.CarX
         MethodInfo setLogic;
         float nextCheck,maxCorrection;
         string error="";
-        public string Status=>active?"Native car mirror active • local correction "+maxCorrection.ToString("0.0")+" m":string.IsNullOrEmpty(error)?"Native car mirror inactive":error;
-        public bool Active=>active;
+        public string Status=>active&&!mirroring?"Native car parked until collision protection is ready":active?"Native car mirror active • local correction "+maxCorrection.ToString("0.0")+" m":string.IsNullOrEmpty(error)?"Native car mirror inactive":error;
+        public bool Active=>active&&mirroring;
         public void Begin(CarXBinding value){
             link=value;anchor=value.Anchor;
             if(!anchor||!value.Body||value.Scope==null||!value.Scope.Online||!Owned())throw new InvalidOperationException("Native local player car not ready.");
-            originalPos=anchor.position;originalRot=anchor.rotation;originalVelocity=anchor.velocity;originalAngular=anchor.angularVelocity;
+            originalPos=anchor.position;originalRot=anchor.rotation;originalVelocity=anchor.linearVelocity;originalAngular=anchor.angularVelocity;
             originalGravity=anchor.useGravity;originalCollision=anchor.detectCollisions;originalKinematic=anchor.isKinematic;
             originalConstraints=anchor.constraints;originalInterpolation=anchor.interpolation;originalDetection=anchor.collisionDetectionMode;
             active=true;
@@ -54,8 +56,20 @@ namespace DriftFlight.CarX
         void Copy(){
             if(!active)return;
             if(!InContext()){Release();return;}
-            if(link.Paused)return;
             try{
+                // Menus can restore native physics flags before the next pose update.
+                // Keep the local car non-solid even while the flight is paused.
+                if(anchor.detectCollisions)anchor.detectCollisions=false;
+                if(link.Paused)return;
+                if(!driver.Ensure(link.Car)){
+                    // Never send a flying, solid car while the room or player
+                    // is still initializing, or if ownership changes.
+                    if(anchor.isKinematic)anchor.isKinematic=false;
+                    anchor.position=originalPos;anchor.rotation=originalRot;
+                    anchor.linearVelocity=Vector3.zero;anchor.angularVelocity=Vector3.zero;
+                    mirroring=false;return;
+                }
+                mirroring=true;
                 var b=link.Body;
                 // Drive from the live aircraft pose and both velocities, never
                 // a rendered camera/interpolated prediction.
@@ -63,11 +77,10 @@ namespace DriftFlight.CarX
                 if(Time.unscaledTime>=nextCheck){maxCorrection=correction;nextCheck=Time.unscaledTime+.5f;}
                 // Native updates may restore flags on menu close; reassert only
                 // these local proxy settings, not collision masks or room policy.
-                if(anchor.detectCollisions)anchor.detectCollisions=false;
                 if(anchor.isKinematic)anchor.isKinematic=false;
                 anchor.useGravity=false;
                 anchor.position=b.position;anchor.rotation=b.rotation;
-                anchor.velocity=b.velocity;anchor.angularVelocity=b.angularVelocity;
+                anchor.linearVelocity=b.linearVelocity;anchor.angularVelocity=b.angularVelocity;
             }catch(Exception e){error="Native mirror stopped: "+CarXBinding.Root(e);Release();}
         }
         // Sample before the game's ordinary Update sender and native physics;
@@ -83,13 +96,16 @@ namespace DriftFlight.CarX
                 // vehicle or a car on a newly loaded map.
                 bool restorePose=InContext();
                 anchor.detectCollisions=false;anchor.isKinematic=false;
-                if(restorePose){anchor.position=originalPos;anchor.rotation=originalRot;anchor.velocity=originalVelocity;anchor.angularVelocity=originalAngular;}
+                if(restorePose){anchor.position=originalPos;anchor.rotation=originalRot;anchor.linearVelocity=originalVelocity;anchor.angularVelocity=originalAngular;}
                 anchor.constraints=originalConstraints;anchor.useGravity=originalGravity;
                 anchor.interpolation=originalInterpolation;anchor.isKinematic=originalKinematic;
                 anchor.collisionDetectionMode=originalDetection;anchor.detectCollisions=originalCollision;
             }catch(Exception e){error="Native mirror restore: "+CarXBinding.Root(e);}
             if(changedLogic&&CarXBinding.Alive(link?.Car))try{setLogic.Invoke(link.Car,new object[]{originalLogic});}catch{}
-            changedLogic=false;
+            // Return the car to its parked pose before restoring contact.
+            try{driver.Release(RoomScope.Paused);}
+            catch(Exception e){Debug.LogWarning("[FlightX] Native driver restore: "+CarXBinding.Root(e));}
+            changedLogic=mirroring=false;
         }
         void OnDisable()=>Release();
         void OnDestroy()=>Release();

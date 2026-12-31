@@ -12,13 +12,13 @@ namespace DriftFlight.CarX {
             Cancel();CenterLook();feedback="";Layout=layout;
             Array.Clear(values,0,values.Length);Array.Clear(pressed,0,pressed.Length);
             Array.Clear(held,0,held.Length);
-            combo=modeHeld=solo=false;
+            combo=modeHeld=zoomTap=false;
             if(device!=null)Profile();
         }
         string Prefix=>Layout!=0?"fx185."+Layout+(sony?".ps.":".pad."):sony?"fx18.ps.":"v08_";
         bool Editable(bool axis,int i){
             if(axis)return Layout!=0||i!=3; // Classic power uses the triggers, leaving LS vertical free.
-            return Layout==0?i!=5&&i!=14:Layout==1?i!=11&&i!=14:i!=7&&i!=12;
+            return Layout==0?i!=5&&i!=14:Layout==1?i!=11&&i!=14:Layout==2?i!=12:i!=7&&i!=12;
         }
         // A controller can change its raw order between connection modes.
         // Restore by reported physical name before falling back to a numeric slot.
@@ -106,16 +106,26 @@ namespace DriftFlight.CarX {
             if(Layout==1){
                 desired[5]=desired[12];desired[12]=desired[11];desired[11]="";
                 raw[5]=11;raw[12]=4;
-            }else if(Layout>=2){
+            }else if(Layout==2){
+                // Reset has no helicopter pad binding. Use its slot for next target.
+                desired[6]+="|Hat Right|POV Right";
+                desired[7]=desired[10];desired[10]=desired[14]=desired[11];
+                desired[11]=desired[12];desired[12]="";
+                desired[5]=desired[3];desired[3]="D-pad Down";
+                raw=new[]{0,1,2,13,5,3,12,9,10,14,4,11,-1,6,4,7};
+            }else if(Layout==3){
                 desired[14]=desired[8];desired[8]=desired[6];desired[6]=desired[9];
                 desired[9]=desired[10];desired[10]=desired[11];desired[11]=desired[12];
                 desired[5]=desired[3];desired[3]=desired[7];desired[7]=desired[12]="";
                 raw=new[]{0,1,2,13,5,3,14,-1,12,9,4,11,-1,6,10,7};
             }
+            bool updateHeli=Layout==2&&!reset&&!Kino.Prefs.Get(Prefix+"heli1832",false);
+            int[] heliDefaults=updateHeli?new int[buttons.Length]:null;
             bool migrate=Layout==0&&sony&&!Kino.Prefs.Get("fx181.ps.layout",false);
             for(int i=0;i<buttons.Length;i++){
                 if(!Editable(false,i)){buttons[i]=-1;continue;}
                 int def=Layout>0&&desired[i]==""?-1:sony||xbox?Find(labels,desired[i],sony?-1:raw[i]):raw[i];
+                if(updateHeli)heliDefaults[i]=def;
                 int prior=reset?def:LoadSlot(false,i,def);
                 if(migrate&&!reset){
                     int old=i==6?Find(labels,"D-pad Up",-1):i==12?Find(labels,"D-pad Right",-1):i==8?Find(labels,desired[10],-1):i==10?Find(labels,desired[8],-1):-2;
@@ -123,6 +133,24 @@ namespace DriftFlight.CarX {
                 }
                 buttons[i]=prior;
             }
+            if(updateHeli){
+                // Older versions saved every button even on a sensitivity change.
+                // Move only the original camera/engine/lock/zoom combination.
+                bool old=buttons[6]==heliDefaults[9]&&buttons[8]==heliDefaults[6]&&
+                    buttons[9]==heliDefaults[7]&&buttons[14]==heliDefaults[8];
+                if(old){
+                    foreach(int i in new[]{6,8,9,14})buttons[i]=heliDefaults[i];
+                    for(int i=0;i<buttons.Length;i++)
+                        if(i!=10&&i!=14&&buttons[i]==buttons[14])buttons[14]=-1;
+                    foreach(int i in new[]{6,8,9,14})StoreSlot(false,i,buttons[i]);
+                }
+                // A custom layout may already use the stick click. Never give
+                // one press two actions or silently move a custom binding.
+                for(int i=0;i<buttons.Length;i++)
+                    if(i!=7&&buttons[i]==buttons[7])buttons[7]=-1;
+                if(buttons[7]!=heliDefaults[7])StoreSlot(false,7,buttons[7]);
+            }
+            if(Layout==2&&(updateHeli||reset))Kino.Prefs.Set(Prefix+"heli1832",true);
             if(reset||migrate){Save();if(Layout==0&&sony)Kino.Prefs.Set("fx181.ps.layout",true);}
         }
         public void Cancel(){record=-1;ready=false;}
@@ -130,7 +158,15 @@ namespace DriftFlight.CarX {
             if(Layout==0)return (axis?axisNames:buttonNames)[i];
             if(axis&&Layout==3&&i>=4)return i==4?"Twin lasers":"Barrier shield";
             if(axis)return i==0?"Roll":i==1?"Pitch":i==2?"Yaw":i==3?(Layout==1?"Throttle":"Collective"):i==4?"Fire":Layout==1?"Sight zoom":"Flares";
-            if(Layout==1&&i==5||Layout>=2&&i==11)return "Lights";
+            if(Layout==1){
+                if(i==3)return "Switch gun / missile (other planes: boost)";
+                if(i==5)return "Afterburner (+ freelook: lights) / other planes: lights";
+                if(i==9)return "Lock / clear target or toggle bomb bay";
+                if(i==10)return "Next target or release bombs";
+            }
+            if(Layout==2&&i==7)return "Next lock target";
+            if(Layout==2&&i==9)return "Lock / clear target (+ brake: find)";
+            if(Layout>=2&&i==11)return "Lights";
             if(Layout>=2){
                 if(i==3)return "Autohover";
                 if(i==5)return Layout==3?"Warp":"Swap weapon";
@@ -150,7 +186,8 @@ namespace DriftFlight.CarX {
             if(!ready)return;
             var slots=axisMode?axes:buttons;
             int other=Array.IndexOf(slots,candidate);
-            if(other>=0&&other!=record&&!(axisMode&&other>=4&&record>=4)){
+            bool sharedZoomMode=Layout==2&&!axisMode&&((other==10&&record==14)||(other==14&&record==10));
+            if(other>=0&&other!=record&&!sharedZoomMode&&!(axisMode&&other>=4&&record>=4)){
                 feedback="Already used by "+ActionName(axisMode,other)+". Clear that binding first.";
                 ready=false;return;
             }

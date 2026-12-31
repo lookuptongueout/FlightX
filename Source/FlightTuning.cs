@@ -3,6 +3,18 @@ namespace DriftFlight
 {
     public static class FlightTuning
     {
+        // Only support a resting skid. Brief cyclic pulses (especially mouse
+        // input) need time to take effect before restoring a neutral axis.
+        public static float RotorSupport(bool contact,float horizontalSpeed,float upright){
+            if(!contact||upright<=.5f)return 0;
+            float speed=Math.Max(0,Math.Min(1,(horizontalSpeed-8f)/12f));
+            return (1-speed)*Math.Min(1,(upright-.5f)/.25f);
+        }
+        public static float RotorRighting(float error,float rate,float support,float idleSeconds)=>
+            support*Math.Max(0,Math.Min(1,(idleSeconds-.25f)/.2f))*Math.Max(-3f,Math.Min(3f,10f*error-3f*rate));
+        public static float MastYaw(bool disc,float yaw,float turn)=>
+            yaw*(disc?1.25f:.84f)*(float)Math.Sqrt(turn);
+
         // Cyclic authority builds with translational speed. These are game rates.
         public static float Cyclic(bool ufo,bool roll,float axis,float agility,float speedKph){
             float speed=Math.Min(1,Math.Abs(speedKph)/165);

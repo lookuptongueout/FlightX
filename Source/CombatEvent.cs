@@ -53,6 +53,39 @@ namespace DriftFlight
         public bool Fresh(byte kind,uint number)=>kind>=1&&kind<=4&&(!seen[kind]||FlightPacket.Newer(number,seq[kind]));
         public void Commit(byte kind,uint number){seen[kind]=true;seq[kind]=number;}
     }
+    // A held trigger must be released before firing a newly selected weapon.
+    internal sealed class PlaneWeapons {
+        public enum Action { None, Switched, Gun, Launch }
+        public bool Missile{get;private set;}
+        bool held,blocked;
+        public void Stop(){blocked=true;held=false;}
+        public void Reset(){Missile=false;Stop();}
+        public Action Step(bool fire,bool swap){
+            if(swap){Missile=!Missile;blocked=held=fire;return Action.Switched;}
+            if(!fire){blocked=held=false;return Action.None;}
+            if(blocked)return Action.None;
+            bool first=!held;
+            held=true;
+            return !Missile?Action.Gun:first?Action.Launch:Action.None;
+        }
+    }
+
+    // Acquire by distance, cycle by stable ID so moving targets cannot reorder the list.
+    internal struct LockCandidates {
+        readonly ulong current;
+        ulong nearest,first,after;
+        float best;
+        public LockCandidates(ulong current){
+            this.current=current;nearest=first=after=0;best=460f*460f;
+        }
+        public void Consider(ulong id,float distanceSquared,float forward,bool eligible){
+            if(id==0||!eligible||forward<=.30f||!(distanceSquared>=0&&distanceSquared<460f*460f))return;
+            if(ArcadeRules.Nearer(distanceSquared,best,true)){nearest=id;best=distanceSquared;}
+            if(first==0||id<first)first=id;
+            if(id>current&&(after==0||id<after))after=id;
+        }
+        public ulong Pick()=>current==0?nearest:after!=0?after:first;
+    }
     public static class WeaponReadout
     {
         public const int BombsMax=24;

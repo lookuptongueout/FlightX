@@ -68,7 +68,7 @@ namespace DriftFlight.CarX {
                 Row("SHD",combat.Flares,ArcadeInventory.FlaresMax);
             }else Row("FLR",combat.Flares,ArcadeInventory.FlaresMax);
             style.normal.textColor=normal;
-            if(profile.Rotor&&profile.Armed){
+            if(profile.Armed){
                 var mode=new GUIStyle(style){fontSize=Mathf.RoundToInt(14*scale)};
                 GUI.Label(new Rect(altitude.x,y+2*scale,204*scale,22*scale),combat.Selector,mode);
             }

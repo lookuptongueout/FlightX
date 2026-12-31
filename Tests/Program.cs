@@ -80,6 +80,34 @@ Require(!arms.Spend(CombatEvent.Gun)&&arms.Gun==0,"Gun exhaustion.");
 for(int i=0;i<ArcadeInventory.FlaresMax;i++){if(!arms.Spend(CombatEvent.Flare))throw new Exception("Flares inventory");}
 Require(!arms.Spend(CombatEvent.Flare)&&arms.Flares==0,"Countermeasure exhaustion.");
 arms.Rearm();Require(arms.Missiles==6&&arms.Gun==180&&arms.Flares==48,"Ground/reset rearm.");
+// Different input devices share the same weapon state and target ordering.
+{
+    var weapons=new PlaneWeapons();
+    Require(weapons.Step(true,false)==PlaneWeapons.Action.Gun&&weapons.Step(true,false)==PlaneWeapons.Action.Gun,"Hold for sustained cannon fire");
+    Require(weapons.Step(true,true)==PlaneWeapons.Action.Switched&&weapons.Missile&&weapons.Step(true,false)==PlaneWeapons.Action.None,"Switching with trigger down cannot launch");
+    weapons.Step(false,false);
+    Require(weapons.Step(true,false)==PlaneWeapons.Action.Launch&&weapons.Step(true,false)==PlaneWeapons.Action.None,"One launch per fresh press");
+    weapons.Stop();Require(weapons.Step(true,false)==PlaneWeapons.Action.None,"Menu exit requires a fresh trigger press");
+    weapons.Step(false,false);weapons.Step(false,true);
+    Require(!weapons.Missile&&weapons.Step(true,false)==PlaneWeapons.Action.Gun,"Switch back to gun");
+    weapons.Reset();Require(!weapons.Missile,"Aircraft reset starts with gun");
+    ulong Pick(ulong current){
+        var candidates=new LockCandidates(current);
+        candidates.Consider(19,400,.9f,true);candidates.Consider(3,300,.7f,true);candidates.Consider(6,64,.8f,true);
+        candidates.Consider(7,1,.2f,true);candidates.Consider(8,460*460,.8f,true);candidates.Consider(9,10,1,false);
+        return candidates.Pick();
+    }
+    Require(Pick(0)==6&&Pick(6)==19&&Pick(19)==3&&Pick(3)==6,"Nearest first, cycle valid targets and wrap");
+    Require(Pick(7)==19,"Cycle past a target that left the lock area");
+    var single=new LockCandidates(ulong.MaxValue);
+    Require(single.Pick()==0,"No target available");
+    single.Consider(ulong.MaxValue,200,1,true);
+    Require(single.Pick()==ulong.MaxValue,"Single practice target keeps its lock");
+    foreach(var profile in FleetCatalog.All)
+        Require(profile.CanCycleTargets==(profile.Armed&&!profile.Ufo&&!profile.Bomber),"Target cycling scope "+profile.Key);
+    foreach(var profile in FleetCatalog.All)
+        Require(profile.MissilePlane==(profile.Armed&&!profile.Rotor&&!profile.Ufo&&!profile.Bomber),"Weapon selector scope "+profile.Key);
+}
 float prog=0;for(int i=0;i<30;i++)prog=ArcadeRules.LockStep(prog,.02f,true);
 Require(prog>0&&prog<1,"Lock requires acquisition interval.");
 for(int i=0;i<20;i++)prog=ArcadeRules.LockStep(prog,.02f,true);
@@ -179,6 +207,29 @@ Require(CourseRules.Cross(17,0,-4,17,0,4,20,out _)==CourseRules.Pass.Frame,"Near
 Require(CourseRules.Cross(27,0,-4,27,0,4,20,out _)==CourseRules.Pass.Miss,"Passing outside gate aperture misses.");
 Require(CourseRules.Cross(42,0,-4,42,0,4,20,out _)==CourseRules.Pass.None,"Unrelated travel does not count as a miss.");
 Require(CourseRules.Cross(-22,0,-4,22,0,4,20,out _)==CourseRules.Pass.Clear,"Interpolated crossing point, not endpoints, determines success.");
+// Landing support is additive, contact-only and independent per cyclic axis.
+{
+    Require(FlightTuning.RotorSupport(false,0,1)==0&&FlightTuning.RotorSupport(true,20,1)==0&&FlightTuning.RotorSupport(true,0,-1)==0,"No leveling in low flight, fast passes or inverted");
+    Require(FlightTuning.RotorRighting(.3f,-.5f,1,0)==0&&FlightTuning.RotorRighting(.3f,-.5f,1,.24f)==0,"No leveling against held or pulsed cyclic");
+    foreach(var rotor in FleetCatalog.All.Where(p=>p.Rotor))
+    foreach(float sign in new[]{-1f,1f})
+    foreach(float dt in new[]{.01f,.02f}){
+        float tilt=sign*.26f,rate=sign*.45f,peak=0;
+        float support=FlightTuning.RotorSupport(true,3,MathF.Cos(tilt));
+        Require(support==1&&sign*FlightTuning.MastYaw(false,sign,rotor.Turn)>.4f,"Skid contact retains mast yaw "+rotor.Key);
+        foreach(bool roll in new[]{false,true}){
+            float command=FlightTuning.Cyclic(false,roll,sign,rotor.Turn,0)*MathF.PI/180;
+            float correction=FlightTuning.RotorRighting(-MathF.Sin(tilt),rate,support,dt);
+            Require(sign*command>.3f&&correction==0,"Full cyclic on touchdown "+rotor.Key+" roll="+roll);
+        }
+        for(float t=0;t<3.5f;t+=dt){
+            support=FlightTuning.RotorSupport(true,3,MathF.Cos(tilt));
+            rate+=(-rate*3.15f*MathF.Sqrt(rotor.Turn)+FlightTuning.RotorRighting(-MathF.Sin(tilt),rate,support,t))*dt;
+            tilt+=rate*dt;peak=Math.Max(peak,Math.Abs(tilt));
+        }
+        Require(peak<.4f&&Math.Abs(tilt)<.01f&&Math.Abs(rate)<.03f,"Hands-off touchdown "+rotor.Key+" / "+sign+" / "+dt);
+    }
+}
 // Gravity remains active in the online menu. Exercise the parked suspension
 // at 50 Hz with different gear travels and nose/tail support distributions.
 foreach(float travel in new[]{.16f,.42f,.75f})

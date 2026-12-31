@@ -1,6 +1,10 @@
 ﻿using System;
 namespace DriftFlight {
     public static class SyncRules {
+        // Never infer mod participation from a nearby car or a matching pose alone.
+        public static bool DriverContact(int nativeId,int reportedId,float age,float gap,float speed)=>
+            nativeId>=0&&nativeId!=int.MaxValue&&nativeId==reportedId&&age>=0&&age<.4f&&
+            gap>=0&&gap<=3f+Math.Min(100f,Math.Max(0f,speed))*(age+.15f);
         public static bool Pose(bool id,float gap,float angle)=>gap>=0&&angle>=0&&gap<=(id?12:2.2f)&&angle<=(id?85:24);
         public static bool Spectating(bool online,bool watchPanel,bool remoteTarget)=>
             online&&(watchPanel||remoteTarget);
