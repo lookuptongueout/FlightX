@@ -6,6 +6,7 @@ namespace DriftFlight.CarX {
     // World-space samples use the same transparent pass as exhaust and flares.
     internal sealed class SaucerEffects : IDisposable {
         struct Pulse {
+            public Rigidbody Source;
             public Vector3 From,Right,End;
             public float Start;
             public bool Hit;
@@ -20,8 +21,10 @@ namespace DriftFlight.CarX {
         public SaucerEffects(){SoftFx.Draws.Add(Draw);}
         public void Clear(){rays.Clear();fields.Clear();}
         public void Dispose(){SoftFx.Draws.Remove(Draw);Clear();}
-        public void Beam(Vector3 from,Vector3 right,Vector3 end,bool hit){
-            if(rays.Count<72)rays.Add(new Pulse{From=from,Right=right,End=end,Start=Time.time,Hit=hit});
+        public void Beam(Rigidbody source,Vector3 from,Vector3 right,Vector3 end,bool hit){
+            var beam=new Pulse{Source=source,From=source.transform.InverseTransformPoint(from),Right=right,End=end,Start=Time.time,Hit=hit};
+            for(int i=0;i<rays.Count;i++)if(rays[i].Source==source){rays[i]=beam;return;}
+            if(rays.Count<72)rays.Add(beam);
         }
         public void Shield(Rigidbody body,float seconds){
             if(!body)return;
@@ -38,8 +41,9 @@ namespace DriftFlight.CarX {
             var camera=SoftFx.Cam;
             for(int i=rays.Count-1;i>=0;i--){
                 var p=rays[i];float age=Time.time-p.Start;
-                if(age>.18f){rays.RemoveAt(i);continue;}
-                float alpha=Mathf.Clamp01(1-age/.14f);
+                if(!p.Source||age>.17f){rays.RemoveAt(i);continue;}
+                p.From=p.Source.transform.TransformPoint(p.From);p.Right=p.Source.transform.right;
+                float alpha=Mathf.Clamp01((.17f-age)/.045f);
                 if(!SoftFx.Visible(p.From,1))continue;
                 for(int side=-1;side<=1;side+=2){
                     var a=camera.WorldToScreenPoint(p.From+p.Right*(side*1.85f));

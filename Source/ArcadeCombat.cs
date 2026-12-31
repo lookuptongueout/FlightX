@@ -31,7 +31,7 @@ namespace DriftFlight.CarX
         public bool Ready=>flight!=null&&!flight.Crashed;
         readonly Dictionary<ulong,FlightSync.TargetInfo> nativeTargets=new Dictionary<ulong,FlightSync.TargetInfo>();
         float nextNativeScan;
-        public string Loadout=>flight!=null&&flight.Profile.Ufo?"LASER "+ammo.Gun+"  SHIELD "+(Flaring?"ACTIVE":Time.time<nextFlare?"RECHARGING":ammo.Flares.ToString()):flight!=null&&flight.Profile.Bomber?"BOMBS "+bombAmmo+"  FLARES "+ammo.Flares+"  BAY "+(flight.BayOpen?"OPEN":flight.BayCommand?"OPENING":"CLOSED"):"MISSILES "+ammo.Missiles+"  GUN "+ammo.Gun+"  FLARES "+ammo.Flares;
+        public string Loadout=>flight!=null&&flight.Profile.Ufo?"LASER "+ammo.Gun+"  SHIELD "+(Flaring?"ACTIVE":Time.time<nextFlare?"RECHARGING":ammo.Flares.ToString()):flight!=null&&flight.Profile.Bomber?"BOMBS "+bombAmmo+"  FLARES "+ammo.Flares+"  BAY "+(flight.BayOpen?"OPEN":flight.BayCommand?"OPENING":"CLOSED"):"MISSILES "+ammo.Missiles+(flight!=null&&flight.Profile.Rotor?"  ROCKETS "+ammo.Rockets:"  GUN "+ammo.Gun)+"  FLARES "+ammo.Flares;
         public string TargetLabel=>selected!=0&&TryTarget(selected,out var t)?
             (selected==PracticeId?"PRACTICE "+Mathf.RoundToInt(droneHealth*100)+"%":t.Name)+"  "+(lockProgress>=1?"LOCKED":"LOCK "+Mathf.RoundToInt(lockProgress*100)+"%"):
             "NO TARGET";
@@ -100,8 +100,16 @@ namespace DriftFlight.CarX
                         if(!(obj is Component c)||RoomScope.Flag(c,"isLocalPlayer")||RoomScope.Flag(c,"isGhost")||RoomScope.Flag(RoomScope.Get(c,"networkPlayer"),"IsLocal")||(!RoomScope.Flag(c,"isNetworkCar")&&RoomScope.Get(c,"networkPlayer")==null))continue;
                         var b=RoomScope.Get(c,"getRigidbody") as Rigidbody??c.GetComponentInParent<Rigidbody>();
                         if(!b||sync.HiddenMirror(b)||sync.HasAircraft(RoomScope.NetworkId(c)))continue;
-                        ulong key=0xC000000000000000UL|(uint)c.GetInstanceID();
+                        ulong key=CombatEvent.CarKey(RoomScope.NetworkId(c));
+                        if(key==0)key=0xC000000000000000UL|(uint)c.GetInstanceID();
                         nativeTargets[key]=new FlightSync.TargetInfo{Id=key,Body=b,Position=b.worldCenterOfMass,Velocity=b.velocity,Eligible=true,Cosmetic=true};
+                    }
+                }
+                if(flight==null&&sync.CombatReady){
+                    var car=RoomScope.Get(RoomScope.StaticGet("PlayerCarControl","instance"),"car");
+                    if(car!=null&&RoomScope.Flag(car,"isLocalPlayer")&&RoomScope.Get(car,"getRigidbody") is Rigidbody driver&&driver){
+                        var key=CombatEvent.CarKey(RoomScope.NetworkId(car));
+                        if(key!=0)nativeTargets[key]=new FlightSync.TargetInfo{Id=key,Body=driver,Eligible=true,Cosmetic=true};
                     }
                 }
                 foreach(var t in nativeTargets.Values)if(t.Body&&TryTarget(t.Id,out var updated))targets.Add(updated);
@@ -110,13 +118,14 @@ namespace DriftFlight.CarX
         readonly PlaneWeapons plane=new PlaneWeapons();
         bool preview,missile,trigger;
         int mode,queued;
-        public string Weapon=>(flight!=null&&flight.Profile.MissilePlane?plane.Missile:missile)?"Missile":"Gun";
+        public string Weapon=>(flight!=null&&flight.Profile.MissilePlane?plane.Missile:missile)?"Missile":flight!=null&&flight.Profile.Rotor?"Rocket":"Gun";
         public string Mode=>WeaponReadout.Mode(mode);
         public int Guns=>ammo.Gun;
+        public int Rockets=>ammo.Rockets;
         public int Missiles=>ammo.Missiles;
         public int Bombs=>bombAmmo;
         public int Flares=>ammo.Flares;
-        public string Selector=>flight!=null&&flight.Profile.MissilePlane?Weapon.ToUpperInvariant():"PAD "+(missile?"MSL":"GUN")+" • "+Mode.ToUpperInvariant();
+        public string Selector=>flight!=null&&flight.Profile.MissilePlane?Weapon.ToUpperInvariant():"PAD "+(missile?"MSL":"RKT")+" • "+Mode.ToUpperInvariant();
         public void StopVolley(){queued=0;trigger=false;plane.Stop();}
         public void PlaneFire(bool fire,bool swap){
             if(!Ready||!flight.Profile.MissilePlane)return;
@@ -146,7 +155,7 @@ namespace DriftFlight.CarX
                 }
                 FireMissile();
             }else{
-                if(ammo.Gun==0){Say("Out of gun ammunition");queued=0;return;}
+                if(ammo.Rockets==0){Say("Out of rockets");queued=0;return;}
                 Gun();
             }
             queued--;
@@ -226,6 +235,8 @@ namespace DriftFlight.CarX
                 }
                 return b.transform.TransformPoint(muzzle);
             }
+            if(kind==CombatEvent.Rocket)return b.transform.TransformPoint(new Vector3(
+                (ammo.Rockets%2==0?-1:1)*flight.Profile.Dimension*.115f,-.48f,flight.Profile.Dimension*.12f));
             if(flight.AircraftId==0)return b.transform.TransformPoint(kind==CombatEvent.Flare?new Vector3(0,-.4f,-6.5f):
                 kind==CombatEvent.Missile?new Vector3(ammo.Missiles%2==0?-1.0f:1.0f,-1.15f,1.3f):new Vector3(0,-.15f,7.8f));
             float d=flight.Profile.Dimension;
@@ -235,12 +246,14 @@ namespace DriftFlight.CarX
         }
         bool Emit(byte kind,ulong target){
             Vector3 origin=SpawnPoint(kind),dir=flight.FlightBody.transform.forward;
-            if(!ammo.Available(kind)){Say("Out of "+(kind==CombatEvent.Missile?"missiles":kind==CombatEvent.Gun?"gun ammunition":"flares"));return false;}
-            // Ordinary cars are local cosmetic targets. No message or damage to native players.
-            if(flight.Online&&sync.CombatReady&&(kind!=CombatEvent.Missile||sync.TryTarget(target,out _))){
-                if(!sync.SendCombat(kind,target,origin,dir)&&kind==CombatEvent.Missile){Say("Missile send failed");return false;}
+            if(!ammo.Available(kind)){Say("Out of "+(kind==CombatEvent.Missile?"missiles":kind==CombatEvent.Rocket?"rockets":kind==CombatEvent.Gun?"ammunition":"flares"));return false;}
+            // Car targets use their stable room ID for a purely visual projectile.
+            byte effect=kind==CombatEvent.Missile&&nativeTargets.ContainsKey(target)?CombatEvent.CarMissile:kind;
+            if(flight.Online&&sync.CombatReady){
+                ulong destination=effect==CombatEvent.CarMissile&&(target>>62)!=2?0:target;
+                if(!sync.SendCombat(effect,destination,origin,dir)&&effect==CombatEvent.Missile){Say("Missile send failed");return false;}
             }
-            ammo.Spend(kind);Create(kind,sync.LocalId,target,origin,dir);
+            ammo.Spend(kind);Create(effect,sync.LocalId,target,origin,dir);
             return true;
         }
         public void FireMissile(){
@@ -256,8 +269,10 @@ namespace DriftFlight.CarX
             if(Emit(CombatEvent.Missile,selected)){nextMissile=Time.time+1.25f;Say("Missile launched");}
         }
         public void Gun(){
-            if(flight==null||!(flight.Profile.Armed||flight.Profile.Ufo)||Time.time<nextGun)return;nextGun=Time.time+.14f;
-            if(CanFire())Emit(CombatEvent.Gun,0);
+            if(flight==null||!(flight.Profile.Armed||flight.Profile.Ufo)||Time.time<nextGun)return;
+            bool rocket=flight.Profile.Rotor;
+            nextGun=ArcadeRules.NextShot(Time.time,nextGun,rocket?ArcadeRules.RocketInterval:ArcadeRules.GunInterval);
+            if(CanFire())Emit(rocket?CombatEvent.Rocket:CombatEvent.Gun,0);
         }
         public void Flare(){
             if(!Ready||Time.time<nextFlare)return;
@@ -275,6 +290,8 @@ namespace DriftFlight.CarX
         }
         void Receive(CombatEvent ev){
             if(ev==null)return;
+            // The room can become ready before a driver has attached to a flight.
+            if(flight==null&&roomKey!=sync.SessionKey){ClearShots();roomKey=sync.SessionKey;}
             if(ev.Kind==CombatEvent.Bomb){
                 if(bombs.Count<144)Drop(new Vector3(ev.V[0],ev.V[1],ev.V[2]),new Vector3(ev.V[3],ev.V[4],ev.V[5]),ev.Sender);
                 return;
@@ -289,7 +306,7 @@ namespace DriftFlight.CarX
                 var pulse=new Shot{Kind=kind,Owner=owner,Pos=pos,Dir=dir,Speed=10000};
                 RefreshTargets();
                 bool hit=Intercept(pulse,pos+dir*(GunSpeed*GunLife),out ulong who,out var end);
-                saucer.Beam(pos,source.Body.transform.right,end,hit);
+                saucer.Beam(source.Body,pos,source.Body.transform.right,end,hit);
                 if(hit)Hit(pulse,who,end,true);
                 return;
             }
@@ -304,8 +321,10 @@ namespace DriftFlight.CarX
                     }
                     fx.Play(kind,pos,.48f);return;
                 }
-                Add(kind,owner,target,pos,dir,kind==CombatEvent.Missile?ArcadeRules.ChaseSpeed:GunSpeed,kind==CombatEvent.Missile?ArcadeRules.ChaseLife:GunLife);
-                fx.Play(kind,pos,kind==CombatEvent.Missile?.65f:.35f);
+                bool guided=CombatEvent.Guided(kind),rocket=kind==CombatEvent.Rocket;
+                Add(kind,owner,target,pos,dir,guided?ArcadeRules.ChaseSpeed:rocket?ArcadeRules.RocketSpeed:GunSpeed,
+                    guided?ArcadeRules.ChaseLife:rocket?ArcadeRules.RocketLife:GunLife);
+                fx.Play(CombatEvent.Explosive(kind)?CombatEvent.Missile:kind,pos,guided?.65f:.35f);
             }catch(Exception e){Say("Effect unavailable: "+CarXBinding.Root(e));}
         }
         void Add(byte kind,ulong owner,ulong target,Vector3 pos,Vector3 d,float speed,float life){
@@ -327,7 +346,7 @@ namespace DriftFlight.CarX
                 if(!hit.collider||hit.rigidbody||BarrierFilter.Marked(hit.collider))continue;float fraction=hit.distance/dist;
                 if(fraction<nearest){nearest=fraction;hitWho=0;hitPoint=hit.point;}
             }
-            if(s.Kind==CombatEvent.Missile||s.Kind==CombatEvent.Gun){
+            if(CombatEvent.Explosive(s.Kind)||s.Kind==CombatEvent.Gun){
                 if(!s.Deflected||s.Kind==CombatEvent.Gun){
                     foreach(var t in targets)CheckTarget(t);
                     if(TryTarget(sync.LocalId,out var local))CheckTarget(local);
@@ -335,11 +354,13 @@ namespace DriftFlight.CarX
             }
             who=hitWho;point=hitPoint;return nearest<=1f;
             void CheckTarget(FlightSync.TargetInfo t){
-                if(!t.Eligible||t.Id==s.Owner||t.Cosmetic&&s.Owner!=sync.LocalId||s.Kind==CombatEvent.Missile&&t.Flaring&&!t.Disc)return;
+                if(!t.Eligible||t.Id==s.Owner||s.Kind==CombatEvent.Missile&&t.Flaring&&!t.Disc)return;
+                if(s.Kind==CombatEvent.CarMissile){if(!t.Cosmetic||t.Id!=s.Target)return;}
+                else if(t.Cosmetic&&s.Owner!=sync.LocalId&&flight!=null)return;
                 if(!t.Body)return;
                 var bounds=t.Body.worldCenterOfMass;
-                bool tracked=s.Kind==CombatEvent.Missile&&s.Target==t.Id&&!t.Cosmetic;
-                Vector3 travel=tracked?t.Velocity*(dist/s.Speed):Vector3.zero;
+                bool tracked=CombatEvent.Guided(s.Kind)&&s.Target==t.Id;
+                Vector3 travel=s.Speed<1000f?t.Velocity*(dist/s.Speed):Vector3.zero;
                 if(Vector3.Distance(s.Pos,bounds)>dist+26f+travel.magnitude)return;
                 Ray ray=new Ray(s.Pos,move/dist);
                 foreach(var c in t.Body.GetComponentsInChildren<Collider>(true)){
@@ -351,8 +372,9 @@ namespace DriftFlight.CarX
                         // disabled; test their actual oriented box geometry independently.
                         var a=box.transform.InverseTransformPoint(s.Pos)-box.center;
                         var d=box.transform.InverseTransformPoint(next-travel)-box.center-a;
-                        var ext=box.size*.5f+(tracked?Vector3.one*ArcadeRules.Fuse:Vector3.zero);float enter=0,exit=1;
-                        if(FlightTuning.ClipAxis(a.x,d.x,ext.x,ref enter,ref exit)&&FlightTuning.ClipAxis(a.y,d.y,ext.y,ref enter,ref exit)&&FlightTuning.ClipAxis(a.z,d.z,ext.z,ref enter,ref exit)&&enter<nearest){
+                        var ext=box.size*.5f;
+                        float padding=tracked?ArcadeRules.Fuse:s.Kind==CombatEvent.Rocket?.45f:0f;
+                        if(ArcadeRules.HullEntry(a.x,a.y,a.z,d.x,d.y,d.z,ext.x,ext.y,ext.z,padding,nearest,out float enter)){
                             nearest=enter;hitWho=t.Id;hitPoint=Vector3.Lerp(s.Pos,next,enter);
                         }
                     }else if(c.Raycast(ray,out RaycastHit h,dist)){
@@ -363,12 +385,13 @@ namespace DriftFlight.CarX
         }
         void Hit(Shot s,ulong who,Vector3 point,bool laser=false){
             if(who!=0&&TryTarget(who,out var t)&&t.Disc&&t.Flaring){saucer.Ripple(t.Body,point);return;}
-            try{if(!laser&&bursts.Count<32)bursts.Add(new Burst{Visual=fx.Burst(point,s.Kind==CombatEvent.Missile),Large=s.Kind==CombatEvent.Missile,Life=s.Kind==CombatEvent.Missile?.45f:.18f});}catch{}
+            try{if(!laser&&bursts.Count<32)bursts.Add(new Burst{Visual=fx.Burst(point,CombatEvent.Explosive(s.Kind)),Large=CombatEvent.Explosive(s.Kind),Life=CombatEvent.Explosive(s.Kind)?.45f:.18f});}catch{}
             if(who==0)return;
-            float damage=s.Kind==CombatEvent.Missile?ArcadeRules.MissileDamage:ArcadeRules.GunDamage;
+            float damage=ArcadeRules.Damage(s.Kind);
+            if(damage<=0)return;
             if(nativeTargets.ContainsKey(who)){Say("CAR IMPACT — local effects only");return;}
             if(who==sync.LocalId&&ArcadeRules.AcceptLocalDamage(Ready&&sync.CombatReady,sync.TryTarget(s.Owner,out _),s.Owner==sync.LocalId)){
-                flight.ApplyCombatDamage(damage,s.Dir,s.Kind==CombatEvent.Missile,point);Say(s.Kind==CombatEvent.Missile?"MISSILE HIT":"GUN HIT");
+                flight.ApplyCombatDamage(damage,s.Dir,s.Kind==CombatEvent.Missile,point);Say(s.Kind==CombatEvent.Missile?"MISSILE HIT":s.Kind==CombatEvent.Rocket?"ROCKET HIT":laser?"LASER HIT":"GUN HIT");
             }
             if(who==PracticeId&&flight!=null&&!flight.Online){
                 droneHealth=ArcadeRules.Integrity(droneHealth,damage);
@@ -450,12 +473,15 @@ namespace DriftFlight.CarX
             for(int i=shots.Count-1;i>=0;i--){
                 var s=shots[i];s.Life-=dt;
                 bool liveOwner=s.Owner==sync.LocalId?(flight!=null&&Ready):sync.TryTarget(s.Owner,out _);
-                if(s.Life<=0||!s.Visual||!liveOwner){Kill(s.Visual);shots.RemoveAt(i);continue;}
-                if(s.Kind==CombatEvent.Missile&&!s.Deflected){
+                // A missing remote pose should not erase an accepted launch. Keep
+                // its visual briefly, but damage still requires a live sync match.
+                s.OwnerMissing=liveOwner?0:s.OwnerMissing+dt;
+                if(s.Life<=0||s.OwnerMissing>.30f){Kill(s.Visual);shots.RemoveAt(i);continue;}
+                if(CombatEvent.Guided(s.Kind)&&!s.Deflected){
                     bool targetAvailable=TryTarget(s.Target,out var target);
                     if(targetAvailable)s.Missing=0;else s.Missing+=dt;
                     if(targetAvailable&&(!target.Flaring||target.Disc)){
-                        var offset=target.Position-s.Pos;
+                        var offset=target.Body.worldCenterOfMass-s.Pos;
                         var aim=offset+target.Velocity*ArcadeRules.Lead(offset.magnitude,s.Speed);
                         if(aim.sqrMagnitude>.001f)s.Dir=Vector3.RotateTowards(s.Dir,aim.normalized,dt*5.8f,0);
                     }else if(targetAvailable||s.Missing>.32f){s.Deflected=true;s.Target=0;s.Life=Mathf.Min(s.Life,1.2f);s.Dir=(s.Dir+Vector3.up*.30f).normalized;}
@@ -466,7 +492,7 @@ namespace DriftFlight.CarX
                     Hit(s,who,point);Kill(s.Visual);shots.RemoveAt(i);continue;
                 }
                 if(s.Kind==CombatEvent.Gun)AdvanceGun(s,dt);
-                s.Pos=next;s.Visual.transform.SetPositionAndRotation(next,Quaternion.LookRotation(s.Dir));
+                s.Pos=next;if(s.Visual)s.Visual.transform.SetPositionAndRotation(next,Quaternion.LookRotation(s.Dir));
             }
             for(int i=bursts.Count-1;i>=0;i--){
                 var b=bursts[i];b.Life-=dt;
@@ -485,14 +511,34 @@ namespace DriftFlight.CarX
         string lastView;
         float nextPrediction;
         void Predict(){
-            var s=prediction;s.Speed=GunSpeed;s.Owner=sync.LocalId;s.Pos=SpawnPoint(CombatEvent.Gun);s.Dir=flight.FlightBody.transform.forward;
+            var s=prediction;bool rocket=flight.Profile.Rotor;
+            s.Kind=rocket?CombatEvent.Rocket:CombatEvent.Gun;s.Speed=rocket?ArcadeRules.RocketSpeed:GunSpeed;s.Owner=sync.LocalId;s.Pos=SpawnPoint(s.Kind);s.Dir=flight.FlightBody.transform.forward;
             float dt=Time.fixedDeltaTime;
-            for(float age=dt;age<GunLife;age+=dt){
+            for(float age=dt;age<(rocket?ArcadeRules.RocketLife:GunLife);age+=dt){
                 var next=Next(s,dt);
                 if(Intercept(s,next,out _,out impact))return;
-                AdvanceGun(s,dt);s.Pos=next;
+                if(!rocket)AdvanceGun(s,dt);s.Pos=next;
             }
             impact=s.Pos;
+        }
+        // Car view has no aircraft HUD. Draw a minimum-width streak independently
+        // of the particle budget so high-speed tracers remain visible at range.
+        public void DrawDriverShots(){
+            if(flight!=null||Event.current.type!=EventType.Repaint||!sync.CombatReady||shots.Count==0)return;
+            var cam=Camera.main;if(!cam)return;
+            foreach(var s in shots){
+                if(s.Kind==CombatEvent.Flare||s.Owner==sync.LocalId)continue;
+                var a=cam.WorldToScreenPoint(s.Pos);
+                if(a.z<.25f||a.z>1000||a.x<0||a.x>Screen.width||a.y<0||a.y>Screen.height)continue;
+                var ray=s.Pos-cam.transform.position;
+                if(Physics.Raycast(cam.transform.position,ray.normalized,out var blocker,ray.magnitude,~0,QueryTriggerInteraction.Ignore)&&!blocker.rigidbody)continue;
+                bool gun=s.Kind==CombatEvent.Gun;
+                var b=cam.WorldToScreenPoint(s.Pos-s.Dir*(gun?6f:4f));
+                Vector2 head=new Vector2(a.x,Screen.height-a.y),tail=new Vector2(b.x,Screen.height-b.y);
+                if(b.z<.2f||(tail-head).sqrMagnitude<4)tail=head+Vector2.right*2f;
+                FlightHud.Line(tail,head,gun?2:3,new Color(1,.48f,.08f,.85f));
+                FlightHud.Line(tail,head,1,new Color(1,.96f,.76f,1));
+            }
         }
         public void DrawTarget(){
             if(flight==null||!Ready||!flight.Profile.Armed||Event.current.type!=EventType.Repaint)return;
@@ -535,7 +581,7 @@ namespace DriftFlight.CarX
         }
         public void Dispose(){sync.OnCombat=null;Detach();fx.Dispose();saucer.Dispose();}
         sealed class Bomb{public ulong Owner;public bool Armed;public Vector3 Pos,Velocity;public float Life;public GameObject Visual;}
-        sealed class Shot{public byte Kind;public ulong Owner,Target;public Vector3 Pos,Dir;public float Speed,Life,Missing;public GameObject Visual;public bool Deflected;}
+        sealed class Shot{public byte Kind;public ulong Owner,Target;public Vector3 Pos,Dir;public float Speed,Life,Missing,OwnerMissing;public GameObject Visual;public bool Deflected;}
         sealed class Burst{public GameObject Visual;public float Life;public bool Large;}
     }
 }

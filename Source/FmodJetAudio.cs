@@ -139,23 +139,24 @@ namespace DriftFlight.CarX {
         static bool Playing(Voice voice){try{var c=voice.Channel;object[] a={false};return Convert.ToInt32(c.GetType().GetMethod("isPlaying")?.Invoke(c,a))==0&&a[0] is bool b&&b;}catch{return false;}}
         Voice pass;
         float lastRange=-1,closest,approach,passCooldown;
-        public void Pass(float distance,float speed,float pan){
-            if(!Enabled||propulsion=="ufo"||Time.deltaTime<=0){lastRange=-1;return;}
-            if(pass!=null&&Playing(pass)){
+        public bool PassPlaying=>pass!=null&&Playing(pass);
+        public void Pass(float distance,float speed,float pan,bool warp=false){
+            if(!Enabled||Time.deltaTime<=0){lastRange=-1;return;}
+            if(PassPlaying){
                 try{Set(pass.Channel,"setPan",Mathf.Clamp(pan,-.95f,.95f));}catch{}
             }
             float previous=lastRange;lastRange=distance;
-            if(previous<0||distance>120||Mathf.Abs(distance-previous)>24){approach=0;closest=distance;return;}
+            if(previous<0||distance>SyncRules.PassRadius(warp)+40f||Mathf.Abs(distance-previous)>24f+(warp?Time.deltaTime*475f:0f)){approach=0;closest=distance;return;}
             float closing=(previous-distance)/Time.deltaTime;
             if(closing>0){approach=Mathf.Max(approach,closing);closest=Mathf.Min(closest,distance);}
             if(closing>=-1||approach<=0)return;
-            float amount=SyncRules.PassStrength(speed,closest,approach);
+            float amount=SyncRules.PassStrength(speed,closest,approach,warp);
             approach=0;closest=distance;
             if(amount<=0||Time.time<passCooldown)return;
             passCooldown=Time.time+2.4f;
             try{
                 oneShots.RemoveAll(c=>!Playing(c));
-                pass=Begin(propulsion=="prop"||propulsion=="rotor"?"prop_pass":"pass",false,.15f+.83f*amount,.94f+amount*.14f);
+                pass=Begin(propulsion=="prop"||propulsion=="rotor"?"prop_pass":"pass",false,.15f+.83f*amount,(warp?1.23f:.94f)+amount*.14f);
                 oneShots.Add(pass);
             }catch(Exception ex){Debug.LogWarning("[FlightX] Flyby sound: "+ex.Message);}
         }

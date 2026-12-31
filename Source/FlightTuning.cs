@@ -127,8 +127,18 @@ namespace DriftFlight
             if(a<=deadzone)return 0;
             return Math.Sign(v)*Math.Min(1,(a-deadzone)/(1-deadzone)*sensitivity);
         }
-        // Fictional arcade impact response. Only a sufficiently hard normal impact
-        // or belly landing damages the aircraft; sliding contact is less punishing.
+        public static bool HoldRotorHeading(bool contact,bool running,bool parked,float speed)=>
+            contact&&(!running||parked)&&speed<3f;
+        public static float WingLift(int damage)=>(damage&6)==6?.16f:(damage&6)!=0?.48f:1f;
+        public static float WingRoll(int damage,float command,float flight){
+            int wings=damage&6;
+            if(wings==0)return command;
+            if(wings==6)return command*.08f;
+            return command*.22f+(wings==2?-62f:62f)*flight;
+        }
+        // Keep the low-speed allowance for taxiing and gentle touchdowns.
+        public static float SceneryDamage(float normalSpeed,bool belly)=>
+            ImpactDamage(normalSpeed+Math.Max(0,normalSpeed-(belly?5f:10f))*.16f,belly);
         public static float ImpactDamage(float normalSpeed,bool belly)
         {
             float severity=Math.Max(0,Math.Min(1,(normalSpeed-(belly?5f:10f))/(belly?30f:40f)));

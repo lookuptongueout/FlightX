@@ -298,18 +298,21 @@ namespace DriftFlight.CarX
             if(!paused){Attempt("Camera",PositionCamera);Attempt("Surface animation",()=>Animate(pitch,roll,yaw,speed,gear,airbrake));}
             if(Status.Length>700)Status=Status.Substring(Status.Length-700);
         }
+        bool remoteWarp;
         public void FlyPast(Camera listener,float speed){
             if(!listener||fmod==null||!link.Body||crashHidden.Count>0)return;
             var rel=link.Body.position-listener.transform.position;
-            fmod.Pass(rel.magnitude,speed,Vector3.Dot(rel.normalized,listener.transform.right));
+            fmod.Pass(rel.magnitude,speed,Vector3.Dot(rel.normalized,listener.transform.right),remoteWarp);
         }
         public void StartRemote(){Attempt("Remote exhaust",CreatePlume);Attempt("Remote surfaces",PrepareMesh);if(!link.Profile.Ufo)Attempt("Remote vapor",()=>vapor.Build(link));}
-        public void UpdateRemote(float rpm,float speed,bool burner,float pitch,float roll,float yaw,bool vaporOn,float gear=0,float throttle=0,int engineState=0,bool airbrake=false)
+        public void UpdateRemote(float rpm,float speed,bool burner,float pitch,float roll,float yaw,bool vaporOn,float gear=0,float throttle=0,int engineState=0,bool airbrake=false,bool warp=false)
         {
+            remoteWarp=link.Profile.Ufo&&warp;
+            float audioRadius=SyncRules.PassRadius(remoteWarp)+40f;
             var audioCam=Camera.main;
             float audioDistance=audioCam?Vector3.Distance(audioCam.transform.position,link.Body.position):1000;
-            if(audioDistance<125&&fmod==null&&!remoteAudioFailed){try{CreateAudio(true);}catch{remoteAudioFailed=true;}}
-            if(audioDistance>165&&fmod!=null){fmod.Dispose();fmod=null;}
+            if(audioDistance<audioRadius&&fmod==null&&!remoteAudioFailed){try{CreateAudio(true);}catch{remoteAudioFailed=true;}}
+            if(audioDistance>audioRadius+50f&&fmod!=null&&!fmod.PassPlaying){fmod.Dispose();fmod=null;}
             if(fmod!=null)try{fmod.Update(rpm,speed,burner,false,false,engineState,audioDistance);}catch{fmod.Dispose();fmod=null;remoteAudioFailed=true;}
             Exhaust(rpm,burner,engineState==(int)EngineSpool.State.Ready);
             link.FleetVisual?.Update(rpm,false,false,crashHidden.Count==0);

@@ -1,4 +1,4 @@
-# FlightX 1.8.32 aircraft credits
+# FlightX 1.8.33 aircraft credits
 
 The original creator and listing are credited below for each supplied model. Changes include coordinate and scale conversion, texture resizing and encoding, movement pivots, hinged flight controls on the aircraft meshes, camera placement, glass visibility and selective mesh cleanup. The MiG-29 and Apache also have simplified exterior geometry.
 

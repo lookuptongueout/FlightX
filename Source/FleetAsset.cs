@@ -67,6 +67,8 @@ namespace DriftFlight.CarX {
                         var v=new Vector3[n];var normals=new Vector3[n];var uv=new Vector2[n];var ix=new int[n];
                         using(var vertices=new BinaryReader(new MemoryStream(PackedAsset.ReadVertices(r,n,indexed),false)))
                         for(int j=0;j<n;j++){v[j]=V(vertices);normals[j]=V(vertices);uv[j]=new Vector2(vertices.ReadSingle(),vertices.ReadSingle());ix[j]=j;}
+                        if(profile.Key=="b2"&&p.Role==0&&channel==0)
+                            ix=SplitSpirit(g,created,mat,v,normals,uv,ix);
                         var mesh=new Mesh{name=profile.Key+" "+p.Name};created.Add(mesh);mesh.vertices=v;mesh.normals=normals;mesh.uv=uv;mesh.triangles=ix;mesh.RecalculateBounds();
                         if(p.Role==6){
                             if(!materials.TryGetValue("glass",out mat)){
@@ -85,6 +87,34 @@ namespace DriftFlight.CarX {
                 }
                 owned.AddRange(created);loaded[id]=g;return g;
             }catch{foreach(var o in created)if(o)UObject.Destroy(o);throw;}
+        }
+        // Build once per cached airframe, using the same source UVs and normals
+        // for the local player, remote aircraft and garage preview.
+        static int[] SplitSpirit(Geometry g,List<UObject> owned,Material material,Vector3[] v,Vector3[] normals,Vector2[] uv,int[] original){
+            var faces=new Dictionary<int,List<int>>();
+            for(int i=0;i<v.Length;i+=3){
+                int panel=PlaneControls.SpiritPanel(v[i].x,v[i].z,v[i+1].x,v[i+1].z,v[i+2].x,v[i+2].z);
+                if(!faces.TryGetValue(panel,out var indices))faces[panel]=indices=new List<int>();
+                indices.Add(i);indices.Add(i+1);indices.Add(i+2);
+            }
+            if(faces.Count==1&&faces.ContainsKey(0))return original;
+            foreach(var pair in faces){
+                if(pair.Key==0)continue;
+                int panel=Math.Abs(pair.Key),side=Math.Sign(pair.Key);
+                Vector3 pivot=panel==1?new Vector3(3.19f*side,.03f,-4.42f):
+                    panel==2?new Vector3(5.78f*side,.03f,-3.98f):new Vector3(0,.02f,-5.04f);
+                Vector3 axis=panel==3?Vector3.right:new Vector3(1,0,side*(panel==1?.65f:.695f)).normalized;
+                int count=pair.Value.Count;
+                var pos=new Vector3[count];var norm=new Vector3[count];var tex=new Vector2[count];var tri=new int[count];
+                for(int j=0;j<count;j++){
+                    int k=pair.Value[j];pos[j]=v[k]-pivot;norm[j]=normals[k];tex[j]=uv[k];tri[j]=j;
+                }
+                string name=panel==3?"centre trim flap":(side<0?"left":"right")+" elevon "+panel;
+                var mesh=new Mesh{name=name};owned.Add(mesh);
+                mesh.vertices=pos;mesh.normals=norm;mesh.uv=tex;mesh.triangles=tri;mesh.RecalculateBounds();
+                g.Parts.Add(new Part{Name=name,Role=16+panel,Side=side,Pivot=pivot,Axis=axis,Mesh=mesh,Mat=material});
+            }
+            return faces.TryGetValue(0,out var fixedSkin)?fixedSkin.ToArray():Array.Empty<int>();
         }
         internal CarXBinding Create(int id,Vector3 position,Quaternion rotation,bool remote){
             var data=Get(id);var profile=FleetCatalog.Get(id);var root=new GameObject("FlightX "+profile.Name);
@@ -123,7 +153,7 @@ namespace DriftFlight.CarX {
                     if(profile.Ufo&&p.Role==16)link.FleetVisual.Lights.Add(mr);
                     if(p.Role==8)link.FleetVisual.Gear.Add(new FleetGearPart{Transform=go.transform,Unit=p.Side,Axis=p.Axis,Home=p.Pivot,Authored=p.Track!=null});
                     if(p.Role==9)link.FleetVisual.Doors.Add(new FleetGearPart{Transform=go.transform,Unit=p.Side,Axis=p.Axis,Home=p.Pivot,Authored=p.Track!=null});
-                    if(p.Role>=1&&p.Role<=4||p.Role==10||p.Role==11||(p.Role>=13&&p.Role<=15))surfaces.Add(new HingedSurface{Hinge=go.transform,Kind=p.Role,Side=p.Side,Axis=p.Axis});
+                    if(p.Role>=1&&p.Role<=4||p.Role==10||p.Role==11||(p.Role>=13&&p.Role<=15)||p.Role>=17)surfaces.Add(new HingedSurface{Hinge=go.transform,Kind=p.Role,Side=p.Side,Axis=p.Axis});
                 }
                 link.Surfaces=surfaces.ToArray();link.CanopyBounds=new Bounds(data.Eye,Vector3.one);
                 // Approximate arcade collision hull. Separate wing slabs rather than a giant all-aircraft cube.

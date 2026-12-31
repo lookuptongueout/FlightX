@@ -6,11 +6,11 @@ Fly solo with a cockpit HUD, join friends in formation or try synced multiplayer
 
 [Download FlightX and learn to fly in CarX](https://lookuptongueout.github.io/FlightX/) · [Browse all 34 aircraft](#aircraft-gallery) · [Plane controls](#plane-controls) · [Helicopter controls](#helicopter-controls)
 
-**FlightX 1.8.32 — public test build**
+**FlightX 1.8.33 — public test build**
 
-[Download FlightX 1.8.32](https://github.com/lookuptongueout/FlightX/releases/tag/v1.8.32) and follow the installation instructions below.
+[Download FlightX 1.8.33](https://github.com/lookuptongueout/FlightX/releases/tag/v1.8.33) and follow the installation instructions below.
 
-**New in 1.8.32** — Helicopters are steadier on takeoff and landing. On armed helicopters and missile planes, press D-pad Left to lock and click the left stick to switch targets. Missile planes now show the selected weapon on the HUD. Left click fires the UFO's twin lasers. [Read the full changelog](CHANGELOG.md).
+**New in 1.8.33** — Armed helicopters now carry 64 unguided rockets. Synced drivers can see gunfire, rockets and missiles from their cars. On missile planes, press **D-pad Up** to switch weapons and **Y / Triangle** to toggle afterburner where fitted. [Read the full changelog](CHANGELOG.md).
 
 **UFO mouse controls** are on by default. Push the mouse forward to lower the nose, pull back to raise it, and move sideways to roll. Press **Z** to toggle mouse steering just for the UFO. Press **C** to switch between steering and freelook. Use **W/S** for lift, **Q/E** to turn, and **H** to hold altitude. The arrow keys still work.
 
@@ -32,24 +32,24 @@ Press **F6** during flight and choose **Swap aircraft**. Use the same version on
 
 Install [Kino for CarX](https://github.com/trbflxr/kino) and the [KSL mod loader](https://github.com/trbflxr/ksl) first. In the KSL Mod DB, search for **FlightX** by **lookuptongueout**, or use the manual download above.
 
-**Mod DB installs and updates** — Restart CarX with KSL automatic updates on. Look for **FlightX 1.8.32** in Kino. A single KSM in `kino/mods` is a supported starting point. If the pack is missing, leave the game at the menu while FlightX downloads and verifies it. Both files belong in `kino/mods/FlightX/` after startup. If KSL shows “bad zip” on an older version, check for updates again and use the manual steps below if it persists.
+**Mod DB installs and updates** — Restart CarX with KSL automatic updates on. Look for **FlightX 1.8.33** in Kino. A single KSM in `kino/mods` is a supported starting point. If the pack is missing, leave the game at the menu while FlightX downloads and verifies it. Both files belong in `kino/mods/FlightX/` after startup. If KSL shows “bad zip” on an older version, check for updates again and use the manual steps below if it persists.
 
 **Manual installation and recovery** — Use these steps for a clean install, a renamed module, unrecognized duplicate entries or a stuck update.
 
 1. Close CarX. Back up the old `FlightX` folder and any loose FlightX KSMs by moving them outside `kino/mods`. Leave `FlightXAircraft` and your Kino preferences in place.
-2. Create `CarX Drift Racing Online/kino/mods/FlightX`. Extract **FlightX_v1.8.32_Install.zip** directly into it. The archive contains two files at its root.
+2. Create `CarX Drift Racing Online/kino/mods/FlightX`. Extract **FlightX_v1.8.33_Install.zip** directly into it. The archive contains two files at its root.
 3. Start CarX. The ZIP uses a compatibility filename ending in `v1.8.8.ksm` so older updaters can replace their existing file. Leave it as extracted. The new module renames itself once the data is verified. Check these paths after startup.
 
 ```text
-kino/mods/FlightX/FlightX.CarX.v1.8.32.ksm
-kino/mods/FlightX/FlightX.v1.8.32.assets
+kino/mods/FlightX/FlightX.CarX.v1.8.33.ksm
+kino/mods/FlightX/FlightX.v1.8.33.assets
 ```
 
-Verify **1.8.32** in Kino, select an aircraft, park upright in Freeride and press Ctrl+F9. To roll back, close CarX and restore the backup. Automatic updates may apply again on startup.
+Verify **1.8.33** in Kino, select an aircraft, park upright in Freeride and press Ctrl+F9. To roll back, close CarX and restore the backup. Automatic updates may apply again on startup.
 
 ## Updates
 
-**Older installations** — After verifying the current aircraft pack, FlightX moves recognized old KSMs and packs from 1.8 through 1.8.31 into `kino/FlightX-backups/`, outside KSL's mod search. It also checks the old nested `FlightX/FlightX` folder. Existing backups, custom aircraft, modified packs and preferences stay in place. An unrecognized FlightX module can still trigger a warning. Close CarX and move that file to a safe location before restarting.
+**Older installations** — After verifying the current aircraft pack, FlightX moves recognized old KSMs and packs from 1.8 through 1.8.32 into `kino/FlightX-backups/`, outside KSL's mod search. It also checks the old nested `FlightX/FlightX` folder. Existing backups, custom aircraft, modified packs and preferences stay in place. An unrecognized FlightX module can still trigger a warning. Close CarX and move that file to a safe location before restarting.
 
 After installing through Mod DB, restart CarX and open **Kino > FlightX**. FlightX collects a loose module and matching data in `kino/mods/FlightX/`. If the installed KSM has no data, FlightX looks for an identical local pack first. It then requests the matching release ZIP from GitHub and reads just the data. Retry the matching ZIP if the download fails. Only the data matching the size, SHA-256 and record checks built into your KSM will load.
 
@@ -106,8 +106,8 @@ Move the hollow circle toward the desired heading. For a large turn, the plane b
 | Yaw / throttle | Q, E / Shift, Ctrl or wheel | LS horizontal / vertical |
 | Gear / brake | G / Left Alt | X / A |
 | Lock or clear / cycle target | X / T | D-pad Left / LS click |
-| Switch gun and missile / fire | Space / LMB | Y / RT |
-| Fighter afterburner / lights | H / use the FlightX menu | D-pad Up / RB + D-pad Up |
+| Switch gun and missile / fire | Space / LMB | D-pad Up / RT |
+| Fighter afterburner / lights | H / use the FlightX menu | Y / RB + D-pad Up |
 | Bomb bay / release bombs | X / Space | D-pad Left / LS click |
 | Flares | N | LB |
 | Zoom / freelook / view | Hold RMB / tap C and move mouse / V | Hold LT / hold RB and move RS / D-pad Right |
@@ -135,26 +135,26 @@ Mouse motion controls cyclic directly. Push forward to lower the nose and move s
 | Gear / lights | G / FlightX menu | X / D-pad Up |
 | Zoom / freelook / view | Hold RMB / tap Alt and move mouse / V | Tap LB / hold RB and move RS / D-pad Right |
 | Target lock / cycle | T selects and starts locking | D-pad Left locks or clears, LS click cycles targets |
-| Gun / missile / flares | LMB / X / C | RT fires, Y swaps, LT deploys flares |
+| Rockets / guided missile / flares | LMB / X / C | RT fires, Y swaps, LT deploys flares |
 
 During flight, FlightX suppresses the CarX voting wheel so D-pad Right can change the camera view. Returning to the car restores normal wheel access. The keyboard layout adapts the cyclic and collective arrangement in [this Arma Reforger helicopter guide](https://www.youtube.com/watch?v=8paWbV8ec9U) to FlightX.
 
-On armed helicopters, press the left stick to switch targets and start locking the new target. To preview a target, hold A and press D-pad Left. On PlayStation, L3 cycles targets, R3 toggles the engine and tapping L1 toggles zoom. LB + RB cycles single, two-shot salvo, full salvo and four-shot ripple. Full salvo uses the remaining missiles or a 12-round gun burst. Each missile requires lock and follows the normal cooldown. The MH-6 is a utility helicopter.
+On armed helicopters, press the left stick to switch targets and start locking the new target. To preview a target, hold A and press D-pad Left. On PlayStation, L3 cycles targets, R3 toggles the engine and tapping L1 toggles zoom. LB + RB cycles single, two-shot salvo, full salvo and four-shot ripple. Full salvo uses the remaining guided missiles or a 12-rocket burst. Each armed helicopter carries 64 unguided rockets. Aim directly and fire without a lock for 25% damage per hit. Guided missiles require a lock and deal 34% per hit. The MH-6 is a utility helicopter.
 
 **Saucer** controls use W/S for collective, Q/E for yaw, the mouse or arrow keys for pitch and roll, Z to toggle mouse steering, Space for brakes, C for freelook, Shift for warp, L for beam and K to select or release. On Xbox use Y for warp, LB for beam and LS click to select or release. H or D-pad Down toggles saucer autohover. Starting warp turns autohover off. If you already assigned H, set a free key for saucer autohover. Warp follows the nose, including climbs and dives. Releasing warp caps speed at 6 m/s. The shell spins continuously. Pitch and roll work at zero collective while airborne with the engine running and parking released.
 
-Use left click, J or RT for twin lasers and N or LT for the barrier. The shield lasts 2.5 seconds and can be activated every 7 seconds. It blocks weapon hits and blast damage. The shield has no effect on collision damage. Reset to replenish 180 pulses and 48 charges. DualSense uses R2 and L2.
+Hold left click, J or RT for continuous twin lasers at 10% damage per shot and N or LT for the barrier. The shield lasts 2.5 seconds and can be activated every 7 seconds. It blocks weapon hits and blast damage. The shield has no effect on collision damage. Reset to replenish 250 pulses and 48 charges. DualSense uses R2 and L2.
 
 ## Multiplayer
 
 The 1.8.2 flight packet is unchanged. For testing, use matching FlightX versions on both clients, enable sync, and join the same room with matching group codes. Keep native position mirroring on. Each client checks native vehicle identity and motion, including a repeated pose match when identity is unavailable. Ambiguous matches stay visible to avoid hiding unrelated drivers. Players without FlightX see your car.
 
-- **B-1B and B-2** — X opens the bay. Wait for OPEN, then Space drops up to 12 bombs from a load of 24. Peers receive release position and velocity, simulate the fall against their own map and render blast effects. The bomb event includes a duplicate send with sequence filtering. Ground drivers need no aircraft to see it. Map differences, latency and lost packets can affect timing.
+- **B-1B and B-2** — X opens the bay. Wait for OPEN, then Space drops up to 12 bombs from a load of 24. Peers receive release position and velocity, simulate the fall against their own map and render blast effects. The bomb event includes a duplicate send with sequence filtering. Drivers with FlightX sync enabled can also see tracer fire, rockets and guided missiles. Map differences, latency and lost packets can affect timing.
 - **Ground cars** — Enabling aircraft sync includes combat and tractor beams automatically, including when driving. Turn sync off to leave both systems. The local client checks distance, obstruction and cooldown. The impulse sends it up and outward with falloff to 56 m. There is no car health bar, disable state or remote hit command. Aircraft use the existing combat damage system.
-- **Fighters** — X selects the nearest aircraft or native car in the forward lock area within 460 m. Press X again to clear. Press T to cycle to the next target. Keep it ahead for 0.85 seconds. Press Space to select missiles, then click the left mouse button once locked. Three confirmed missile hits destroy a full-health aircraft. Native cars can be locked and fired upon locally. Unmodified clients receive no FlightX damage or lift. Switch back to the gun to fire continuously with LMB. N releases flares. The green cross marks aircraft heading. The amber ring uses the same muzzle, gravity and collision checks as the gun, ending at the range limit when the path is clear. It does not predict future target movement. F7 is for solo practice.
-- **UFO** — Start the engine, release the parking brake, and use L to scan beneath the saucer. Use K to select the nearest eligible passenger. Synced FlightX cars and aircraft lift automatically. Press K or F5 to release. The center-screen release prompt has been removed. Obstruction, separation, loss of sync or a two-minute timeout end capture. Release close to the ground.
+- **Fighters** — X selects the nearest aircraft or native car in the forward lock area within 460 m. Press X again to clear. Press T to cycle to the next target. Keep it ahead for 0.85 seconds. Press Space to select missiles, then click the left mouse button once locked. Guided missiles deal 34% damage each. Three hits destroy a full-health aircraft. The gun has 250 rounds and does 10% damage per hit. Native cars can be locked for visual effects. Unmodified clients receive no FlightX damage or lift. Switch back to the gun to fire continuously with LMB. N releases flares. The green cross marks aircraft heading. The amber ring uses the same muzzle, gravity and collision checks as the gun, ending at the range limit when the path is clear. It does not predict future target movement. F7 is for solo practice.
+- **UFO** — Start the engine, release the parking brake, and use L to scan beneath the saucer. Use K to select the nearest eligible passenger. Synced FlightX cars and aircraft lift automatically within the beam, from 2.5 to 50 metres below the saucer. A wider pickup area and faster response help keep passengers underneath during turns and warp stops. Press K or F5 to release. The center-screen release prompt has been removed. Obstruction, separation, loss of sync or a two-minute timeout end capture. Release close to the ground.
 - **Damage** — Hits affect the fuselage, engine, wings and tail. Engine fire reduces thrust. Detached sections tumble away, and losing a wing or control surface affects handling. At zero integrity the aircraft explodes and respawns. **Collision damage** starts on. Switch it off to practice without losing integrity from impacts. Physical contact and weapon damage still apply. FlightX ignores recognized streetlight poles during flight. Ground cars retain their normal controls.
-- **Flybys** — Fast remote passes trigger separate synthesized jet and propeller sounds. The sound responds to distance, approach and screen position. The current thresholds include 155 km/h and a closest pass under 95 m.
+- **Flybys** — Fast remote passes trigger separate synthesized jet and propeller sounds. The sound responds to distance, approach and screen position. The current thresholds include 155 km/h and a closest pass under 112 m, or 200 m for a UFO in warp.
 
 ## Views, pilots and controls
 
@@ -168,7 +168,7 @@ The 1.8.2 flight packet is unchanged. For testing, use matching FlightX versions
 
 ## Aircraft gallery
 
-These Blender renders use the models and textures from the **FlightX 1.8.24** aircraft pack, which is unchanged in 1.8.32. Each aircraft is framed individually. Lighting, pilots and moving parts can look different in CarX. Select an image for a larger view.
+These Blender renders use the models and textures from the **FlightX 1.8.24** aircraft pack, which is unchanged in 1.8.33. Each aircraft is framed individually. Lighting, pilots and moving parts can look different in CarX. Select an image for a larger view.
 
 Choose an aircraft in **Kino → FlightX** or use **F6 → Swap aircraft** during flight. [Aircraft credits and licenses](AircraftSources.md)
 
@@ -234,7 +234,7 @@ Choose an aircraft in **Kino → FlightX** or use **F6 → Swap aircraft** durin
 
 ## Verification
 
-The 1.8.32 offline suites passed 1,729 engine and asset checks, 2,067 input, camera, importer and update checks and 51 audio checks. The installer passed four installation and repeat-update scenarios. These include both wing cuts on each fixed-wing hull, both sourced deck formats, simulated missile passes and delayed tractor following. Test both clients on the same build. See [validation notes](AIRCRAFT_VALIDATION.md).
+The 1.8.33 offline suites passed 1,918 engine and asset checks, 2,067 input, camera, importer and update checks and 53 audio checks. The installer passed four installation and repeat-update scenarios. These include both wing cuts on each fixed-wing hull, both sourced deck formats, simulated missile passes and delayed tractor following. Test both clients on the same build. See [validation notes](AIRCRAFT_VALIDATION.md).
 
 Live CarX rendering, camera restoration, controller hardware, FMOD playback, performance during multiple salvos and two-client behavior remain unverified. The repository includes the test checklist, source, build instructions and original asset credits.
 

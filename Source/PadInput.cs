@@ -33,6 +33,8 @@ namespace DriftFlight.CarX
         public bool FindPressed{get;private set;}
         public bool ModePressed{get;private set;}
         public bool PlaneLightsPressed{get;private set;}
+        public bool TakePlaneSwap()=>Layout==1&&Take(5);
+        public bool TakePlaneBoost()=>Layout==1&&Take(3);
         bool Trigger(int i)=>axes[4]==axes[5]?values[4]*(InvertCombinedThrottle?-1:1)*(i==4?1:-1)>.28f:Mathf.Abs(values[i])>.28f;
         public bool Fire=>Layout!=0&&Trigger(4);
         public bool Zoom=>Layout==1&&Trigger(5);

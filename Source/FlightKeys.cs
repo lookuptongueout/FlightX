@@ -73,6 +73,7 @@ namespace DriftFlight.CarX {
             if(layout==1&&b.Original==KeyCode.K)return "Lock / clear target or toggle bomb bay";
             if(b.Original==KeyCode.L)return layout==3?"Tractor beam":layout==0?"Launch missile / release bomb":"Launch missile";
             if(b.Original==KeyCode.K)return layout==3?"Target / release capture":layout==0?"Target / bomb bay":"Toggle nearest target";
+            if((layout==2||layout==4)&&b.Original==KeyCode.J)return "Fire unguided rockets";
             if(layout==4){
                 if(b.Original==KeyCode.Z)return "Toggle mouse cyclic";
                 if(b.Original==KeyCode.UpArrow)return "Cyclic forward";

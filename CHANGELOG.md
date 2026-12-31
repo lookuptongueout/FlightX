@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.8.33
+
+- Synced drivers can see aircraft gunfire, guided missiles and rockets from the car. Shots aimed at cars use a visual effect.
+- Guided missiles deal 34% integrity damage per hit. Three hits destroy an intact aircraft. Moving targets get a wider proximity check and shots check the path between physics steps.
+- Plane guns carry 250 rounds, fire 1.6 times as fast and deal 10% damage per hit. Hold fire for a continuous UFO beam at 10% damage per shot.
+- Armed helicopters replace their guns with 64 unguided rockets at 25% damage per hit. Guided missiles remain available separately.
+- On missile planes, press D-pad Up to switch weapons and Y or Triangle to toggle afterburner. Hold RB or R1 and tap D-pad Up for lights.
+- A wider tractor beam picks up synced passengers more easily. Stronger braking and faster tracking help hold passengers through speed changes.
+- Aircraft selection, swapping, returning to the car and air course controls appear first in General when available.
+- Parked helicopters resist unintended yaw. The B-2 gains four moving inner elevons and a centre trim flap.
+- Hard terrain and building impacts deal more damage. Wing loss reduces lift and steering authority and pulls the aircraft toward the damaged side.
+- Flyby sounds reach 112 metres for ordinary passes and 200 metres for UFO warp passes.
+
 ## 1.8.32
 
 ### Helicopter handling

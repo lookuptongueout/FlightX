@@ -201,7 +201,7 @@ namespace DriftFlight.CarX
         }
         void OnImpact(Collision hit)
         {
-            if(!CollisionDamage || disposed || Crashed || (Online&&link.NativeCollider(hit.collider)) || BarrierFilter.IgnoreForFlight(hit.collider) || Time.time-lastImpact<.20f || hit.contactCount==0)return;
+            if(!CollisionDamage || disposed || Crashed || (Online&&link.NativeCollider(hit.collider)) || BarrierFilter.IgnoreForFlight(hit.collider) || hit.contactCount==0)return;
             float normalSpeed=0;
             bool belly=false;
             foreach(var c in hit.contacts)
@@ -209,7 +209,10 @@ namespace DriftFlight.CarX
                 normalSpeed=Mathf.Max(normalSpeed,Mathf.Abs(Vector3.Dot(hit.relativeVelocity,c.normal)));
                 belly|=!GearAnimation.LockedDown(gearProgress) && c.normal.y>.50f;
             }
-            float damage=FlightTuning.ImpactDamage(normalSpeed,belly);
+            bool scenery=!hit.rigidbody||hit.rigidbody.isKinematic;
+            float damage=scenery?FlightTuning.SceneryDamage(normalSpeed,belly):FlightTuning.ImpactDamage(normalSpeed,belly);
+            // An earlier scrape must not swallow a fatal head-on impact.
+            if(Time.time-lastImpact<.20f&&(!scenery||damage<1f))return;
             if(damage<=0)return;
             if(!hit.rigidbody&&hit.collider&&!hit.collider.GetComponentInChildren<Renderer>(true)&&Time.time-lastImpact>1)
                 Debug.Log("[FlightX] Static collision "+hit.collider.name+" layer "+hit.collider.gameObject.layer+" size "+hit.collider.bounds.size+" at "+hit.GetContact(0).point);
@@ -255,7 +258,7 @@ namespace DriftFlight.CarX
         // Intentionally needs only the installed PhysicsModule, not VehiclesModule.
         bool GearStep(float steering,bool braking)
         {
-            if(!GearAnimation.LockedDown(gearProgress))return false;
+            if(!GearAnimation.LockedDown(gearProgress)){if(Profile.Rotor)HoldHeading(false);return false;}
             bool any=false;
             Vector3 up=body.transform.up;
             
@@ -312,7 +315,20 @@ namespace DriftFlight.CarX
                         FlightTuning.RotorRighting(error.z,rate.z,support,Time.time-lastRoll)),ForceMode.Acceleration);
                 }
             }
+            if(rotor)HoldHeading(any);
             return any;
+        }
+        void HoldHeading(bool contact){
+            // Lock only the parked yaw axis. Leave both suspension axes free,
+            // and release before the first powered, unparked control step.
+            bool hold=FlightTuning.HoldRotorHeading(contact,Engine.Ready,ParkingBrake,body.linearVelocity.magnitude);
+            var flag=RigidbodyConstraints.FreezeRotationY;
+            bool frozen=(body.constraints&flag)!=0;
+            if(hold==frozen)return;
+            if(hold){
+                body.angularVelocity=Vector3.ProjectOnPlane(body.angularVelocity,Vector3.up);
+                body.constraints|=flag;
+            }else body.constraints&=~flag;
         }
 
         Rigidbody outgoingBody;
@@ -421,7 +437,7 @@ namespace DriftFlight.CarX
                 Engine.AdjustThrottle(1-Engine.Throttle);
             }else Engine.AdjustThrottle(throttle*.54f*dt);
             Engine.Step(dt);
-            if(BeingCarried){HoverHold=false;Collective=rotorLever=0;Warp=false;Burner=false;Grounded=false;Airbrake=false;Pushing=false;return;}
+            if(BeingCarried){if(Profile.Rotor)HoldHeading(false);HoverHold=false;Collective=rotorLever=0;Warp=false;Burner=false;Grounded=false;Airbrake=false;Pushing=false;return;}
             Burner=Profile.Burner && Engine.Ready && afterburner && Engine.Throttle>.88f && Engine.Power>.75f;
             if(Online&&link.NativeContact(out var normal,out float contactSpeed))PlayerImpact(contactSpeed);
             if(Crashed)return;
@@ -466,9 +482,10 @@ namespace DriftFlight.CarX
             if(v>.5f)
             {
                 Vector3 liftDir=Vector3.ProjectOnPlane(up,body.velocity.normalized).normalized;
-                if((Damage&6)!=0)LoadFactor*=.64f;
+                LoadFactor*=FlightTuning.WingLift(Damage);
                 body.AddForce(liftDir*Physics.gravity.magnitude*LoadFactor,ForceMode.Acceleration);
                 float drag=FlightTuning.CruiseDrag(v)+.08f*LoadFactor*LoadFactor+GearAnimation.Extension(gearProgress)*v*.013f+Mathf.Abs(slip)*v*.0009f;
+                if((Damage&6)!=0)drag+=Mathf.Min(14f,v*v*.0006f)*airBlend;
                 if(Grounded)drag+=.25f;
                 if(Airbrake)drag+=Mathf.Min(8f,.0045f*v*v);
                 body.AddForce(-body.velocity.normalized*drag,ForceMode.Acceleration);
@@ -504,7 +521,11 @@ namespace DriftFlight.CarX
             if(local.z<0&&v>12f){var recover=Vector3.Cross(Vector3.forward,local.normalized);ty=recover.sqrMagnitude>.001f?recover.normalized.y*yawRate*airBlend:0;}
             ty=Mathf.Clamp(ty,-yawRate,yawRate);
             if((Damage&8)!=0){tp*=.37f;ty*=.36f;}
-            if((Damage&6)!=0)tr=tr*.5f+((Damage&2)!=0?-26:26)*airBlend;
+            if((Damage&6)!=0){
+                tr=FlightTuning.WingRoll(Damage,tr,airBlend);
+                tp*=Mathf.Lerp(1f,(Damage&6)==6?.17f:.52f,airBlend);
+                ty*=Mathf.Lerp(1f,.63f,airBlend);
+            }
             Vector3 target=new Vector3(-tp,ty,-tr)*Mathf.Deg2Rad;
             Vector3 current=body.transform.InverseTransformDirection(body.angularVelocity);
             Vector3 correction=(target-current)*Mathf.Lerp(3.8f,7.1f,airBlend)*FlightTuning.ResponseGain(sensitivity);

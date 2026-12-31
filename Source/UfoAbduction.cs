@@ -12,7 +12,7 @@ namespace DriftFlight.CarX {
         FlightSession flight;
         ulong selected,pending,captor,blocked;
         ulong lastRoom;
-        float captureStart,nextScan;
+        float captureStart,nextScan,selectedAt;
         int resetGeneration;
         bool beam;
         bool Allow=>sync.TractorReady;
@@ -94,6 +94,7 @@ namespace DriftFlight.CarX {
                 if(id==selected)return;
                 best=id;nearest=distance;
             }
+            if(selected!=best)selectedAt=Time.unscaledTime;
             selected=best;
         }
         bool RequestValid(ulong who,Rigidbody local){
@@ -116,8 +117,17 @@ namespace DriftFlight.CarX {
                 UfoBeamFx.Set(f.FlightBody,beam,TractorRules.Range,carrying,carrying?(Vector3?)passenger:null);
             }
             if(beam&&Time.unscaledTime>=nextScan){
-                nextScan=Time.unscaledTime+.17f;
-                if(selected==0||!sync.TryTractor(selected,out var target,out var targetBody,out _)||(target.Flags&UfoState.Allows)==0||!InBeam(f.FlightBody.position,targetBody,(target.Flags&UfoState.Captured)!=0&&target.Captor==sync.LocalId,Mathf.Max(f.FlightBody.velocity.magnitude,sync.PeerVelocity(selected).magnitude)))SelectTarget();
+                nextScan=Time.unscaledTime+.065f;
+                // Wait for the passenger's acknowledgement before switching to
+                // another candidate. Pickup still needs a local in-beam check.
+                bool keep=false;
+                if(selected!=0&&sync.TryTractor(selected,out var target,out var targetBody,out _)&&(target.Flags&UfoState.Allows)!=0){
+                    bool held=(target.Flags&UfoState.Captured)!=0;
+                    bool acquiring=Time.unscaledTime-selectedAt<.40f;
+                    keep=(!held||target.Captor==sync.LocalId)&&InBeam(f.FlightBody.position,targetBody,
+                        held||acquiring,Mathf.Max(f.FlightBody.velocity.magnitude,sync.PeerVelocity(selected).magnitude));
+                }
+                if(!keep)SelectTarget();
                 if(selected!=0&&sync.TryTractor(selected,out var t,out _,out _)&&(t.Flags&UfoState.Captured)!=0&&t.Captor==sync.LocalId)Status="Tractor beam — engaged";
             }
             bool local=LocalBody(out var body,out var nativeId);
@@ -149,11 +159,11 @@ namespace DriftFlight.CarX {
             // client's physics is driven. Never teleport a participant through obstacles.
             Vector3 velocity=sync.PeerVelocity(captor);
             float dt=Mathf.Clamp(Time.fixedDeltaTime,.005f,.05f);
-            Vector3 correction=Vector3.ClampMagnitude(diff*10f,Mathf.Lerp(55,145,velocity.magnitude/300f));
+            Vector3 correction=diff.normalized*TractorRules.ClosingSpeed(diff.magnitude,velocity.magnitude);
             var goal=Vector3.ClampMagnitude(velocity+correction,TractorRules.FollowSpeed);
             // Velocity servo in world space, independent of saucer roll or heading.
             // Limit the closing velocity at pickup and never move the body by teleport.
-            var next=Vector3.MoveTowards(local.velocity,goal,dt*TractorRules.FollowAcceleration);
+            var next=Vector3.MoveTowards(local.velocity,goal,dt*TractorRules.Acceleration(local.velocity.magnitude,velocity.magnitude));
             local.AddForce(next-local.velocity-(local.useGravity?Physics.gravity*dt:Vector3.zero),ForceMode.VelocityChange);
             local.angularVelocity*=Mathf.Exp(-dt*5f);
         }

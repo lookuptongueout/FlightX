@@ -39,6 +39,24 @@ Require(FlightTuning.Axis(.50f,.15f,.5f)>0&&FlightTuning.Axis(.50f,.15f,.5f)<.5f
 Require(FlightTuning.ImpactDamage(10,false)==0&&FlightTuning.ImpactDamage(50,false)==1,"Minor contact and major impact.");
 Require(FlightTuning.ImpactDamage(4,true)==0&&FlightTuning.ImpactDamage(20,true)==.25f&&FlightTuning.ImpactDamage(35,true)==1,"Belly landing damage.");
 Require(FlightTuning.ImpactDamage(30,false)==.25f,"Non-fatal medium hit.");
+Require(FlightTuning.SceneryDamage(10,false)==0&&FlightTuning.SceneryDamage(45,false)==1&&FlightTuning.SceneryDamage(30,false)>.25f&&FlightTuning.SceneryDamage(4,true)==0,"Harder head-on impacts, soft touchdown unaffected");
+Require(FlightTuning.HoldRotorHeading(true,false,false,0)&&FlightTuning.HoldRotorHeading(true,true,true,0)&&!FlightTuning.HoldRotorHeading(false,false,false,0)&&!FlightTuning.HoldRotorHeading(true,true,false,0),"Parked rotor yaw releases on power and unpark or liftoff");
+Require(FlightTuning.WingLift(0)==1&&FlightTuning.WingLift(2)<.5f&&FlightTuning.WingLift(6)<.2f,"Wing loss reduces lift progressively");
+Require(FlightTuning.WingRoll(2,100,1)<0&&FlightTuning.WingRoll(4,-100,1)>0&&FlightTuning.WingRoll(6,0,1)==0&&FlightTuning.WingRoll(0,105,1)==105,"Asymmetric roll toward missing wing and intact control");
+foreach(float dt in new[]{.01f,.02f,.033f}){
+    float pos=-35,vel=0,anchor=0,worst=0;
+    for(float t=0;t<6;t+=dt){
+        float speed=t<1?0:t<3?Math.Min(425,(t-1)*345):0;
+        float delta=anchor-pos;
+        float goal=Math.Clamp(speed+Math.Sign(delta)*TractorRules.ClosingSpeed(Math.Abs(delta),speed),-480,480);
+        float cap=dt*TractorRules.Acceleration(Math.Abs(vel),speed);
+        vel+=Math.Clamp(goal-vel,-cap,cap);
+        pos+=vel*dt;anchor+=speed*dt;
+        worst=Math.Max(worst,Math.Abs(anchor-pos));
+        if(t>.9f&&t<1)Require(Math.Abs(anchor-pos)<.15f,"Tractor pickup settles "+dt);
+    }
+    Require(worst<85&&Math.Abs(anchor-pos)<.1f&&Math.Abs(vel)<.15f,"Tractor grip during warp and stop "+dt);
+}
 foreach(string lamp in new[]{"streetlantern_lod2","la_streetlight","spb_lamppost_riverside_lod1","lampost_v2","light_pole","parking_streetlight_double","lantern_big_single","Fiorano_Lanterns_3"})
     Require(FlightTuning.LightPoleName(lamp),"Ignore light fixture "+lamp);
 foreach(string solid in new[]{"electric_pole_wood","windpole","traffic_signal","streetlight_wall","road","tree","bridge","spotlight"})
@@ -72,14 +90,38 @@ packet.Flags=0;packet.V[15]=0;Require(FlightPacket.TryDecode(packet.Encode(),out
 
 // v0.7 arcade combat state and wire protocol (no game executable needed).
 var arms=new ArcadeInventory();
-Require(arms.Missiles==6&&arms.Gun==180&&arms.Flares==48,"Initial fictional loadout.");
+Require(arms.Missiles==6&&arms.Gun==250&&arms.Rockets==64&&arms.Flares==48,"Initial fictional loadout.");
 for(int i=0;i<ArcadeInventory.MissilesMax;i++)Require(arms.Spend(CombatEvent.Missile),"Missile inventory decrement "+i);
 Require(!arms.Spend(CombatEvent.Missile)&&arms.Missiles==0,"Reject empty missile launch.");
 for(int i=0;i<ArcadeInventory.GunMax;i++){if(!arms.Spend(CombatEvent.Gun))throw new Exception("Gun inventory");}
 Require(!arms.Spend(CombatEvent.Gun)&&arms.Gun==0,"Gun exhaustion.");
+for(int i=0;i<64;i++)Require(arms.Spend(CombatEvent.Rocket),"Unguided rocket "+i);
+Require(!arms.Spend(CombatEvent.Rocket)&&arms.Rockets==0,"No extra rocket after 64");
+foreach(float hz in new[]{30f,50f,60f,120f}){
+    float due=0;int fired=0;
+    for(int frame=0;frame<14*hz;frame++){
+        float now=frame/hz;
+        if(now<due)continue;
+        fired++;due=ArcadeRules.NextShot(now,due,ArcadeRules.GunInterval);
+    }
+    Require(fired==160,"Gun and laser cadence at "+hz+" Hz, 160 shots in 14 seconds");
+}
+Require(ArcadeRules.NextShot(10,1,.1f)>10,"No fire backlog");
+foreach(byte kind in new[]{CombatEvent.Rocket,CombatEvent.Gun}){
+    float health=1;int hits=kind==CombatEvent.Rocket?4:10;
+    for(int i=1;i<=hits;i++){
+        health=ArcadeRules.Integrity(health,ArcadeRules.Damage(kind));
+        Require((health==0)==(hits==i),"Damage and final shot "+kind+" / "+i);
+    }
+}
+Require(ArcadeRules.Damage(CombatEvent.CarMissile)==0&&ArcadeRules.Damage(CombatEvent.Flare)==0,"No damage from cosmetic or countermeasure effects");
+foreach(var profile in FleetCatalog.All){
+    Require(ArcadeRules.ValidWeapon(CombatEvent.Rocket,profile)==(profile.Armed&&profile.Rotor),"Rockets limited to armed helicopters "+profile.Key);
+    Require(ArcadeRules.ValidWeapon(CombatEvent.Gun,profile)==(profile.MissilePlane||profile.Ufo),"Gun and laser validation "+profile.Key);
+}
 for(int i=0;i<ArcadeInventory.FlaresMax;i++){if(!arms.Spend(CombatEvent.Flare))throw new Exception("Flares inventory");}
 Require(!arms.Spend(CombatEvent.Flare)&&arms.Flares==0,"Countermeasure exhaustion.");
-arms.Rearm();Require(arms.Missiles==6&&arms.Gun==180&&arms.Flares==48,"Ground/reset rearm.");
+arms.Rearm();Require(arms.Missiles==6&&arms.Gun==250&&arms.Rockets==64&&arms.Flares==48,"Ground/reset rearm.");
 // Different input devices share the same weapon state and target ordering.
 {
     var weapons=new PlaneWeapons();
@@ -115,11 +157,26 @@ Require(prog==1&&ArcadeRules.LockStep(prog,.02f,false)==0,"Lock completes and dr
 float integrity181=1;
 for(int hit181=1;hit181<=3;hit181++){
     integrity181=ArcadeRules.Integrity(integrity181,ArcadeRules.MissileDamage);
-    Require(Math.Abs(integrity181-(3-hit181)/3f)<.0001f&&(hit181==3)==(integrity181==0),"Missile hit "+hit181+" of three.");
+    Require(Math.Abs(integrity181-Math.Max(0,1-.34f*hit181))<.0001f&&(hit181==3)==(integrity181==0),"Missile hit "+hit181+" of three.");
 }
 Require(ArcadeRules.Integrity(.75f,float.NaN)==.75f&&ArcadeRules.Integrity(.75f,-1)==.75f,"Invalid damage rejected.");
+{
+    bool Cross(float side,float drift,float padding,float first=1.001f)=>
+        ArcadeRules.HullEntry(side,0,-5,drift,0,10,.5f,.5f,1,padding,first,out _);
+    Require(Cross(3,-6,0)&&!Cross(3,0,0),"Sweep covers a moving target crossing the shot between ticks");
+    Require(Cross(2.5f,0,ArcadeRules.Fuse)&&!Cross(3,0,ArcadeRules.Fuse),"Guided proximity fuse bounded at the hull");
+    Require(!Cross(0,0,ArcadeRules.Fuse,.1f)&&Cross(0,0,ArcadeRules.Fuse,.8f),"Scenery nearer than the contact blocks the shot");
+}
 var ev=new CombatEvent{Channel=channel,Sender=11,Target=22,Sequence=50,Kind=CombatEvent.Missile};
 ev.V[0]=100;ev.V[1]=50;ev.V[2]=-100;ev.V[5]=1;
+{
+    var cosmetic=new CombatEvent{Channel=channel,Sender=11,Target=CombatEvent.CarKey(33),Kind=CombatEvent.CarMissile};
+    cosmetic.V[5]=1;
+    Require(CombatEvent.TryDecode(cosmetic.Encode(),out var carVisual)&&carVisual.Target==CombatEvent.CarKey(33),"Observer car-target missile uses shared native ID");
+    cosmetic.Target=22;Require(!CombatEvent.TryDecode(cosmetic.Encode(),out _),"Car effect cannot target a pilot");
+    cosmetic.Kind=CombatEvent.Rocket;Require(!CombatEvent.TryDecode(cosmetic.Encode(),out _),"Rockets cannot home");
+    cosmetic.Target=0;Require(CombatEvent.TryDecode(cosmetic.Encode(),out _),"Untargeted rockets replicate");
+}
 var cb=ev.Encode();
 Require(cb.Length==CombatEvent.Size&&CombatEvent.TryDecode(cb,out var ce)&&ce.Kind==CombatEvent.Missile&&ce.Target==22&&ce.Sender==11,"Missile event roundtrip.");
 Require(!CombatEvent.TryDecode(cb[..(cb.Length-1)],out _)&&!CombatEvent.TryDecode(new byte[344],out _),"Malformed combat length rejected.");
@@ -383,7 +440,7 @@ Require(TractorRules.BeamDetail(1)==8&&TractorRules.BeamDetail(80)==5&&TractorRu
     state.Flags=UfoState.Beam;state.Target=7;state.ResetPayload();
     Require(state.Flags==0&&state.Target==0,"No stale beam target after release.");
 }
-Require(TractorRules.InBeam(15,3)&&!TractorRules.InBeam(15,20)&&!TractorRules.InBeam(-5,0)&&!TractorRules.InBeam(43,0),"Tractor beam bounds.");
+Require(TractorRules.InBeam(15,3)&&!TractorRules.InBeam(15,20)&&!TractorRules.InBeam(-5,0)&&!TractorRules.InBeam(51,0),"Tractor beam bounds.");
 Require(!TractorRules.CanCapture(false,true,true,true,15,3)&&!TractorRules.CanCapture(true,false,true,true,15,3)&&!TractorRules.CanCapture(true,true,true,false,15,3)&&TractorRules.CanCapture(true,true,true,true,15,3),"Capture requires opt-in, local acceptance, active beam, UFO and geometry.");
 Require(TractorRules.LiftAccel(200,0)<=30&&TractorRules.LiftAccel(-200,0)>=-20,"Bounded local game lift acceleration.");
 
@@ -467,6 +524,7 @@ if(args.Length==2&&args[0]=="--packed"){
             for(int t=0;t<textures;t++){Name();Copy(Int());}
             var profile=FleetCatalog.All.Single(a=>full=="DriftFlight.Fleet."+a.Key+".flx");
             var travel=PlaneControls.Applies(profile.Id)?new PlaneTravel(profile):null;
+            var spirit=new Dictionary<int,int>();
             int parts=Int();
             for(int p=0;p<parts;p++){
                 Name();
@@ -477,8 +535,22 @@ if(args.Length==2&&args[0]=="--packed"){
                 int partChannel=Int();if(partChannel!=0)Copy(25*28);
                 int n=Int();
                 var vertices=DriftFlight.CarX.PackedAsset.ReadVertices(reader,n,format=="FLX8");
+                if(profile.Key=="b2"&&role==0&&partChannel==0){
+                    for(int offset=0;offset<vertices.Length;offset+=96){
+                        float V(int j)=>BitConverter.ToSingle(vertices,offset+j);
+                        int panel=PlaneControls.SpiritPanel(V(0),V(8),V(32),V(40),V(64),V(72));
+                        if(panel!=0)spirit[panel]=spirit.GetValueOrDefault(panel)+1;
+                    }
+                }
                 travel?.Sample(role,side,axis,vertices);
                 writer.Write(vertices);
+            }
+            if(profile.Key=="b2"){
+                Require(spirit.Count==5&&spirit[1]==10&&spirit[-1]==10&&spirit[2]==4&&spirit[-2]==4&&spirit[3]==12,"B-2 five new hinge panels use the expected 40 packed faces");
+                foreach(int hingeKind in new[]{17,18,19}){
+                    float Angle(int side,float pitch,float roll)=>PlaneControls.Deflection(profile,hingeKind,side,pitch,roll,0,0,0,false);
+                    Require(Angle(1,1,0)>0&&Angle(-1,-1,0)<0&&Angle(1,0,1)==-Angle(-1,0,1),"B-2 hinge pitch and roll "+hingeKind);
+                }
             }
             if(travel!=null)Require(travel.Complete,"Both directions of pitch, roll and yaw move packed surfaces on "+profile.Key);
             Require(gzip.ReadByte()==-1,"No unexpected trailing fleet data "+full);
@@ -507,7 +579,7 @@ Require(TractorRules.Vertical(0,false,0)==0,"No climb or descent at neutral.");
 Require(TractorRules.Vertical(-1,false,500)==-26&&TractorRules.Vertical(1,false,500)==26,"Independent vertical command.");
 Require(TractorRules.Vertical(0,true,1601)==0&&TractorRules.Vertical(0,true,0)>120,"Warp climb tapers off at ceiling.");
 Require(TractorRules.InTransit(45)&&!TractorRules.InTransit(156)&&!TractorRules.InTransit(float.NaN),"Bounded accepted travel range.");
-Require(!TractorRules.InBeam(45,0)&&!TractorRules.InBeam(8,12),"Travel tolerance does not loosen acquisition.");
+Require(TractorRules.InBeam(45,0)&&TractorRules.InBeam(10,6)&&!TractorRules.InBeam(8,12),"Wider pickup while still bounding sideways reach.");
 Require(TractorRules.Follow(0,0)==0&&TractorRules.Follow(200,80)==92,"Bounded follower acceleration.");
 foreach(int delay in new[]{0,5,10}){
     float sourceY=30,sourceSpeed=0,passenger=5,v=0,maxGap=0;
@@ -584,7 +656,7 @@ for(int speed181=0;speed181<=660;speed181++){
     float f=SyncRules.FieldOfView(75,speed181,12);if(f<priorFov||f>87)throw new Exception("FOV bounds");priorFov=f;
 }
 Require(priorFov==87,"FOV monotonically bounded through warp speeds.");
-Require(SyncRules.PassStrength(210,15,48)>0&&SyncRules.PassStrength(90,15,25)==0&&SyncRules.PassStrength(300,100,25)==0&&SyncRules.PassStrength(200,20,2)==0,"Flyby requires speed, proximity and closing motion.");
+Require(SyncRules.PassStrength(210,15,48)>0&&SyncRules.PassStrength(90,15,25)==0&&SyncRules.PassStrength(300,100,25)>0&&SyncRules.PassStrength(300,113,25)==0&&SyncRules.PassStrength(1200,175,25,true)>0&&SyncRules.PassStrength(1200,201,25,true)==0&&SyncRules.PassStrength(200,20,2)==0,"Flyby requires speed, proximity and closing motion.");
 foreach(bool prop in new[]{true,false}){
     using var wave=new MemoryStream();FlybySound.Write(wave,prop);var sound=wave.ToArray();
     Require(sound.Length==134444&&BitConverter.ToInt32(sound,24)==32000&&BitConverter.ToInt32(sound,40)==134400,"Flyby sample rate and PCM size "+prop);

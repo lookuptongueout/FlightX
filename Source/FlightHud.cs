@@ -60,7 +60,8 @@ namespace DriftFlight.CarX {
             }
             if(profile.Bomber)Row("BMB",combat.Bombs,WeaponReadout.BombsMax);
             else if(profile.Armed){
-                Row("GUN",combat.Guns,ArcadeInventory.GunMax);
+                if(profile.Rotor)Row("RKT",combat.Rockets,ArcadeInventory.RocketsMax);
+                else Row("GUN",combat.Guns,ArcadeInventory.GunMax);
                 Row("MSL",combat.Missiles,ArcadeInventory.MissilesMax);
             }
             if(profile.Ufo){

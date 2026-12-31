@@ -39,7 +39,7 @@ namespace DriftFlight {
         }
     }
     public static class TractorRules {
-        public const float WarpSpeed=425f,ExitSpeed=6f,FollowSpeed=475f,FollowAcceleration=640f;
+        public const float WarpSpeed=425f,ExitSpeed=6f,FollowSpeed=480f,FollowAcceleration=980f;
         public static float WarpClimb(float height)=>(float)Math.Sqrt(125*125+Math.Max(0,2*245*(3200-height)))-125;
         // Slow along the nose near the ceiling. Clamping just Y bends the trajectory.
         public static float ExitFactor(float magnitude)=>magnitude>ExitSpeed?ExitSpeed/magnitude:1f;
@@ -58,8 +58,16 @@ namespace DriftFlight {
             return true;
         }
         public static int BeamDetail(float distance)=>distance<45f?8:distance<130f?5:3;
-        public const float Range=42f,MinHeight=4f,HoldHeight=7.5f,MaxCaptureSeconds=120f;
-        // Acquisition remains narrow. Travel tolerates network lag only after consent.
+        public const float Range=50f,MinHeight=2.5f,HoldHeight=7.5f,MaxCaptureSeconds=120f;
+        // Allow room for pickup, then match the moving anchor without oscillating.
+        public static float Radius(float height)=>4f+Math.Max(0,height)*.30f;
+        public static float ClosingSpeed(float distance,float sourceSpeed){
+            float max=Math.Min(175f,80f+Math.Abs(sourceSpeed)*.4f);
+            float braking=(float)Math.Sqrt(Math.Max(0,2*FollowAcceleration*.68f*distance));
+            return Math.Min(max,Math.Min(distance*15f,braking));
+        }
+        public static float Acceleration(float speed,float sourceSpeed)=>
+            speed>sourceSpeed+80f?FollowAcceleration*1.55f:FollowAcceleration;
         public static bool InTransit(float distance,float speed=0)=>distance>=0 &&
             distance<=155f+Math.Min(WarpSpeed,Math.Abs(speed))*.65f;
         public static float Vertical(float input,bool warp,float height){
@@ -70,7 +78,7 @@ namespace DriftFlight {
             return Math.Max(-92f,Math.Min(92f,12f*error+7f*relativeSpeed));
         }
         public static bool InBeam(float height,float horizontal){
-            return height>=MinHeight&&height<=Range&&horizontal>=0&&horizontal<=2.4f+height*.22f;
+            return height>=MinHeight&&height<=Range&&horizontal>=0&&horizontal<=Radius(height);
         }
         public static bool CanCapture(bool optedIn,bool accepted,bool active,bool sourceIsUfo,float height,float horizontal){
             return optedIn&&accepted&&active&&sourceIsUfo&&InBeam(height,horizontal);

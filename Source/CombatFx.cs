@@ -47,6 +47,7 @@ namespace DriftFlight.CarX {
             active.Add(o);return o;
         }
         public GameObject Projectile(byte kind,Vector3 pos,Vector3 direction){
+            if(CombatEvent.Explosive(kind))kind=CombatEvent.Missile;
             Init();var o=new GameObject("DriftFlight_Projectile");o.transform.position=pos;
             if(direction.sqrMagnitude>.01f)o.transform.rotation=Quaternion.LookRotation(direction);
             if(kind==CombatEvent.Missile){

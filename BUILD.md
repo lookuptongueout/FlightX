@@ -1,8 +1,8 @@
-# Building FlightX 1.8.32
+# Building FlightX 1.8.33
 
 Use the SDK copy of `0Harmony.dll` alongside `KSL.API.dll` and the game copy of `UnityEngine.TextRenderingModule.dll`. Neither dependency is distributed with FlightX. The game references also include UnityEngine.UnityWebRequestModule, UnityEngine.JSONSerializeModule and the installed Assembly-CSharp.dll. The CarXGame alias isolates the native multiplayer types. Do not package the game assemblies. The update check uses the public GitHub releases API. Keep ReleaseRules.Current in sync with the project version and KSL metadata when preparing future releases. The input tests use CPU substitutes for Unity camera, cursor and network services. They run offline.
 
-This repository contains the source snapshot. The working tree combines the 1.7.1 developer source, the 1.7.2 patch and the 1.7.3 Source_Patch files, followed by 1.8.32 edits. The earlier downloads are left intact. The supplied converted assets are sufficient to build. Model conversion may require the original upstream files and Python dependencies.
+This repository contains the source snapshot. The working tree combines the 1.7.1 developer source, the 1.7.2 patch and the 1.7.3 Source_Patch files, followed by 1.8.33 edits. The earlier downloads are left intact. The supplied converted assets are sufficient to build. Model conversion may require the original upstream files and Python dependencies.
 
 ## Compile and test
 
@@ -22,7 +22,7 @@ The engine tests resolve the manifest, geometry and sidecar relative to the DLL 
 
 ## Package
 
-Use a fresh staging directory. Copy the Release DLL there as FlightX.CarX.v1.8.32.dll. Run the official local maykr.exe with the DLL path, -c pointing to the existing FlightX_maykr.kmc, -o pointing to the destination folder and -np. Maykr handles validation. Pair the resulting KSM with FlightX.v1.8.32.assets. Run `python Tools/package_release.py BUILD_FOLDER OUTPUT_FOLDER` with those two versioned files in BUILD_FOLDER. Attach only the installer ZIP to the GitHub release. Keep the checksums and the standalone data file as build evidence. The transport filename lets earlier versions replace the module in place. Startup renames the installed KSM to the current version. Keep the raw versioned Maykr output for verification. Keep private KMC files separate. The exact submitted DLL remains in the maintainer's local build evidence.
+Use a fresh staging directory. Copy the Release DLL there as FlightX.CarX.v1.8.33.dll. Run the official local maykr.exe with the DLL path, -c pointing to the existing FlightX_maykr.kmc, -o pointing to the destination folder and -np. Maykr handles validation. Pair the resulting KSM with FlightX.v1.8.33.assets. Run `python Tools/package_release.py BUILD_FOLDER OUTPUT_FOLDER` with those two versioned files in BUILD_FOLDER. Attach only the installer ZIP to the GitHub release. Keep the checksums and the standalone data file as build evidence. The transport filename lets earlier versions replace the module in place. Startup renames the installed KSM to the current version. Keep the raw versioned Maykr output for verification. Keep private KMC files separate. The exact submitted DLL remains in the maintainer's local build evidence.
 
 ## Source map
 
@@ -34,7 +34,7 @@ Use a fresh staging directory. Copy the Release DLL there as FlightX.CarX.v1.8.3
 
 ## Rebuilding the data file
 
-For local tests, download the unchanged data pack from [GitHub Releases](https://github.com/lookuptongueout/FlightX/releases/tag/v1.8.24). Copy the extracted FlightX.v1.8.24.assets to FlightX.v1.8.32.assets in the project root before running the offline tests. To regenerate it from the supplied sources, use Python 3 with NumPy. Run Tools/pack_resources.py and Tools/make_asset_pack.py from the project root in that order. The prebuilt geometry in Source/Assets is sufficient. To reproduce the 15 new control rigs from original meshes, run `python Tools/rig_controls.py PATH_TO_V1_8_22_CHECKOUT` before packing. Use a separate clean checkout of tag v1.8.22 as the input. To edit the 1.8.2 art, use Blender 5.3 in background mode before packing.
+For local tests, download the unchanged data pack from [GitHub Releases](https://github.com/lookuptongueout/FlightX/releases/tag/v1.8.24). Copy the extracted FlightX.v1.8.24.assets to FlightX.v1.8.33.assets in the project root before running the offline tests. To regenerate it from the supplied sources, use Python 3 with NumPy. Run Tools/pack_resources.py and Tools/make_asset_pack.py from the project root in that order. The prebuilt geometry in Source/Assets is sufficient. To reproduce the 15 new control rigs from original meshes, run `python Tools/rig_controls.py PATH_TO_V1_8_22_CHECKOUT` before packing. Use a separate clean checkout of tag v1.8.22 as the input. To edit the 1.8.2 art, use Blender 5.3 in background mode before packing.
 
 ```text
 blender -b --factory-startup -P Tools/airframes182.py -- deck rotor preview

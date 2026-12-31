@@ -136,12 +136,12 @@ static class BindingTests {
             d.button[left]=false;d.button[stick]=true;d.axis[1]=.9f;p.Poll(true,true);
             check(p.Take(10)&&p.Throttle>.7f&&!p.Fire,"Stick click cycles without firing or stealing throttle "+d.name);
             d.button[stick]=false;d.button[3]=true;p.Poll(true,true);
-            check(p.Take(3)&&!p.Take(5)&&!p.Fire,"Face button selects weapon only "+d.name);
+            check(p.TakePlaneBoost()&&!p.TakePlaneSwap()&&!p.Fire,"Face button toggles afterburner only "+d.name);
             d.button[3]=false;d.button[up]=true;p.Poll(true,true);
-            check(p.Take(5)&&!p.PlaneLightsPressed&&!p.Take(3),"D-pad up afterburner only "+d.name);
+            check(p.TakePlaneSwap()&&!p.PlaneLightsPressed&&!p.TakePlaneBoost(),"D-pad Up switches weapons only "+d.name);
             d.button[up]=false;p.Poll(true,true);
             d.button[rb]=d.button[up]=true;p.Poll(true,true);
-            check(p.PlaneLightsPressed&&!p.Take(5)&&!p.BumperLook,"Lights chord cannot toggle boost "+d.name);
+            check(p.PlaneLightsPressed&&!p.TakePlaneSwap()&&!p.BumperLook,"Lights chord cannot switch weapons "+d.name);
             p.Poll(true,true);check(!p.PlaneLightsPressed,"Held chord toggles lights once "+d.name);
             Array.Clear(d.button);p.Poll(true,false);d.button[up]=true;p.Poll(true,false);
             check(p.Take(5)&&!p.PlaneLightsPressed,"Other planes retain lights "+d.name);

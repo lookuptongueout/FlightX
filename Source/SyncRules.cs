@@ -14,9 +14,11 @@ namespace DriftFlight {
             float u=Math.Min(1,Math.Max(0,(kph-45)/265f));
             return Math.Min(115,baseline+range*u*u*(3-2*u));
         }
-        public static float PassStrength(float kph,float closest,float approach){
-            if(kph<155||closest>=95||closest<0||approach<16)return 0;
-            return Math.Min(1,(kph-130)/150f)*(1-closest/95f);
+        public static float PassRadius(bool warp)=>warp?200f:112f;
+        public static float PassStrength(float kph,float closest,float approach,bool warp=false){
+            float radius=PassRadius(warp);
+            if(kph<155||closest>=radius||closest<0||approach<16)return 0;
+            return Math.Min(1,(kph-130)/150f)*(1-closest/radius);
         }
         public static float FollowCorrection(float error)=>Math.Max(-38,Math.Min(38,error*9));
     }

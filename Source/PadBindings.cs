@@ -159,8 +159,8 @@ namespace DriftFlight.CarX {
             if(axis&&Layout==3&&i>=4)return i==4?"Twin lasers":"Barrier shield";
             if(axis)return i==0?"Roll":i==1?"Pitch":i==2?"Yaw":i==3?(Layout==1?"Throttle":"Collective"):i==4?"Fire":Layout==1?"Sight zoom":"Flares";
             if(Layout==1){
-                if(i==3)return "Switch gun / missile (other planes: boost)";
-                if(i==5)return "Afterburner (+ freelook: lights) / other planes: lights";
+                if(i==3)return "Afterburner toggle";
+                if(i==5)return "Switch gun / missile (+ freelook: lights) / other planes: lights";
                 if(i==9)return "Lock / clear target or toggle bomb bay";
                 if(i==10)return "Next target or release bombs";
             }

@@ -173,7 +173,7 @@ namespace DriftFlight.CarX
                 var data=p.Encode();if(!CombatEvent.TryDecode(data,out _))return false;
                 bool sentOk=Kino.Sync.SendToAll(Kino.Sync.CreatePacket(combatPacket,data));
                 if(sentOk&&kind==CombatEvent.Bomb){repeatBomb=data;bombRetry=Time.unscaledTime+.083f;}
-                if(sentOk&&kind==CombatEvent.Missile){
+                if(sentOk&&CombatEvent.Guided(kind)){
                     repeatMissile=data;repeatAt=Time.unscaledTime+.095f;repeatUntil=Time.unscaledTime+.26f;
                 }
                 return sentOk;
@@ -199,8 +199,8 @@ namespace DriftFlight.CarX
                 byte[] data;lock(inboxLock){if(combatInbox.Count==0)break;data=combatInbox.Dequeue();}
                 if(!Active||!CombatEvent.TryDecode(data,out var e)||e.Kind!=CombatEvent.Bomb&&!CombatReady||e.Channel!=channel||e.Sender==id||
                     !peers.TryGetValue(e.Sender,out var peer)||!peer.AcceptCombat(e))continue;
-                // Only valid participating aircraft can be targeted; a remote client cannot send a damage packet.
-                if(e.Kind==CombatEvent.Missile && e.Target!=id && !TryTarget(e.Target,out _))continue;
+                // Spectators can see launches even if the target has not streamed
+                // in yet. Only locally resolved hits against synced aircraft count.
                 try{OnCombat?.Invoke(e);}catch(Exception ex){transport="Combat event: "+CarXBinding.Root(ex);}
             }
         }
@@ -324,7 +324,7 @@ namespace DriftFlight.CarX
             uint seq;bool seen,colliding;
             readonly CombatHistory history=new CombatHistory();
             CombatFx crashFx;bool wasCrashed;
-            float lastBomb=-100,lastGun=-100,lastMissile=-100,lastFlare=-100,flareUntil;
+            float lastBomb=-100,lastGun=-100,lastRocket=-100,lastMissile=-100,lastFlare=-100,flareUntil;
             readonly Dictionary<Renderer,bool> nativeHidden=new Dictionary<Renderer,bool>();
             Rigidbody nativeMatch;int matchCount;float nextMatch,matchUntil;
             public void FlyPast(Camera cam){if(packet!=null&&Time.unscaledTime-Last<.6f)fx?.FlyPast(cam,packet.V[16]);}
@@ -450,15 +450,16 @@ namespace DriftFlight.CarX
                 if(e.Kind==CombatEvent.Bomb){
                     if(!Link.Profile.Bomber||Time.unscaledTime-Last>.85f||(packet.Flags&FlightPacket.Crashed)!=0)return false;
                     if((new Vector3(e.V[3],e.V[4],e.V[5])-velocity).sqrMagnitude>35*35)return false;
-                }else if(!CanFight||(!Link.Profile.Armed&&e.Kind!=CombatEvent.Flare&&!(Link.Profile.Ufo&&e.Kind==CombatEvent.Gun)))return false;
+                }else if(!CanFight||!ArcadeRules.ValidWeapon(e.Kind,Link.Profile))return false;
                 float now=Time.unscaledTime;
                 var origin=new Vector3(e.V[0],e.V[1],e.V[2]);
                 var offset=origin-target;
                 float delay=Mathf.Clamp(Vector3.Dot(offset,velocity)/Mathf.Max(1,velocity.sqrMagnitude),-.30f,.25f);
                 if((offset-velocity*delay).magnitude>45f)return false;
                 if(e.Kind==CombatEvent.Bomb){if(now-lastBomb<.085f)return false;lastBomb=now;}
-                else if(e.Kind==CombatEvent.Gun){if(now-lastGun<.055f)return false;lastGun=now;}
-                else if(e.Kind==CombatEvent.Missile){if(now-lastMissile<.75f)return false;lastMissile=now;}
+                else if(e.Kind==CombatEvent.Gun){if(now-lastGun<.036f)return false;lastGun=now;}
+                else if(e.Kind==CombatEvent.Rocket){if(now-lastRocket<.09f)return false;lastRocket=now;}
+                else if(CombatEvent.Guided(e.Kind)){if(now-lastMissile<.75f)return false;lastMissile=now;}
                 else if(e.Kind==CombatEvent.Flare){if(now-lastFlare<.09f)return false;lastFlare=now;flareUntil=now+(Link.Profile.Ufo?ArcadeCombat.ShieldDuration:ArcadeRules.FlareSeconds);}
                 history.Commit(e.Kind,e.Sequence);return true;
             }
@@ -496,7 +497,7 @@ namespace DriftFlight.CarX
                 bool desired=localFlying&&!crashed&&Time.unscaledTime-Last<.7f;
                 if(desired!=colliding){Link.Body.detectCollisions=desired;colliding=desired;refresh=true;}
                 if(colliding&&refresh)Link.IgnoreNativeCars();
-                try{fx.Systems(packet.Damage,packet.Lights,packet.Warp);gear.Update(packet.V[11]);fx.UpdateRemote(packet.V[10],packet.V[16],(packet.Flags&FlightPacket.Burner)!=0,packet.V[12],packet.V[13],packet.V[14],(packet.Flags&FlightPacket.Vapor)!=0,packet.V[11],packet.V[17],(int)packet.V[18],packet.V[19]>0.5f);}catch{}
+                try{fx.Systems(packet.Damage,packet.Lights,packet.Warp);gear.Update(packet.V[11]);fx.UpdateRemote(packet.V[10],packet.V[16],(packet.Flags&FlightPacket.Burner)!=0,packet.V[12],packet.V[13],packet.V[14],(packet.Flags&FlightPacket.Vapor)!=0,packet.V[11],packet.V[17],(int)packet.V[18],packet.V[19]>0.5f,packet.Warp);}catch{}
             }
             public void Move(float dt){
                 if(Link==null||!Link.Body||packet==null)return;

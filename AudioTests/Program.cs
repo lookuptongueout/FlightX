@@ -114,7 +114,13 @@ try{
     prop.Update(1,0,false,false,true,2);
     Level(channels.Last(c=>c.Name=="prop"),.47f*.8f*.65f,"Local prop cockpit");
     rotor.Pass(20,300,0);rotor.Pass(10,300,0);rotor.Pass(13,300,0);
+    using var saucer=new FmodJetAudio("ufo",true);
+    saucer.Start();
+    int passes=channels.Count(c=>c.Name=="pass");
+    saucer.Pass(192,1500,0,true);saucer.Pass(170,1500,0,true);saucer.Pass(174,1500,0,true);
+    Check(channels.Count(c=>c.Name=="pass")==passes+1,"UFO warp flyby reaches 170 metres");
     Slide("Flybys",0);
+    Level(channels.Last(c=>c.Name=="pass"),0,"Warp flyby slider");
     Level(channels.Last(c=>c.Name=="prop_pass"),0,"Rotor flyby slider");
     FmodJetAudio.SetEnabled(false);
     Slide("Your engine",95);

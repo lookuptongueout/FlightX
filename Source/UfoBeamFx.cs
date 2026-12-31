@@ -41,7 +41,7 @@ namespace DriftFlight.CarX {
             if(!shown||(endpoint-origin).sqrMagnitude<.1f||!SoftFx.Visible((origin+endpoint)*.5f))return;
             float reach=(endpoint-origin).magnitude;
             var rot=Quaternion.LookRotation(axis,Vector3.forward);
-            float radius=2.4f+.22f*reach;
+            float radius=TractorRules.Radius(reach+1.12f);
             // Soft light slices and thin filaments. No filled cylinder or cone.
             var eye=SoftFx.Cam.transform.position;
             // One edge direction works for the whole axis. Limit translucent
