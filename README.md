@@ -6,9 +6,11 @@ Fly solo with a cockpit HUD, join friends in formation or try synced multiplayer
 
 [Download FlightX and learn to fly in CarX](https://lookuptongueout.github.io/FlightX/) · [Browse all 34 aircraft](#aircraft-gallery) · [Plane controls](#plane-controls) · [Helicopter controls](#helicopter-controls)
 
-**FlightX 1.8.24 — public test build**
+**FlightX 1.8.29 — public test build**
 
-[Download FlightX 1.8.24](https://github.com/lookuptongueout/FlightX/releases/tag/v1.8.24) and follow the installation instructions below.
+[Download FlightX 1.8.29](https://github.com/lookuptongueout/FlightX/releases/tag/v1.8.29) and follow the installation instructions below.
+
+**New in 1.8.29** — Remap planes, helicopters and the UFO separately in **Kino → FlightX → Controls**. The air course shows the current gate in cyan and the next one in orange. Ground support stays active when opening the pause menu. [Read the full changelog](CHANGELOG.md).
 
 **UFO mouse controls** are on by default. Push the mouse forward to lower the nose, pull back to raise it, and move sideways to roll. Press **Z** to toggle mouse steering just for the UFO. Press **C** to switch between steering and freelook. Use **W/S** for lift, **Q/E** to turn, and **H** to hold altitude. The arrow keys still work.
 
@@ -30,24 +32,24 @@ Press **F6** during flight and choose **Swap aircraft**. Use the same version on
 
 Install [Kino for CarX](https://github.com/trbflxr/kino) and the [KSL mod loader](https://github.com/trbflxr/ksl) first. In the KSL Mod DB, search for **FlightX** by **lookuptongueout**, or use the manual download above.
 
-**Mod DB installs and updates** — Restart CarX with KSL automatic updates on. Look for **FlightX 1.8.24** in Kino. A single KSM in `kino/mods` is a supported starting point. If the pack is missing, leave the game at the menu while FlightX downloads and verifies it. Both files belong in `kino/mods/FlightX/` after startup. If KSL shows “bad zip” on an older version, check for updates again and use the manual steps below if it persists.
+**Mod DB installs and updates** — Restart CarX with KSL automatic updates on. Look for **FlightX 1.8.29** in Kino. A single KSM in `kino/mods` is a supported starting point. If the pack is missing, leave the game at the menu while FlightX downloads and verifies it. Both files belong in `kino/mods/FlightX/` after startup. If KSL shows “bad zip” on an older version, check for updates again and use the manual steps below if it persists.
 
 **Manual installation and recovery** — Use these steps for a clean install, a renamed module, unrecognized duplicate entries or a stuck update.
 
 1. Close CarX. Back up the old `FlightX` folder and any loose FlightX KSMs by moving them outside `kino/mods`. Leave `FlightXAircraft` and your Kino preferences in place.
-2. Create `CarX Drift Racing Online/kino/mods/FlightX`. Extract **FlightX_v1.8.24_Install.zip** directly into it. The archive contains two files at its root.
+2. Create `CarX Drift Racing Online/kino/mods/FlightX`. Extract **FlightX_v1.8.29_Install.zip** directly into it. The archive contains two files at its root.
 3. Start CarX. The ZIP uses a compatibility filename ending in `v1.8.8.ksm` so older updaters can replace their existing file. Leave it as extracted. The new module renames itself once the data is verified. Check these paths after startup.
 
 ```text
-kino/mods/FlightX/FlightX.CarX.v1.8.24.ksm
-kino/mods/FlightX/FlightX.v1.8.24.assets
+kino/mods/FlightX/FlightX.CarX.v1.8.29.ksm
+kino/mods/FlightX/FlightX.v1.8.29.assets
 ```
 
-Verify **1.8.24** in Kino, select an aircraft, park upright in Freeride and press Ctrl+F9. To roll back, close CarX and restore the backup. Automatic updates may apply again on startup.
+Verify **1.8.29** in Kino, select an aircraft, park upright in Freeride and press Ctrl+F9. To roll back, close CarX and restore the backup. Automatic updates may apply again on startup.
 
 ## Updates
 
-**Older installations** — After verifying the current aircraft pack, FlightX moves recognized old KSMs and packs from 1.8 through 1.8.23 into `kino/FlightX-backups/`, outside KSL's mod search. It also checks the old nested `FlightX/FlightX` folder. Existing backups, custom aircraft, modified packs and preferences stay in place. An unrecognized FlightX module can still trigger a warning. Close CarX and move that file to a safe location before restarting.
+**Older installations** — After verifying the current aircraft pack, FlightX moves recognized old KSMs and packs from 1.8 through 1.8.28 into `kino/FlightX-backups/`, outside KSL's mod search. It also checks the old nested `FlightX/FlightX` folder. Existing backups, custom aircraft, modified packs and preferences stay in place. An unrecognized FlightX module can still trigger a warning. Close CarX and move that file to a safe location before restarting.
 
 After installing through Mod DB, restart CarX and open **Kino > FlightX**. FlightX collects a loose module and matching data in `kino/mods/FlightX/`. If the installed KSM has no data, FlightX looks for an identical local pack first. It then requests the matching release ZIP from GitHub and reads just the data. Retry the matching ZIP if the download fails. Only the data matching the size, SHA-256 and record checks built into your KSM will load.
 
@@ -57,11 +59,11 @@ Automatic downloads are enabled in this build. FlightX checks GitHub for the lat
 
 ## Custom aircraft and garage
 
-[Import your own OBJ model](CUSTOM_AIRCRAFT.md) and select a plane or helicopter template. Use **Custom aircraft · Reload models** in the FlightX menu while out of flight. Enable **Show in garage** and **Hide aircraft selection panel** together to keep the 3D preview without the picker. The roster remains available through Kino.
+[Import your own OBJ model](CUSTOM_AIRCRAFT.md) and select a plane or helicopter template. Use **Custom aircraft · Reload models** in the FlightX menu while out of flight. Enable **Show Aircraft in Garage** and **Hide aircraft selection panel** together to keep the 3D preview without the picker. The roster remains available through Kino.
 
 ## Audio settings
 
-Open **Kino > FlightX > Audio settings** to change the volume of FlightX sounds. Each player controls their own mix. Changes take effect as you adjust the sliders and save locally.
+Open **Kino > FlightX > Audio** to change the volume of FlightX sounds. Each player controls their own mix. Changes take effect as you adjust the sliders and save locally.
 
 | Level | Default |
 |---|---:|
@@ -85,7 +87,9 @@ The guide closes after 12 seconds airborne. Press F8 (or your guide binding) to 
 
 ## Display options
 
-**Show in garage** controls the main menu aircraft selector and preview. It starts off. The FlightX menu still offers aircraft selection. **Show flight panel** controls the upper-left status and controls panel, independently of the aviation HUD, course and sights. Both settings persist. Guide labels use active FlightX overrides or the current Kino key combination.
+The air course marks the current gate in cyan and the next gate in orange. Follow **GATE** first, then **NEXT**. Off-screen arrows show where to turn.
+
+**Show Aircraft in Garage** controls the main menu aircraft selector and preview. It starts off. The FlightX menu still offers aircraft selection. **Show flight panel** controls the upper-left status and controls panel, independently of the aviation HUD, course and sights. Both settings persist. Guide labels use active FlightX overrides or the current Kino key combination.
 
 With the aviation HUD enabled, first-person views show live gun, missile and flare counts for armed aircraft, or bomb and flare counts for bombers. The numbers turn amber at 25% or less and red at zero. Armed helicopters also show the selected controller weapon and firing mode. These readouts stay visible when the flight panel is hidden.
 
@@ -105,13 +109,17 @@ Move the hollow circle toward the desired heading. For a large turn, the plane b
 | Target or bay / flares | X / N | D-pad Left / LB |
 | Zoom / freelook / view | Hold RMB / tap C and move mouse / V | Hold LT / hold RB and move RS / D-pad Right |
 
-Enable a controller in FlightX input settings. The right stick controls pitch and roll. Hold RB (R1 on DualSense) and move the right stick to look around. Release the bumper to return to flight controls. The left stick still controls yaw and power. The 1.8.5 default stick arrangement migrates on first use. Other custom axes and saved button assignments are retained. Choose **Use 1.8.4 plane bindings** to use the earlier plane controls and saved customizations. Each new layout saves its own rebinds. Select the aircraft before editing. F8 toggles the guide, R resets, and F10 returns to the car.
+Open **FlightX → Controls** to invert keyboard pitch or adjust keyboard, mouse aim, mouse freelook and controller freelook sensitivity. Expand **Plane controls**, **Helicopter controls** or **UFO controls** to edit that group's keyboard, mouse and controller assignments. Click the same button again to collapse it. You can edit any group without changing aircraft.
+
+The top row contains **General**, **Controls** and **Visuals**. Use **Controls** to remap each aircraft group. Open **Visuals** for propeller and canopy visibility, speed FOV and cockpit FOV. The second row contains **About**, **Audio** and **Updater**.
+
+Enable a controller under the aircraft group. The right stick controls pitch and roll. Hold RB (R1 on DualSense) and move the right stick to look around. Release the bumper to return to flight controls. The left stick still controls yaw and power. F8 toggles the guide, R resets, and F10 returns to the car.
 
 ## Helicopter controls
 
 Wait for full RPM and release parking. Hold W or push the left stick up to climb. Hold S or push down to descend. Release the keys or center the stick to return the collective command to 0%. At 0% manual collective there is no lift. Gravity takes over, so a climb can coast briefly before turning into a descent. Holding down adds downward thrust relative to the aircraft. To hold altitude, use autohover or keep the stick near 60% up when level at full RPM. Banking costs altitude, and inverted lift accelerates the descent. Autohover holds world altitude while you pitch, roll and yaw. Use collective to change the target height by up to 2 metres per second. Release to hold the new altitude. Steep banks, inverted flight and engine damage can exceed available lift. Watch for rising terrain. The saucer retains lighter effective gravity and partial leveling.
 
-Mouse motion controls cyclic directly. Push forward to lower the nose and move sideways to roll. Keyboard pitch and roll override mouse motion on the same axis. Z toggles mouse cyclic. Adjust **Mouse aim sensitivity** in FlightX. To recover saved helicopter keys, select a helicopter and enable **Use 1.8.6 helicopter keyboard bindings**. Both layouts retain their own overrides.
+Mouse motion controls cyclic directly. Push forward to lower the nose and move sideways to roll. Keyboard pitch and roll override mouse motion on the same axis. Z toggles mouse cyclic. Adjust **Mouse aim sensitivity** in FlightX. To recover saved helicopter keys, open **Controls → Helicopter controls** and enable **Use 1.8.6 helicopter keyboard bindings**. Both layouts retain their own overrides.
 
 | Action | Keyboard and mouse | Xbox |
 |---|---|---|
@@ -134,7 +142,7 @@ Use J or RT for twin lasers and N or LT for the barrier. The shield lasts 2.5 se
 
 ## Multiplayer
 
-The 1.8.2 flight packet is unchanged. For testing, use 1.8.24 on both clients, enable sync, and join the same room with matching group codes. Keep native position mirroring on. Each client checks native vehicle identity and motion, including a repeated pose match when identity is unavailable. Ambiguous matches stay visible to avoid hiding unrelated drivers. A client without FlightX will still see the native car.
+The 1.8.2 flight packet is unchanged. For testing, use 1.8.29 on both clients, enable sync, and join the same room with matching group codes. Keep native position mirroring on. Each client checks native vehicle identity and motion, including a repeated pose match when identity is unavailable. Ambiguous matches stay visible to avoid hiding unrelated drivers. A client without FlightX will still see the native car.
 
 - **B-1B and B-2** — X opens the bay. Wait for OPEN, then Space drops up to 12 bombs from a load of 24. Peers receive release position and velocity, simulate the fall against their own map and render blast effects. The bomb event includes a duplicate send with sequence filtering. Ground drivers need no aircraft to see it. Map differences, latency and lost packets can affect timing.
 - **Ground cars** — Enabling aircraft sync includes combat and tractor beams automatically, including when driving. Turn sync off to leave both systems. The local client checks distance, obstruction and cooldown. The impulse sends it up and outward with falloff to 56 m. There is no car health bar, disable state or remote hit command. Aircraft use the existing combat damage system.
@@ -150,12 +158,12 @@ The 1.8.2 flight packet is unchanged. For testing, use 1.8.24 on both clients, e
 - V changes view. Toggle freelook with Alt on the new helicopter layout, RMB on classic planes, or C on the remaining layouts. Middle-click exits freelook, clears the mouse steering command and centers the camera on the aircraft heading. FlightX stores its own sensitivity and field-of-view preferences. The speed setting adds up to 12 degrees by default in chase and about 5 degrees in the cockpit. Set the gain to zero to disable the effect. The game and mod share the active Unity camera. FlightX saves its pose, near clip and FOV before applying flight values and restores unchanged overrides at frame end and on exit.
 - Leave **Clear first-person frames and propellers** enabled for an open forward view. The exterior model is restored in chase. Where a pilot is fitted, look down to see the flight controls. The AH-64E uses its own crew. The Cessnas use a CarX driver skin when available. Nearby remote Cessnas can use a local stand-in until a matched native driver is available.
 - The F-35 retains its original cockpit. The B-1B, B-2, An-12BK, Il-78 and Tu-160 use separate FlightX cockpit assemblies. The Pelican, Seraph and Space Banshee use a nose camera. The UFO has its own first-person view.
-- DualSense uses the equivalent physical buttons. In Input settings, use **Restore matching controller defaults** if previous saved assignments differ. Rebind records a key, button or axis. Esc cancels. A DualSense presented as virtual Xbox hardware follows the Xbox profile.
+- DualSense uses the equivalent physical buttons. In **Controls**, use **Restore matching controller defaults** if previous saved assignments differ. Rebind records a key, button or axis. Esc cancels. A DualSense presented as virtual Xbox hardware follows the Xbox profile.
 - Afterburner pulses, vapor, gun effects, blast fire, soot and tractor lighting use projected transparent textures. The renderer approximates occlusion against scenery. Check overlapping aircraft and terrain in the game.
 
 ## Aircraft gallery
 
-These Blender renders use the models and textures from the **FlightX 1.8.24** aircraft pack. Each aircraft is framed individually. Lighting, pilots and moving parts can look different in CarX. Select an image for a larger view.
+These Blender renders use the models and textures from the **FlightX 1.8.24** aircraft pack, which is unchanged in 1.8.29. Each aircraft is framed individually. Lighting, pilots and moving parts can look different in CarX. Select an image for a larger view.
 
 Choose an aircraft in **Kino → FlightX** or use **F6 → Swap aircraft** during flight. [Aircraft credits and licenses](AircraftSources.md)
 
@@ -221,7 +229,7 @@ Choose an aircraft in **Kino → FlightX** or use **F6 → Swap aircraft** durin
 
 ## Verification
 
-The 1.8.24 offline suites passed 1,462 engine and asset checks, 386 input, camera, importer and update checks and 51 audio checks. These include both wing cuts on each fixed-wing hull, both sourced deck formats, simulated missile passes and delayed tractor following. Test both clients on the same build. See [validation notes](AIRCRAFT_VALIDATION.md).
+The 1.8.29 offline suites passed 1,521 engine and asset checks, 1,947 input, camera, importer and update checks and 51 audio checks. The installer passed four installation and repeat-update scenarios. These include both wing cuts on each fixed-wing hull, both sourced deck formats, simulated missile passes and delayed tractor following. Test both clients on the same build. See [validation notes](AIRCRAFT_VALIDATION.md).
 
 Live CarX rendering, camera restoration, controller hardware, FMOD playback, performance during multiple salvos and two-client behavior remain unverified. The repository includes the test checklist, source, build instructions and original asset credits.
 

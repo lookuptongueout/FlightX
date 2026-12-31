@@ -29,6 +29,7 @@ Check(pad.Brake&&pad.Button(0)=="Cross","Reported device descriptor overrides fa
 int fired=0;
 keys.Bind(KeyCode.G,()=>fired++,"Landing gear",ActionType.Pressed);
 keys.Bind(KeyCode.I,()=>{},"Engine",ActionType.Pressed);
+keys.RegisterLayouts();
 Kino.UI.Next="Landing gear";keys.Draw(pad);Time.frameCount++;Input.key=KeyCode.I;keys.Tick(false);
 Check(keys.Recording&&keys.Name(KeyCode.G)=="G","Keyboard conflict keeps capture open");
 Input.key=KeyCode.Escape;keys.Tick(false);Check(!keys.Recording,"Escape cancels capture");
@@ -38,12 +39,14 @@ Kino.UI.IsVisible=false;keys.Tick(true);Check(fired==1,"Rebound key invokes assi
 Kino.Input.bound[KeyCode.G]();Check(fired==1,"Original binding is inactive after reassignment");
 var reloaded=new FlightKeys();reloaded.Bind(KeyCode.G,()=>{},"Gear",ActionType.Pressed);
 Check(reloaded.Name(KeyCode.G)=="T","Keyboard binding survives reload");
-Kino.Input.current[(int)KeyCode.I].Keys=new[]{KeyCode.LeftShift,KeyCode.I};
+Kino.Input.Row(0,"Engine").Keys=new[]{KeyCode.LeftShift,KeyCode.I};
+keys.Tick(false);
 Check(keys.Name(KeyCode.I)=="Shift+I","Live Kino combination is shown on guide");
-Kino.Input.current[(int)KeyCode.G].Keys=new[]{KeyCode.LeftShift,KeyCode.G};
+Kino.Input.Row(0,"Landing gear").Keys=new[]{KeyCode.LeftShift,KeyCode.G};
 Check(keys.Name(KeyCode.G)=="T","Guide displays active FlightX override");
-Kino.Input.current[(int)KeyCode.I].Keys=Array.Empty<KeyCode>();
-Check(keys.Name(KeyCode.I)=="Unbound","Cleared Kino binding reflected immediately");
+Kino.Input.Row(0,"Engine").Keys=Array.Empty<KeyCode>();
+keys.Tick(false);
+Check(keys.Name(KeyCode.I)=="I","Empty Kino entry restores the standard engine key");
 var xbox=new Device{name="Xbox Controller"};
 pad.TestDevice(xbox);
 for(int i=0;i<4;i++)Kino.Prefs.Set("fx185.1.pad.axis_"+i,i);
@@ -142,6 +145,8 @@ Input.key=KeyCode.None;
 Release186.Run(Check);
 Release187.Run(Check);
 Release188.Run(Check);
+BindingTests.Run(Check);
+DriftFlightMod.CheckControls(Check);
 class Device{
  public string name;
  public float[] axis=new float[6];public bool[] button=new bool[18];
@@ -152,6 +157,7 @@ record Element(string name);
 namespace DriftFlight.CarX {
  internal static class CarXBinding{public static string Root(Exception e)=>e.Message;}
  internal sealed partial class PadInput {
+    public int TestSlot(bool axis,int slot)=>(axis?axes:buttons)[slot];
     public void TestDevice(Device d){
         device=d;Enabled=true;buttonCount=d.button.Length;axisCount=d.axis.Length;
         getAxis=typeof(Device).GetMethod("GetAxis");getButton=typeof(Device).GetMethod("GetButton");
@@ -160,28 +166,47 @@ namespace DriftFlight.CarX {
  }
 }
 namespace UnityEngine {
- public enum KeyCode {None,G,T,I,Escape,F6,F9,LeftControl,LeftShift,UpArrow,DownArrow,LeftArrow,RightArrow,W,S,A,D,H,J,K,L,X,Q,E,N,Space,LeftAlt,Z,C,Mouse0,Mouse1,Mouse2,Tab}
+ public enum KeyCode {None,G,T,I,Escape,F6,F9,LeftControl,LeftShift,UpArrow,DownArrow,LeftArrow,RightArrow,W,S,A,D,H,J,K,L,X,Q,E,N,Space,LeftAlt,Z,C,F10,P,R,V,F8,B,F5,F7,U,Mouse0,Mouse1,Mouse2,Mouse3,Mouse4,Mouse5,Mouse6,Tab}
  public static partial class Mathf {public static float Abs(float v)=>Math.Abs(v);public static float Clamp(float v,float a,float b)=>Math.Clamp(v,a,b);public static float Clamp01(float v)=>Math.Clamp(v,0,1);}
  public static class Time{public static float realtimeSinceStartup=1,unscaledTime=1;public static int frameCount;}
- public static class Input{public static KeyCode key;public static bool anyKeyDown=>key!=KeyCode.None;public static bool GetKeyDown(KeyCode k)=>key==k;public static bool GetKey(KeyCode k)=>key==k;}
+ public static class Input{public static KeyCode key,modifier;public static bool anyKeyDown=>key!=KeyCode.None;public static bool GetKeyDown(KeyCode k)=>key==k;public static bool GetKey(KeyCode k)=>key==k||modifier!=KeyCode.None&&modifier==k;}
 }
 namespace KSL.API {
+ public enum Group {Single,HLeft,HMiddle,HRight}
  public enum ActionType{Pressed,Hold}
  public static class Kino{
   public static class Prefs{
    static readonly Dictionary<string,object> data=new();
+   public static void Clear()=>data.Clear();
    public static T Get<T>(string key,T fallback)=>data.TryGetValue(key,out var v)?(T)v:fallback;
    public static void Set<T>(string key,T value)=>data[key]=value;
   }
   public static class Input{public static Dictionary<KeyCode,Action> bound=new();public class BindInfo{public KeyCode[] Keys;}
   public static readonly Dictionary<int,BindInfo> current=new();
   public static BindInfo GetBind(int id)=>current[id];
-  public static int Bind(KeyCode key,Action a,string label,ActionType t){bound[key]=a;current[(int)key]=new(){Keys=new[]{key}};return (int)key;}}
+  public static readonly Dictionary<string,int> ids=new();
+  public static BindInfo Row(int layout,string action){
+    string group=layout==3?"UFO":layout==4||layout==2?"Helicopter":"Plane";
+    return current[ids["FlightX: "+group+" | "+action]];
+  }
+  public static int Bind(KeyCode key,Action a,string label,ActionType t){
+    int id=current.Count+1;bound[key]=a;ids[label]=id;current[id]=new(){Keys=new[]{key}};return id;
+  }}
   public static class UI{
    public static bool IsVisible;public static string Next,LastLabel;
-   public static bool Button(string label){if(Next!=null&&label.StartsWith(Next)){Next=null;return true;}return false;}
-   public static bool Toggle(string s,ref bool b)=>false;
-   public static bool Slider(ref float f,float min,float max,string label)=>false;
+   public static List<string> Rows;
+   public static readonly List<string> Items=new();
+   public static void BeginHorizontal(){}
+   public static readonly Stack<(Action draw,Action close,string title)> Contexts=new();
+   public static void PushContext(Action draw,Action close,string title)=>Contexts.Push((draw,close,title));
+   public static void PopContext()=>Contexts.Pop().close?.Invoke();
+   public static readonly List<int> RowEnds=new();
+   public static void EndHorizontal()=>RowEnds.Add(Items.Count);
+   public static void GroupLabel(string title)=>Items.Add(title);
+   public static void Hyperlink(string title,string url)=>Items.Add(title);
+   public static bool Button(string label,Group group=Group.Single,bool active=false){Items.Add(label);if(label.EndsWith("   Rebind"))Rows?.Add(label);if(Next!=null&&label.StartsWith(Next)){Next=null;return true;}return false;}
+   public static bool Toggle(string s,ref bool b){Items.Add(s);if(Next!=s)return false;Next=null;b=!b;return true;}
+   public static bool Slider(ref float f,float min,float max,string label){Items.Add(label);return false;}
    public static void Label(string label){LastLabel=label;}
   }
  }

@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.8.29
+
+### Separate controls for planes, helicopters and the UFO
+
+- Open **Kino → FlightX → Controls** to remap keyboard, mouse and controller inputs for any aircraft group without spawning it. Expand a group to edit it. Collapse it or switch tabs to cancel a pending rebind.
+- FlightX remaps take priority for that group. Reset one action or restore the layout to use saved KSL bindings again. Empty KSL entries fall back to standard controls. If a saved key is already taken, FlightX flags the conflict and restores a usable default.
+- The flight guide, prompts, held actions and flight menu follow the active bindings. Extra mouse buttons are supported. Unnamed controller buttons and axes now have numbers, and unused slots no longer block assignments.
+- Planes use the standard layout with your saved remaps. The old 1.8.4 plane toggle is gone. Helicopters still offer the 1.8.6 keyboard preset.
+
+### Settings
+
+- **General**, **Controls** and **Visuals** sit above **About**, **Audio** and **Updater**. Audio replaces Keybinds. Use Controls for remapping, keyboard pitch inversion, keyboard sensitivity, mouse aim and freelook sensitivity.
+- **Audio** puts Sound effects beside the seven volume sliders. Muting preserves your levels. **Visuals** groups propeller and canopy visibility, speed FOV and cockpit FOV.
+- **Show in garage** is now **Show Aircraft in Garage**. Your saved setting carries over.
+
+### Air course and ground handling
+
+- Fly through the **cyan GATE** first. The **orange NEXT** ring shows where to turn afterward. Both have direction indicators when off screen. The preview advances on a successful crossing and clears at the last ring.
+- Wheels and skids keep supporting parked aircraft when the Escape menu opens while physics continues running. This addresses planes sinking onto their bellies and helicopters dropping through the ground.
+
 ## 1.8.24
 
 - Fly the UFO with the same mouse pitch and roll response used by modern helicopters. Mouse steering starts enabled. **Z** toggles it independently of helicopter preferences. **C** switches to freelook.

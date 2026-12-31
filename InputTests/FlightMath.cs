@@ -58,8 +58,8 @@ namespace UnityEngine {
         public Vector3 forward=>rotation*Vector3.forward;
         public Vector3 InverseTransformDirection(Vector3 d)=>new(){v=N.Vector3.Transform(d.v,N.Quaternion.Inverse(rotation.q))};
     }
-    public enum EventType { Repaint }
-    public class Event { public static Event current;public EventType type; }
+    public enum EventType { Repaint,Layout,MouseUp }
+    public class Event { public static Event current;public EventType type;public EventType rawType=>type;public bool shift; }
     public class Camera {
         public static Camera main;
         public static bool operator !(Camera camera)=>camera==null;

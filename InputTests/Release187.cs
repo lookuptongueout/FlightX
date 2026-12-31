@@ -87,6 +87,7 @@ namespace HarmonyLib {
         public void Patch(MethodInfo target,HarmonyMethod prefix=null,HarmonyMethod postfix=null){
             if(target.Name=="MouseUpdate")Prefix=prefix.Info;
             if(target.Name=="CanProcessRadialMenu")Postfix=postfix.Info;
+            if(target.Name=="Button"){Prefix=prefix.Info;Postfix=postfix.Info;}
         }
         public void UnpatchSelf(){Prefix=Postfix=null;}
     }

@@ -16,9 +16,14 @@ namespace DriftFlight.CarX {
             if(device!=null)Profile();
         }
         string Prefix=>Layout!=0?"fx185."+Layout+(sony?".ps.":".pad."):sony?"fx18.ps.":"v08_";
+        bool Editable(bool axis,int i){
+            if(axis)return Layout!=0||i!=3; // Classic power uses the triggers, leaving LS vertical free.
+            return Layout==0?i!=5&&i!=14:Layout==1?i!=11&&i!=14:i!=7&&i!=12;
+        }
         // A controller can change its raw order between connection modes.
         // Restore by reported physical name before falling back to a numeric slot.
         void StoreSlot(bool axis,int action,int index){
+            if(!Editable(axis,action))return;
             string key=Prefix+(axis?"axis_":"button_")+action;
             Kino.Prefs.Set(key,index);
             var names=axis?sticks:labels;
@@ -58,7 +63,7 @@ namespace DriftFlight.CarX {
             var a=axis?sticks:labels;
             if(device==null||id>=a.Length)return "Unavailable";
             if(!string.IsNullOrWhiteSpace(a[id]))return a[id].Replace("Left Stick","LS").Replace("Right Stick","RS");
-            return "Custom "+(axis?"axis":"button");
+            return (axis?"Axis ":"Button ")+(id+1);
         }
         void Profile(bool reset=false){
             sony=IsSony(device);
@@ -85,7 +90,7 @@ namespace DriftFlight.CarX {
             int[] defaults=new int[axes.Length];
             for(int i=0;i<axes.Length;i++){
                 defaults[i]=sony||xbox?Find(sticks,analogNames[i],standard[i]):standard[i];
-                axes[i]=reset?defaults[i]:LoadSlot(true,i,defaults[i]);
+                axes[i]=!Editable(true,i)?-1:reset?defaults[i]:LoadSlot(true,i,defaults[i]);
             }
             lookHorizontal=defaults[0];lookVertical=defaults[1];
             // 1.8.5 saved the whole pad on any change, including deadzone changes. Only migrate an exact old default stick quartet.
@@ -109,6 +114,7 @@ namespace DriftFlight.CarX {
             }
             bool migrate=Layout==0&&sony&&!Kino.Prefs.Get("fx181.ps.layout",false);
             for(int i=0;i<buttons.Length;i++){
+                if(!Editable(false,i)){buttons[i]=-1;continue;}
                 int def=Layout>0&&desired[i]==""?-1:sony||xbox?Find(labels,desired[i],sony?-1:raw[i]):raw[i];
                 int prior=reset?def:LoadSlot(false,i,def);
                 if(migrate&&!reset){
@@ -162,8 +168,8 @@ namespace DriftFlight.CarX {
                 string label=ActionName(axis,i)+"   ["+(axis?AxisName(i):Button(i))+"]   Rebind";
                 if(Kino.UI.Button(label)){keys.Cancel();record=i;axisMode=axis;ready=false;feedback="";}
             }
-            for(int i=0;i<axes.Length;i++)Row(true,i);
-            for(int i=0;i<buttons.Length;i++)if(Layout==0?i!=5&&i!=14:Layout==1?i!=11&&i!=14:i!=7&&i!=12)Row(false,i);
+            for(int i=0;i<axes.Length;i++)if(Editable(true,i))Row(true,i);
+            for(int i=0;i<buttons.Length;i++)if(Editable(false,i))Row(false,i);
         }
     }
 }

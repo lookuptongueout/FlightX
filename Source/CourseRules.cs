@@ -97,6 +97,7 @@ namespace DriftFlight
     public sealed class CourseRun
     {
         public int Next{get;private set;}
+        public int Preview=>Next+1<CourseRules.GateCount?Next+1:-1;
         public int Clips{get;private set;}
         public int Misses{get;private set;}
         public float Elapsed{get;private set;}

@@ -179,16 +179,41 @@ Require(CourseRules.Cross(17,0,-4,17,0,4,20,out _)==CourseRules.Pass.Frame,"Near
 Require(CourseRules.Cross(27,0,-4,27,0,4,20,out _)==CourseRules.Pass.Miss,"Passing outside gate aperture misses.");
 Require(CourseRules.Cross(42,0,-4,42,0,4,20,out _)==CourseRules.Pass.None,"Unrelated travel does not count as a miss.");
 Require(CourseRules.Cross(-22,0,-4,22,0,4,20,out _)==CourseRules.Pass.Clear,"Interpolated crossing point, not endpoints, determines success.");
+// Gravity remains active in the online menu. Exercise the parked suspension
+// at 50 Hz with different gear travels and nose/tail support distributions.
+foreach(float travel in new[]{.16f,.42f,.75f})
+foreach(float nose in new[]{-10f,10f}){
+    const float mass=4200f,gravity=9.81f,dt=.02f;
+    float offset=.01f,velocity=0f,lowest=offset;
+    for(int step=0;step<1500;step++){
+        float support=0;
+        for(int wheel=0;wheel<3;wheel++){
+            float sprung=mass*SupportLoad.Fraction(nose*.2f,nose,0,wheel);
+            support+=SupportLoad.Force(mass,sprung,gravity,travel,travel*.5f+offset,velocity);
+        }
+        velocity+=(support/mass-gravity)*dt;
+        offset+=velocity*dt;lowest=Math.Min(lowest,offset);
+    }
+    Require(lowest>-.002f&&Math.Abs(offset)<.0001f,"Parked support holds ride height under gravity "+travel+" / "+nose);
+}
 var run=new CourseRun();
+Require(run.Next==0&&run.Preview==1,"First two rings marked before starting.");
 run.Tick(10);Require(run.Elapsed==0&&!run.Started,"Timer waits for start gate.");
 Require(!run.Crossing(1,CourseRules.Pass.Clear,.02f,.5f)&&run.Next==0,"Out-of-order checkpoint rejected.");
 Require(run.Crossing(0,CourseRules.Pass.Clear,.02f,.5f)&&Math.Abs(run.Elapsed-.01f)<.00001,"Start crossing begins timer at fractional step.");
 run.Tick(1);Require(!run.Crossing(1,CourseRules.Pass.Frame,.02f,.5f)&&run.Next==1&&run.Penalty==3,"Contact gives three-second penalty but does not skip gate.");
 Require(!run.Crossing(1,CourseRules.Pass.WrongWay,.02f,.5f)&&run.Misses==1,"Wrong-way pass recorded without advancing.");
-for(int i=1;i<CourseRules.GateCount;i++){run.Tick(1);Require(run.Crossing(i,CourseRules.Pass.Clear,.02f,.5f),"Sequential gate "+(i+1)+" awarded.");}
+Require(run.Preview==2,"Miss and rim contact preserve the preview.");
+for(int i=1;i<CourseRules.GateCount;i++){
+    Require(run.Next==i&&run.Preview==(i+1<CourseRules.GateCount?i+1:-1),"Current and upcoming markers at gate "+(i+1));
+    run.Tick(1);Require(run.Crossing(i,CourseRules.Pass.Clear,.02f,.5f),"Sequential gate "+(i+1)+" awarded.");
+}
+Require(run.Preview==-1,"No preview after finishing.");
 Require(run.Finished&&run.Best==run.Score&&run.Score>50,"Finish records elapsed time with penalty.");
 float best=run.Best;run.Tick(100);Require(run.Score==best,"Finished timer stops.");
 run.Restart();Require(!run.Started&&!run.Finished&&run.Score==0&&run.Best==best,"Restart clears run and retains same-course best.");
+
+Require(run.Next==0&&run.Preview==1,"Restart restores both ring markers.");
 
 // v1.2: high-speed flight envelope and noncircular obstacle course variants.
 Require(FlightTuning.PitchRate(0)==45&&FlightTuning.PitchRate(100)==45,"Low-speed pitch remains fully available.");

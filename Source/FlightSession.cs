@@ -242,10 +242,19 @@ namespace DriftFlight.CarX
             }
         }
 
+        // The online menu can pause CarX input while Unity keeps simulating
+        // gravity. Virtual wheels and skids still need support every physics tick.
+        public void StepPaused(){
+            if(disposed||!body||body.isKinematic||Crashed||BeingCarried)return;
+            sampled=false;
+            Grounded=GearStep(0f,ParkingBrake);
+        }
+
         // Ray-contact tricycle landing gear: separate from CarX's native simulation.
         // Intentionally needs only the installed PhysicsModule, not VehiclesModule.
-        bool GearStep(float dt,float steering,bool braking)
+        bool GearStep(float steering,bool braking)
         {
+            if(!GearAnimation.LockedDown(gearProgress))return false;
             bool any=false;
             Vector3 up=body.transform.up;
             
@@ -255,12 +264,9 @@ namespace DriftFlight.CarX
             for(int i=0;i<3;i++)
             {
                 float sprung=body.mass*(Profile.Id==0?1f/3f:SupportLoad.Fraction(body.centerOfMass.z,wheelCenters[0].z,wheelCenters[1].z,i));
-                float spring=sprung*Physics.gravity.magnitude/Mathf.Max(.05f,travel*.5f);
-                float damping=1.65f*Mathf.Sqrt(spring*sprung);
                 Vector3 origin=body.transform.TransformPoint(wheelCenters[i])+up*travel*.5f;
                 float steer=i==0?(Profile.Key=="mi28"?-steerAngle:steerAngle):0;
                 Quaternion wheelRot=Quaternion.AngleAxis(steer,up)*body.rotation;
-                if(!GearAnimation.LockedDown(gearProgress))continue;
                 bool hitFound=false; RaycastHit chosen=new RaycastHit();
                 float max=wheelRadii[i]+travel;
                 foreach(var h in Physics.RaycastAll(origin,-up,max,~0,QueryTriggerInteraction.Ignore))
@@ -274,7 +280,7 @@ namespace DriftFlight.CarX
                 float extension=Mathf.Clamp(chosen.distance-wheelRadii[i],0f,travel);
                 Vector3 contact=chosen.point;
                 Vector3 v=body.GetPointVelocity(contact);
-                float load=Mathf.Clamp(spring*(travel-extension)-damping*Vector3.Dot(v,chosen.normal),0f,body.mass*Physics.gravity.magnitude*1.6f);
+                float load=SupportLoad.Force(body.mass,sprung,Physics.gravity.magnitude,travel,extension,Vector3.Dot(v,chosen.normal));
                 // A powered saucer has no wheelbase. Route support through the centre
                 // so the virtual struts cannot fight pitch, roll or yaw.
                 if(poweredDisc){
@@ -406,7 +412,7 @@ namespace DriftFlight.CarX
             if(Online&&link.NativeContact(out var normal,out float contactSpeed))PlayerImpact(contactSpeed);
             if(Crashed)return;
             gearProgress=Mathf.MoveTowards(gearProgress,GearDown?1f:0f,dt/GearAnimation.Duration);
-            Grounded=GearStep(dt,roll+yaw,ParkingBrake||brake);
+            Grounded=GearStep(roll+yaw,ParkingBrake||brake);
             Airbrake=!Profile.Hover&&brake&&!Grounded;
             Pushing=!Profile.Hover&&pushback&&Grounded&&!ParkingBrake&&Speed<12f&&Engine.Throttle<.05f;
             if(Pushing)body.AddForce(-body.transform.forward*1.8f,ForceMode.Acceleration);

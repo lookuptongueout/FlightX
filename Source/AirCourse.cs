@@ -34,7 +34,7 @@ namespace DriftFlight.CarX
         Scene scene;
         float messageUntil;
         string message="";
-        Material steel,waiting,selected,finished,passed;
+        Material steel,waiting,selected,preview,passed;
         public bool Active=>root&&gates!=null&&run!=null;
         public string Status{get;private set;}="No air course summoned.";
         public string Summary=>!Active?Status:run.Finished?"Finished: "+Clock(run.Score)+"  |  Best: "+Clock(run.Best):
@@ -164,13 +164,20 @@ namespace DriftFlight.CarX
             if(m.HasProperty("_Metallic"))m.SetFloat("_Metallic",.42f);
             return m;
         }
+        Material Highlight(Color tint){
+            var material=VaporFx.GlowMaterial(tint,false);
+            if(!material)return Mat(tint);
+            assets.Add(material);
+            return material;
+        }
         void MakeVisuals(Candidate c){
             gates=c.Gates;root=new GameObject("DriftFlight_AirCourse");
             // Original three-dimensional annular gate, not a solid disc; alternating
             // white panels help visual depth/scale without excessive glow.
             Mesh ring=RingMesh();assets.Add(ring);
             steel=Mat(new Color(.73f,.76f,.79f,1));waiting=Mat(new Color(.23f,.34f,.43f,1));
-            selected=VaporFx.GlowMaterial(new Color(.10f,.85f,.95f,1),false);assets.Add(selected);finished=Mat(new Color(.96f,.66f,.20f,1));
+            selected=Highlight(new Color(.10f,.85f,.95f,1));
+            preview=Highlight(new Color(1f,.32f,.025f,1));
             passed=Mat(new Color(.21f,.27f,.30f,1));
             for(int i=0;i<gates.Length;i++){
                 var g=gates[i];var go=new GameObject("Air Gate "+(i+1));go.transform.SetParent(root.transform,false);
@@ -202,7 +209,7 @@ namespace DriftFlight.CarX
             if(!Active)return;
             for(int i=0;i<gates.Length;i++){
                 var g=gates[i];if(!g.Renderer)continue;
-                g.Renderer.sharedMaterials=new[]{i<run.Next?passed:i==run.Next?selected:i==gates.Length-1?finished:waiting,steel};
+                g.Renderer.sharedMaterials=new[]{i<run.Next?passed:i==run.Next?selected:i==run.Preview?preview:waiting,steel};
             }
         }
         public void Restart(FlightSession flight){
@@ -277,17 +284,33 @@ namespace DriftFlight.CarX
             GUILayout.EndArea();
             if(run.Finished)return;
             var cam=Camera.main;if(!cam)return;
-            var sp=cam.WorldToScreenPoint(gates[run.Next].Position);
-            var old=GUI.color;GUI.color=new Color(.28f,.95f,1f,1);
-            if(sp.z>0&&sp.x>28&&sp.x<Screen.width-28&&sp.y>30&&sp.y<Screen.height-30)
-                GUI.Label(new Rect(sp.x-42,Screen.height-sp.y-27,105,23),"GATE "+(run.Next+1),text);
-            else {
-                var local=cam.transform.InverseTransformPoint(gates[run.Next].Position);
+            var marker=new GUIStyle(text){alignment=TextAnchor.MiddleCenter,fontStyle=FontStyle.Bold};
+            var current=DrawMarker(cam,run.Next,false,marker,default);
+            if(run.Preview>=0)DrawMarker(cam,run.Preview,true,marker,current);
+        }
+        Rect DrawMarker(Camera cam,int index,bool upcoming,GUIStyle style,Rect current){
+            var pos=gates[index].Position;
+            var sp=cam.WorldToScreenPoint(pos);
+            string label=(upcoming?"NEXT ":"GATE ")+(index+1);
+            Rect box;
+            if(sp.z>0&&sp.x>48&&sp.x<Screen.width-48&&sp.y>40&&sp.y<Screen.height-40){
+                // Keep the centre of the opening clear, even for aligned gates.
+                box=new Rect(sp.x-48,Screen.height-sp.y+(upcoming?8:-31),96,23);
+            }else{
+                var local=cam.transform.InverseTransformPoint(pos);
                 string direction=Mathf.Abs(local.x)>Mathf.Abs(local.y)?(local.x<0?"← LEFT":"RIGHT →"):(local.y>0?"↑ HIGH":"↓ LOW");
                 if(sp.z<0)direction="TURN BACK  "+(local.x<0?"←":"→");
-                GUI.Label(new Rect(Screen.width*.5f-80,70,220,26),direction,text);
+                label+="  "+direction;
+                box=new Rect(Screen.width*.5f-116,upcoming?96:70,232,24);
             }
-            GUI.color=old;
+            if(upcoming&&box.Overlaps(current))
+                box.y=current.yMax+box.height+3<Screen.height?current.yMax+3:current.yMin-box.height-3;
+            var shadow=box;shadow.x++;shadow.y++;
+            style.normal.textColor=Color.black;
+            GUI.Label(shadow,label,style);
+            style.normal.textColor=upcoming?new Color(1f,.53f,.12f):new Color(.28f,.95f,1f);
+            GUI.Label(box,label,style);
+            return box;
         }
         public void Clear(){
             layoutSearch?.Dispose();layoutSearch=null;bestLayout=null;

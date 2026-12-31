@@ -147,9 +147,13 @@ namespace DriftFlight.CarX {
         }
         public void Draw(){
             if(!inFlight&&!restart&&!Busy&&ready!=null&&ready()&&Time.realtimeSinceStartup>=nextManual&&Kino.UI.Button("Check for updates"))Begin();
+            if(inFlight)Kino.UI.Label("Leave flight to check for updates.");
+            DrawStatus();
+            if(failed&&Kino.UI.Button("View release"))Application.OpenURL(Page+"latest");
+        }
+        public void DrawStatus(){
             if(status!="")Kino.UI.Label(status);
             if(warning!="")Kino.UI.Label(warning);
-            if(failed&&Kino.UI.Button("View release"))Application.OpenURL(Page+"latest");
         }
     }
 }

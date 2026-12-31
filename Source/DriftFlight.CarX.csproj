@@ -8,7 +8,7 @@
     <DefineConstants Condition="'$(FlightXNewIdentity)'=='true'">$(DefineConstants);FLIGHTX_NEW_IDENTITY</DefineConstants>
     <DebugType>none</DebugType>
     <Deterministic>true</Deterministic>
-    <Version>1.8.24</Version>
+    <Version>1.8.29</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
   </PropertyGroup>
   <ItemGroup>

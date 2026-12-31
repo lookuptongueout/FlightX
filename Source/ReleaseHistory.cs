@@ -38,6 +38,11 @@ namespace DriftFlight.CarX {
             Add("1.8.21", "71c38b7382df3b28bf3c44d32684f1a4391b29a357f4a72733df2d21352090d0", "12fd97f801a7c67218c539802c19b20e5d01ce4148c36883fb4c586edb584c76");
             Add("1.8.22", "49534e29b6153ed2a35025a671fa6f8cee5cc65a0a42eb76031202a32ad9fd2e", "12fd97f801a7c67218c539802c19b20e5d01ce4148c36883fb4c586edb584c76");
             Add("1.8.23", "25ee10a0b8a20ebd7b898f2be8b7433ef3d2cd171fc3487bc1341f256b4185cc", "a3a18a95ceb394c1b8a83f76527b2672cff5d3853b521355e71d4c5df05e9c78");
+            Add("1.8.24", "865bc3c21aded692dbb2d0af1110d603dc441ca77c48b1cc1df1e990b6880ff8", "a3a18a95ceb394c1b8a83f76527b2672cff5d3853b521355e71d4c5df05e9c78");
+            Add("1.8.25", "70f4fabdd94dd401fa8e31f4336bd24683cbf839173fab0b97c736079c6b762d", "a3a18a95ceb394c1b8a83f76527b2672cff5d3853b521355e71d4c5df05e9c78");
+            Add("1.8.26", "2cf5ae89a0bfe0ae3c1f2ffed66c272507bfe0451655bb1bf69ce93aff2f6ab2", "a3a18a95ceb394c1b8a83f76527b2672cff5d3853b521355e71d4c5df05e9c78");
+            Add("1.8.27", "89dfaf8466834bcecbf625bef2155206487643251195315b4f905887e8a0c432", "a3a18a95ceb394c1b8a83f76527b2672cff5d3853b521355e71d4c5df05e9c78");
+            Add("1.8.28", "9263db695a531f1bd9bbd562caf07a27e5143ac71dba22e8ca7e05da271c8bfe", "a3a18a95ceb394c1b8a83f76527b2672cff5d3853b521355e71d4c5df05e9c78");
         }
         public static bool KnownName(string name)=>identities.ContainsKey(name);
         public static bool KnownModule(string hash)=>modules.Contains(hash);
